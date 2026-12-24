@@ -8,7 +8,7 @@ One npm workspace, with one lockfile. Each site builds to static files that need
 | `sites/studio/`  | `@c5xlabs/studio` | `c5xlabs.com`                                                                                   |
 | `sites/winter/`  | `@c5xlabs/winter` | `winter.c5xlabs.com`: designed pages in `src/pages/`, documentation in `src/content/docs/docs/` |
 | `design/`        | none              | The approved designs, as standalone pages. No site imports from it                              |
-| `scripts/`       | none              | Checks over the built sites and the studio publisher                                            |
+| `scripts/`       | none              | Checks, studio production publishing, and previews of both sites                                |
 
 - A site depends on `@c5xlabs/look` and never on the other site. `look` depends on neither.
 - What two pages of different sites both use goes in `look`; what one site uses stays in that site.

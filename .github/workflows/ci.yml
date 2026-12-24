@@ -5,6 +5,8 @@ on:
     inputs:
       stage-studio:
         type: boolean
+      preview-sha:
+        type: string
   push:
     branches: ["**"]
   pull_request:
@@ -13,12 +15,17 @@ on:
 permissions:
   contents: read
 
+env:
+  CHECK_SHA: ${{ inputs.preview-sha || github.sha }}
+
 jobs:
   markdown:
     name: Markdown
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
       - uses: astral-sh/setup-uv@v6
       - name: dprint check
         run: npx --yes dprint@0.55.2 check
@@ -30,6 +37,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -49,11 +58,26 @@ jobs:
       - name: Build with a release
         run: npm run build
         env:
-          RELEASE: ${{ github.sha }}
+          RELEASE: ${{ env.CHECK_SHA }}
       - name: Check links with a release
         run: npm run check:links
         env:
-          RELEASE: ${{ github.sha }}
+          RELEASE: ${{ env.CHECK_SHA }}
+      - name: Check forwarding on the preview release
+        if: inputs.preview-sha
+        run: npm run test:forwarding
+        env:
+          RELEASE: ${{ env.CHECK_SHA }}
+      - uses: actions/upload-artifact@v4
+        if: inputs.preview-sha
+        with:
+          name: preview
+          path: |
+            sites/studio/dist/
+            sites/winter/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: inputs.stage-studio
         with:
@@ -68,6 +92,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -93,6 +119,8 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
