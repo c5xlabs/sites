@@ -43,10 +43,11 @@ with open('calls', 'a') as log:
 state = json.load(open('state'))
 if a[1] == 'list-objects-v2':
     assert '--no-paginate' in a and int(a[a.index('--max-keys') + 1]) <= 100
-    if a[5] == 'live/':
-        print(json.dumps({'Contents': [{'Key': key} for key in ['live/index.html', 'live/seed.html', 'live/_astro/old.js']]}))
-    elif a[5].endswith('.json'):
-        print(json.dumps({'Contents': [{'Key': a[5]}] if a[5] in state['objects'] else []}))
+    if a[5] != 'releases/':
+        keys = [key for key in state['objects'] if key.startswith(a[5])]
+        if a[5] == 'live/':
+            keys.extend(['live/seed.html', 'live/_astro/old.js'])
+        print(json.dumps({'Contents': [{'Key': key} for key in keys]}))
     else:
         assert a[5] == 'releases/' and a[a.index('--delimiter') + 1] == '/'
         if '--continuation-token' not in a:
@@ -55,13 +56,17 @@ if a[1] == 'list-objects-v2':
         else:
             assert a[a.index('--continuation-token') + 1] == 'records'
             print(json.dumps({'Contents': [{'Key': 'releases/'+s+'.json'} for s in state['records']]}))
-elif a[1] == 'delete-object' and a[5].startswith('releases/'):
-    state['records'].remove(a[5].split('/')[1][:-5])
+elif a[1] == 'delete-object':
+    state['objects'].pop(a[5], None)
+    if a[5].startswith('releases/'):
+        state['records'].remove(a[5].split('/')[1][:-5])
     json.dump(state, open('state', 'w'))
 elif a[1] == 'rm':
     if os.environ['FAIL_KEY'] == 'prune':
         sys.exit(1)
     state['copies'].remove(a[2].split('/')[-2])
+    prefix = a[2].split('/', 3)[3]
+    state['objects'] = {k: v for k, v in state['objects'].items() if not k.startswith(prefix)}
     json.dump(state, open('state', 'w'))
 elif a[1] == 'cp' and a[3] == '-':
     key = a[2].split('/', 3)[3]
@@ -135,6 +140,33 @@ test('a partial first publish can retry, but a stale rerun cannot replace its su
 	assert.ok(calls.every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
 });
 
+test('a rebuilt SHA cannot mix an abandoned asset into the snapshot or rewrite a recorded copy', (t) => {
+	const { cwd, publish, state } = run(t, '', true);
+	const prefix = `releases/${commit}/`;
+	const record = `releases/${commit}.json`;
+	assert.equal(publish(record).status, 1);
+	assert.equal(state().objects[prefix + 'a.webp'], 'a.webp');
+	rmSync(join(cwd, 'sites/studio/dist/a.webp'));
+	const asset = join(cwd, 'sites/studio/dist/b.webp');
+	writeFileSync(asset, 'new');
+	const recovery = publish('');
+	assert.equal(recovery.status, 1);
+	assert.match(recovery.stderr, /Removed an incompatible unfinished/);
+	assert.deepEqual(state().records, []);
+	assert.deepEqual(state().copies, []);
+	assert.equal(publish('').status, 0);
+	const before = state();
+	const snapshot = (root) => Object.fromEntries(Object.entries(before.objects)
+		.filter(([key]) => key.startsWith(root)).map(([key, value]) => [key.slice(root.length), value]));
+	assert.deepEqual(snapshot(prefix), snapshot('live/'));
+	assert.equal(snapshot(prefix)['b.webp'], 'new');
+	assert.ok(!('a.webp' in snapshot(prefix)));
+	assert.equal(JSON.parse(before.objects[record]).commit, commit);
+	writeFileSync(asset, 'changed');
+	assert.equal(publish('').status, 1);
+	assert.deepEqual(state(), before);
+});
+
 test('only studio is copied, recorded, made live, invalidated and pruned', (t) => {
 	const { result, calls, bucket, distribution } = run(t);
 	assert.equal(result.status, 0, result.stderr);
@@ -179,7 +211,7 @@ test('another publish finishes an interrupted prune without removing protected c
 	assert.deepEqual(state(), { records: kept, copies: kept });
 });
 
-for (const key of [`releases/${commit}/index.html`, 'live/index.html']) {
+for (const key of [`releases/${commit}/index.html`, `releases/${commit}.json`, 'live/index.html']) {
 	test(`failed upload of ${key} stops before deletion`, (t) => {
 		const { result, calls } = run(t, key);
 		assert.equal(result.status, 1);
@@ -187,6 +219,24 @@ for (const key of [`releases/${commit}/index.html`, 'live/index.html']) {
 		assert.ok(calls.every(([args]) => ['cp', 'list-objects-v2'].includes(args[1])));
 	});
 }
+
+test('a stalled request is aborted at the remaining deadline', { timeout: 2000 }, async () => {
+	let now = 0;
+	const limits = [];
+	const timeoutSignal = (ms) => {
+		limits.push(ms);
+		const controller = new AbortController();
+		queueMicrotask(() => { now += ms; controller.abort(); });
+		return controller.signal;
+	};
+	let aborted = 0;
+	const stalled = (_, { signal }) => new Promise((resolve, reject) => {
+		signal.addEventListener('abort', () => { aborted++; reject(signal.reason); });
+	});
+	await assert.rejects(waitForRelease(commit, stalled, () => { now = Math.max(now, 299750); }, () => now, timeoutSignal), /five minutes/);
+	assert.deepEqual(limits, [10000, 250]);
+	assert.equal(aborted, 2);
+});
 
 test('readiness retries errors and stale tags, and stops at five minutes', async () => {
 	let now = 0;

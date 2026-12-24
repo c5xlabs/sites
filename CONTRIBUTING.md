@@ -17,16 +17,30 @@
 
 ### Publishing
 
-A push to `master` or a manual run of [Publish studio](.github/workflows/publish.yml) on `master` builds and checks both
-sites and publishes only the studio from `production`. Until the repository variable `HOSTING` is `ready`, the workflow
-ends with a notice. Once hosting is ready, the owner can start the first run by hand.
+CI builds and checks both sites on every push, whether or not hosting is ready.
+[Publish studio](.github/workflows/publish.yml) runs on pushes to `master` and can also be started by hand on `master`.
+Until the repository variable `HOSTING` is `ready`, a manual run only emits a notice. It runs no checks and publishes
+nothing.
 
-Before enabling hosting, confirm that the `production` environment allows deployments only from `master`. Retrying the
-current release is safe. If a newer release is already live, an older run stops before uploading.
+Before enabling hosting, confirm that the `production` environment allows deployments only from `master`. If the default
+branch changes, update that rule and the workflow's push filter together.
 
-The workflow waits up to five minutes for the front page to name the published commit. For the first run, the owner
-records the trigger time and run SHA, confirms the run succeeded, and checks that the `release` tag at
-<https://c5xlabs.com/> names that SHA within ten minutes of the push or manual start.
+Once hosting is ready, the workflow queues runs without cancelling the active one. Each run builds and checks both sites
+and publishes only the studio from `production`. The first publish replaces any hand-seeded files without needing a
+record of them. After invalidation and cleanup, the workflow polls the public front page and fails if the `release` tag
+does not name the run's commit within five minutes.
+
+For the first publish, the owner can start a manual run. Record the trigger time and run SHA, confirm the run succeeded,
+and check that the `release` tag at <https://c5xlabs.com/> names that SHA within ten minutes of the push or manual
+start.
+
+### Retrying a publish
+
+- Retry the failed job while its studio artifact is available (one day). After expiry, start a fresh run on `master`.
+- An older run stops before uploading if a newer release is live. A recorded release can be retried only with identical
+  files. If a rebuild differs, use the original artifact or publish a new commit.
+- If a rebuild drops a path from an unfinished copy, the workflow removes that unrecorded copy and stops before
+  uploading. Retry the job to publish the clean build.
 
 ## Commit messages
 

@@ -30,7 +30,7 @@ Run from the repository root, after `npm install`.
   recorded releases and the live one even when the next publish must finish an interrupted deletion. It checks that the
   front page request follows cleanup and exercises retries and the timeout without contacting the site. In a local Git
   history it retries a partial publish, publishes a successor and verifies that rerunning the older commit cannot
-  overwrite it. See [Publishing](../../CONTRIBUTING.md#publishing) for the owner's live check.
+  overwrite it. A changed build must never mix old and new assets or rewrite a recorded copy.
 - The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
   test removes one from a copy of the build and checks the diagnostic. With `tool:chromium` it opens pages under
   `/winter-docs/` with scripts on and off, checking direct destinations, query and section with scripts, and the
@@ -39,6 +39,10 @@ Run from the repository root, after `npm install`.
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 
 ## Manual testing
+
+### First studio publish (`sites-infra:manual`)
+
+The owner follows [Publishing](../../CONTRIBUTING.md#publishing) to verify the public release tag and elapsed time.
 
 ### Old addresses (`sites:manual`)
 
