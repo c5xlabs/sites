@@ -3,7 +3,9 @@ title: "Pushing a fix from two of eleven repositories"
 editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/push.md"
 ---
 
-<video controls preload="metadata" src="https://github.com/user-attachments/assets/904d4655-0346-4f5c-b5ce-059a519b6ee8" style="width: 100%"></video>
+[![A terminal: winter-workspace push beta pushes the checkout and payments APIs, and reports the other nine repositories up to date.](../../../../../assets/demos/push.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/push.md)
+
+The picture links to the demo on GitHub, which plays its video.
 
 
 The fix in `beta` changes the checkout and payments APIs. The payments change is committed, but checkout still has a

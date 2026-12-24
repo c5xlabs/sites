@@ -1,0 +1,9 @@
+{
+	"bug-fix": "Claude Code’s terminal: the checkout fix uses one payment key for every retry, and a new unit test checks that both attempts send the same key.",
+	"dashboard": "The Winter dashboard’s Repositories tab, with a column of changes for each feature environment, showing alpha’s web app three commits ahead of main.",
+	"provisioning": "A terminal: the feature-returns services are running, and its new database already holds three sample orders.",
+	"push": "A terminal: winter-workspace push beta pushes the checkout and payments APIs, and reports the other nine repositories up to date.",
+	"services": "The Winter dashboard’s Services tab with beta/payments stopped: five orders wait in Temporal while alpha keeps working.",
+	"shared-context": "Claude Code answers which ID to log and how long to keep the logs, citing the observability and compliance rules from two shared repositories.",
+	"sync": "The Winter dashboard’s Repositories tab after the merge: every environment but alpha is current with main, and alpha keeps its own commits."
+}

@@ -3,7 +3,9 @@ title: "Creating an environment with its own database"
 editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/provisioning.md"
 ---
 
-<video controls preload="metadata" src="https://github.com/user-attachments/assets/20f52cce-48f8-4847-a29d-d3e7d36d4e9a" style="width: 100%"></video>
+[![A terminal: the feature-returns services are running, and its new database already holds three sample orders.](../../../../../assets/demos/provisioning.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/provisioning.md)
+
+The picture links to the demo on GitHub, which plays its video.
 
 
 `git worktree add` gives an agent a copy of the code. To run the app it still needs dependencies, a database, and some

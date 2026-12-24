@@ -3,7 +3,9 @@ title: "Reviewing a feature that spans three repositories"
 editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/dashboard.md"
 ---
 
-<video controls preload="metadata" src="https://github.com/user-attachments/assets/88cf844d-08ad-4394-a991-2cbac96f0163" style="width: 100%"></video>
+[![The Winter dashboard’s Repositories tab, with a column of changes for each feature environment, showing alpha’s web app three commits ahead of main.](../../../../../assets/demos/dashboard.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/dashboard.md)
+
+The picture links to the demo on GitHub, which plays its video.
 
 
 `winter workspace dashboard` shows the git state of every worktree in the workspace. Repositories are rows and feature

@@ -18,8 +18,9 @@ Run from the repository root, after `npm install`.
 - The markdown checks cover every `.md` file written here, and skip the generated pages and `.mdx`, which the formatter
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
   can.
-- The link check builds both sites and fails on any internal link or anchor that doesn't resolve in its own site. It
-  does not follow links to another site.
+- The link check builds both sites and fails on any internal link or anchor that doesn't resolve in its own site, and on
+  any picture, video, script, style, or font a page loads from another host, naming the page. It does not follow links
+  to another site.
 - The imported-pages check stages the working tree, so run it on a clean one. It needs network access and `winter` on
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 

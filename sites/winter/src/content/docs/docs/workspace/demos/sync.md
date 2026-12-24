@@ -3,7 +3,9 @@ title: "Updating 55 worktrees and leaving 11 alone"
 editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/sync.md"
 ---
 
-<video controls preload="metadata" src="https://github.com/user-attachments/assets/9b36eb19-1a3b-4a34-a52a-688f6d4b631f" style="width: 100%"></video>
+[![The Winter dashboard’s Repositories tab after the merge: every environment but alpha is current with main, and alpha keeps its own commits.](../../../../../assets/demos/sync.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/sync.md)
+
+The picture links to the demo on GitHub, which plays its video.
 
 
 With 11 repositories and six environments, a morning's worth of merges to main leaves 66 worktrees behind. We want to
