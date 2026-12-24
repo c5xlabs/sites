@@ -59,21 +59,8 @@ function storage(bucket) {
 		},
 		publishFile: (file) => upload('live/', file),
 		restoreFile: (commit, file) => upload('live/', file, uri(`releases/${commit}/${file}`)),
-		validSnapshot(commit, paths, legacy) {
-			const index = read(`releases/${commit}/index.html`);
-			if (!matches(index, commit)) return false;
-			if (!legacy) return true;
-			for (const page of [index, read(`releases/${commit}/404.html`)]) {
-				if (!page.trim()) return false;
-				// Astro also emits asset URLs in inline CSS, social metadata and srcset.
-				for (const [, asset] of page.matchAll(/\/(_astro\/[\w./-]+)/g)) {
-					if (!paths.has(asset)) return false;
-				}
-				for (const [, path] of page.matchAll(/\b(?:src|href)=["']\/([^"'?#]+\.[\w-]+)(?=["'?#])/g)) {
-					if (!paths.has(path)) return false;
-				}
-			}
-			return true;
+		validSnapshot(commit) {
+			return matches(read(`releases/${commit}/index.html`), commit);
 		},
 		removeLive: (file) => remove(`live/${file}`),
 		snapshotFiles: (commit) => files(`releases/${commit}/`),

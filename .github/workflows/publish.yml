@@ -60,7 +60,11 @@ jobs:
           path: sites/studio/dist
       - name: Refuse a stale publish retry even after a rollback
         if: ${{ !inputs.commit && github.run_attempt != '1' }}
-        run: git merge-base --is-ancestor origin/master "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')
+          test "$current" = "$GITHUB_SHA"
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}

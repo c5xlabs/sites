@@ -130,7 +130,7 @@ test('rollback validates the archive before writing and restores without a build
 		if (sha !== absent) archive.objects[`releases/${sha}/index.html`] = page.replace(commit, sha);
 		if (sha !== orphan) archive.objects[`releases/${sha}.json`] = JSON.stringify({
 			commit: sha, published_at: '2001-01-01T00:00:00Z',
-			files: sha === broken ? ['index.html', 'missing.css'] : undefined,
+			files: sha === broken ? ['index.html', 'missing.css'] : ['index.html', '404.html'],
 		});
 	}
 	archive.objects['live/index.html'] = 'wrong';
@@ -165,21 +165,27 @@ test('rollback validates the archive before writing and restores without a build
 	assert.deepEqual(state(), archive);
 	assert.deepEqual(writes.map((args) => args[1]), ['delete-object', 'delete-object', 'delete-object',
 		'create-invalidation', 'https://c5xlabs.com/']);
-	const legacy = publish('', commit, older, older);
-	assert.equal(legacy.status, 0, legacy.stderr);
+	const exact = publish('', commit, older, older);
+	assert.equal(exact.status, 0, exact.stderr);
 	assert.equal(state().objects['live/index.html'], page.replace(commit, older));
 });
 
 test('a legacy release missing a page or secondary asset is neither listed nor restored', (t) => {
 	const { cwd, publish, state, write } = run(t, '', true);
-	write('sites/studio/dist/404.html', '<style>@font-face{src:url(/_astro/a.woff2)}</style>');
+	rmSync(join(cwd, 'sites/studio/dist'), { recursive: true });
+	write('sites/studio/dist/404.html', 'Not found');
+	for (const asset of [
+		'commit-mono.wzhe4RuD.woff2', 'favicon-180.BSU7mXKP.png', 'favicon.BBgfq6S1.ico',
+		'gate-tall.BkOLIB8C.avif', 'gate-wide.D6_2UmNa.avif', 'horizontal-on-dark.D-xG4fL5.svg',
+		'social-preview.Bs4zulVg.png', 'sora.CKiMYrM-.woff2', 'winter-1800.BvbyI28I.avif', 'winter-900.BCmxdhmW.avif',
+	]) write(`sites/studio/dist/_astro/${asset}`, asset);
 	assert.equal(publish('').status, 0);
 	rmSync(join(cwd, 'sites/studio/dist'), { recursive: true });
 	const saved = state();
 	const key = `releases/${commit}.json`;
 	const { published_at } = JSON.parse(saved.objects[key]);
 	saved.objects[key] = JSON.stringify({ commit, published_at });
-	for (const missing of ['404.html', '_astro/a.woff2']) {
+	for (const missing of ['404.html', '_astro/commit-mono.wzhe4RuD.woff2', '_astro/horizontal-on-dark.D-xG4fL5.svg']) {
 		const incomplete = structuredClone(saved);
 		delete incomplete.objects[`releases/${commit}/${missing}`];
 		write('state', JSON.stringify(incomplete));

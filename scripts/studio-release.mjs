@@ -43,19 +43,33 @@ export async function publish(commit, files, { store, isAncestor, invalidate, wa
 	await wait(commit);
 }
 
+// Frozen inventory of the studio shipped by the publisher before it recorded file lists.
+// Some emitted objects (including the logo) are not referenced by either page.
+const legacyFiles = [
+	'404.html', 'index.html',
+	'_astro/commit-mono.wzhe4RuD.woff2',
+	'_astro/favicon-180.BSU7mXKP.png',
+	'_astro/favicon.BBgfq6S1.ico',
+	'_astro/gate-tall.BkOLIB8C.avif',
+	'_astro/gate-wide.D6_2UmNa.avif',
+	'_astro/horizontal-on-dark.D-xG4fL5.svg',
+	'_astro/social-preview.Bs4zulVg.png',
+	'_astro/sora.CKiMYrM-.woff2',
+	'_astro/winter-1800.BvbyI28I.avif',
+	'_astro/winter-900.BCmxdhmW.avif',
+];
+
 export async function rollback(prefix, { store, invalidate, wait }) {
 	const { releases, copies } = store.inventory({ skipInvalid: true });
 	const available = [];
-	for (const { commit, time, manifest } of releases.sort((a, b) => b.time - a.time)) {
+	for (const { commit, time, manifest = legacyFiles } of releases.sort((a, b) => b.time - a.time)) {
 		if (!copies.includes(commit)) continue;
 		const files = store.snapshotFiles(commit);
 		const paths = new Set(files);
 		if (!paths.has('index.html')) continue;
-		// The legacy studio also ships an unlinked error page.
-		if (manifest === undefined && !paths.has('404.html')) continue;
-		if (manifest !== undefined && (!Array.isArray(manifest) || manifest.length !== files.length ||
-			new Set(manifest).size !== files.length || !manifest.every((path) => paths.has(path)))) continue;
-		if (store.validSnapshot(commit, paths, manifest === undefined)) available.push({ commit, time, files });
+		if (!Array.isArray(manifest) || manifest.length !== files.length ||
+			new Set(manifest).size !== files.length || !manifest.every((path) => paths.has(path))) continue;
+		if (store.validSnapshot(commit)) available.push({ commit, time, files });
 	}
 	const matches = available.filter(({ commit }) => commit.startsWith(prefix.toLowerCase()));
 	if (!prefix || matches.length !== 1) {
