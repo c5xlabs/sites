@@ -30,6 +30,20 @@ next import overwrites them:
 those pins. It clones each product, and needs `winter` on the `PATH` for the Workspace help text. Set
 `SYNC_WORKSPACE_DIR` or `SYNC_FLEET_DIR` to use a clone you already have.
 
+## Demo pictures
+
+A demo page shows a still of its video, linked to the demo's page in `c5xlabs/winter-workspace` at the pinned release,
+where GitHub plays it, so that the page loads nothing from another host. The import fails on a demo without one, and
+names what to add. For a new demo `<name>`:
+
+1. Take a frame of its video, the address on the first line of `docs/demos/<name>.md` in `c5xlabs/winter-workspace`,
+   that shows what the demo is about, such as
+   `ffmpeg -ss <seconds> -i <video> -frames:v 1 -c:v libwebp -quality 85 <name>.webp`.
+2. Save it as `sites/winter/src/assets/demos/<name>.webp`, at 200 KB or less.
+3. Add `"<name>"` to `sites/winter/src/assets/demos/pictures.json`, with text that says what the picture shows. Write a
+   typographic apostrophe (’): the build escapes a plain one twice.
+4. Run `npm run sync`.
+
 ## Links
 
 Write internal links from the documentation's own root, such as `/workspace/quick-start/`. The build adds `/docs`.
