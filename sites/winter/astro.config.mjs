@@ -1,6 +1,7 @@
 // @ts-check
 import { readFileSync } from 'node:fs';
 import starlight from '@astrojs/starlight';
+import { release } from '@c5xlabs/look/release';
 import { defineConfig } from 'astro/config';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import { rehypeBaseLinks } from './src/plugins/base-links.mjs';
@@ -61,6 +62,8 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Winter',
+			// The documentation keeps Starlight's look, but says which commit it is like every other page.
+			head: [{ tag: 'meta', attrs: { name: 'release', content: release() } }],
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/c5xlabs/winter' }],
 			plugins: [
 				starlightLlmsTxt({

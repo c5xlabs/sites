@@ -1,19 +1,35 @@
 ---
 // A stand-in until the page is built from its approved design, in `design/studio/`.
+import Header from '@c5xlabs/look/Header.astro';
+import Mark from '@c5xlabs/look/marks/horizontal-on-dark.svg';
+import Page from '@c5xlabs/look/Page.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="robots" content="noindex" />
-		<title>C5X Labs</title>
-	</head>
-	<body>
-		<main>
-			<h1>C5X Labs</h1>
-			<p>This page is not built yet.</p>
-		</main>
-	</body>
-</html>
+<Page
+	look="studio"
+	title="C5X Labs: one person’s studio"
+	description="C5X Labs is one person’s studio, making tools for people who build software with agents. The first is Winter."
+	previewDescription="Tools for people who build software with agents. The first is Winter."
+	noindex
+>
+	<Header
+		links={[
+			{ href: 'https://winter.c5xlabs.com/', label: 'Winter' },
+			{ href: 'https://grosscode.net', label: 'grosscode.net', optional: true },
+			{ href: 'https://github.com/c5xlabs', label: 'GitHub' },
+		]}
+	>
+		<a href="/"><Mark /></a>
+	</Header>
+	<main>
+		<h1>C5X Labs</h1>
+		<p>This page is not built yet.</p>
+		<a class="gold" href="https://winter.c5xlabs.com/">Go through to Winter</a>
+	</main>
+</Page>
+
+<style>
+	main {
+		padding: 140px var(--pad) 64px;
+	}
+</style>

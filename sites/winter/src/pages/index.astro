@@ -1,20 +1,35 @@
 ---
 // A stand-in until the page is built from its approved design, in `design/winter/`.
+import Header from '@c5xlabs/look/Header.astro';
+import by from '@c5xlabs/look/marks/horizontal-on-dark.svg?url';
+import Page from '@c5xlabs/look/Page.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="robots" content="noindex" />
-		<title>Winter</title>
-	</head>
-	<body>
-		<main>
-			<h1>Winter</h1>
-			<p>This page is not built yet.</p>
-			<p><a href="/docs/">Documentation</a></p>
-		</main>
-	</body>
-</html>
+<Page
+	look="winter"
+	title="Winter: run many coding agents at once"
+	description="Winter gives every coding agent an environment of its own, moves work from your backlog to merged code, and leaves you to decide where you step in."
+	previewDescription="Every agent in an environment of its own. Work that moves without you handing it out."
+	noindex
+>
+	<Header
+		links={[
+			{ href: '/docs/', label: 'Docs' },
+			{ href: 'https://github.com/c5xlabs/winter', label: 'GitHub' },
+		]}
+	>
+		<a class="word" href="/">Winter</a>
+		<a class="by" href="https://c5xlabs.com/">by <img src={by} alt="C5X Labs" width="71" height="17" /></a>
+	</Header>
+	<main>
+		<h1>Winter</h1>
+		<p>This page is not built yet.</p>
+		<a class="gold" href="/docs/">Read the docs</a>
+	</main>
+</Page>
+
+<style>
+	main {
+		padding: 140px var(--pad) 64px;
+	}
+</style>
