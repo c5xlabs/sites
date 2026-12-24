@@ -29,7 +29,7 @@ function run(t, fail = '', history = false) {
 	write('fetch.mjs', `import { appendFileSync } from 'node:fs';
 globalThis.fetch = async (url) => {
 	appendFileSync('calls', JSON.stringify([['fetch', url]]) + '\\n');
-	return new Response('<meta name="release" content="' + process.env.RELEASE + '">');
+	return new Response('<meta name="release" content="' + process.env.EXPECTED + '">');
 };`);
 	// The live record sorts last by time. The other records arrive oldest first.
 	const ids = history ? [] : Array.from({ length: 21 }, (_, i) => id(21 - i));
@@ -80,7 +80,10 @@ elif a[1] == 'cp' and a[3].endswith('/' + os.environ['FAIL_KEY']):
     sys.exit(a[3])
 elif a[1] == 'cp':
     key = a[3].split('/', 3)[3]
-    state['objects'][key] = body if body is not None else open(a[2]).read()
+    if a[2].startswith('s3://'):
+        state['objects'][key] = state['objects'][a[2].split('/', 3)[3]]
+    else:
+        state['objects'][key] = body if body is not None else open(a[2]).read()
     if key.startswith('releases/'):
         group = 'records' if body is not None else 'copies'
         sha = key.split('/')[1].removesuffix('.json')
@@ -90,16 +93,17 @@ elif a[1] == 'cp':
 `);
 	const bucket = randomUUID();
 	const distribution = randomUUID();
-	function publish(fail, sha = commit) {
-		write('sites/studio/dist/index.html', page.replace(commit, sha));
+	function publish(fail, sha = commit, rollback = '', expected = sha) {
+		if (!rollback) write('sites/studio/dist/index.html', page.replace(commit, sha));
 		write('calls', '');
 		return spawnSync(process.execPath, ['--import', './fetch.mjs', resolve('scripts/publish.mjs')], {
 			cwd, encoding: 'utf8', timeout: 30000,
-			env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: sha, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution, FAIL_KEY: fail },
+			env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: sha, ROLLBACK: rollback, EXPECTED: expected,
+				STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution, FAIL_KEY: fail },
 		});
 	}
 	const state = () => JSON.parse(readFileSync(join(cwd, 'state'), 'utf8'));
-	if (history) return { cwd, publish, state };
+	if (history) return { cwd, publish, state, write, bucket };
 	const result = publish(fail);
 	assert.ok(!result.error);
 	for (const secret of [bucket, distribution]) assert.ok(!(result.stdout + result.stderr).includes(secret));
@@ -107,6 +111,63 @@ elif a[1] == 'cp':
 	return { result, calls, bucket, distribution, retry: () => publish(''),
 		state: () => ({ records: state().records, copies: state().copies }) };
 }
+
+test('rollback validates the archive before writing and restores without a build or cleanup', (t) => {
+	const { cwd, publish, state, write, bucket } = run(t, '', true);
+	assert.equal(publish('').status, 0);
+	rmSync(join(cwd, 'sites/studio/dist'), { recursive: true });
+	const archive = state();
+	const older = 'ffa'.padEnd(40, '0');
+	const broken = id(1);
+	const orphan = id(2);
+	const absent = id(3);
+	const malformed = id(4);
+	archive.records.push(older, broken, absent, malformed);
+	archive.copies.push(older, broken, orphan, malformed);
+	archive.objects[`releases/${malformed}.json`] = '{';
+	for (const sha of [older, broken, orphan, absent]) {
+		if (sha !== absent) archive.objects[`releases/${sha}/index.html`] = page.replace(commit, sha);
+		if (sha !== orphan) archive.objects[`releases/${sha}.json`] = JSON.stringify({
+			commit: sha, published_at: '2001-01-01T00:00:00Z',
+			files: sha === broken ? ['index.html', 'missing.css'] : undefined,
+		});
+	}
+	archive.objects['live/index.html'] = 'wrong';
+	archive.objects['live/stale'] = 'stale';
+	write('state', JSON.stringify(archive));
+	const calls = () => readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
+	for (const target of ['deadbeef', 'ff', broken, orphan, absent, malformed]) {
+		const result = publish('', older, target);
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, new RegExp(`newest first\\):\\n${commit} .*\\n${older} `));
+		for (const invalid of [broken, orphan, absent, malformed]) assert.ok(!result.stderr.includes(invalid));
+		assert.deepEqual(state(), archive);
+		assert.ok(calls().every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
+	}
+	const result = publish('', older, 'fff', commit);
+	assert.equal(result.status, 0, result.stderr);
+	const writes = calls().filter((args) => args[1] !== 'list-objects-v2' && args[3] !== '-');
+	const root = `s3://${bucket}/`;
+	const restored = [];
+	for (const args of writes.splice(0, Object.keys(files).length)) {
+		const file = args[3].slice(`${root}live/`.length);
+		restored.push(file);
+		assert.deepEqual(args, ['s3', 'cp', `${root}releases/${commit}/${file}`, `${root}live/${file}`,
+			'--metadata-directive', 'REPLACE', '--cache-control', file.startsWith('_astro/') ?
+				'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate', '--content-type', files[file]]);
+		archive.objects[`live/${file}`] = archive.objects[`releases/${commit}/${file}`];
+	}
+	const phase = (file) => file.startsWith('_astro/') ? 0 : file.endsWith('.html') ? 2 : 1;
+	assert.deepEqual(restored.map(phase), Object.keys(files).map(phase));
+	assert.deepEqual(restored.sort(), Object.keys(files).sort());
+	delete archive.objects['live/stale'];
+	assert.deepEqual(state(), archive);
+	assert.deepEqual(writes.map((args) => args[1]), ['delete-object', 'delete-object', 'delete-object',
+		'create-invalidation', 'https://c5xlabs.com/']);
+	const legacy = publish('', commit, older, older);
+	assert.equal(legacy.status, 0, legacy.stderr);
+	assert.equal(state().objects['live/index.html'], page.replace(commit, older));
+});
 
 test('a partial first publish can retry, but a stale rerun cannot replace its successor', (t) => {
 	const { cwd, publish, state } = run(t, '', true);
@@ -186,6 +247,7 @@ test('only studio is copied, recorded, made live, invalidated and pruned', (t) =
 		if (key === record) {
 			const data = JSON.parse(body);
 			assert.equal(data.commit, commit);
+			assert.deepEqual(data.files.sort(), Object.keys(files).sort());
 			assert.ok(Number.isFinite(Date.parse(data.published_at)));
 		}
 	}

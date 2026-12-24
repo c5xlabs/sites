@@ -4,6 +4,11 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Restore a kept studio commit (full or unique prefix). Leave blank to build and publish.
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -20,18 +25,21 @@ jobs:
     steps:
       - if: vars.HOSTING != 'ready'
         run: echo '::notice::Hosting is not ready. Nothing was published.'
-      - if: vars.HOSTING == 'ready'
+      - if: vars.HOSTING == 'ready' && !inputs.commit
         run: echo '::notice::Winter will be built and checked but not published.'
 
   checks:
     needs: hosting
-    if: vars.HOSTING == 'ready'
+    if: vars.HOSTING == 'ready' && !inputs.commit
     uses: ./.github/workflows/ci.yml
     with:
       stage-studio: true
 
   publish:
-    needs: checks
+    needs: [hosting, checks]
+    if: >-
+      ${{ !cancelled() && needs.hosting.result == 'success' && vars.HOSTING == 'ready' &&
+      ((inputs.commit && needs.checks.result == 'skipped') || (!inputs.commit && needs.checks.result == 'success')) }}
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -46,9 +54,13 @@ jobs:
         with:
           node-version: 22
       - uses: actions/download-artifact@v4
+        if: '!inputs.commit'
         with:
           name: studio
           path: sites/studio/dist
+      - name: Refuse a stale publish retry even after a rollback
+        if: ${{ !inputs.commit && github.run_attempt != '1' }}
+        run: git merge-base --is-ancestor origin/master "$GITHUB_SHA"
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
@@ -57,5 +69,8 @@ jobs:
       - run: node scripts/publish.mjs
         env:
           RELEASE: ${{ github.sha }}
+          ROLLBACK: ${{ inputs.commit }}
           STUDIO_BUCKET: ${{ secrets.STUDIO_BUCKET }}
           STUDIO_DISTRIBUTION_ID: ${{ secrets.STUDIO_DISTRIBUTION_ID }}
+      - if: inputs.commit
+        run: echo 'Studio restored. The next merge to master will replace this rollback.' >> "$GITHUB_STEP_SUMMARY"

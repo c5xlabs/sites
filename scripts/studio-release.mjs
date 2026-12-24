@@ -16,7 +16,7 @@ function snapshot(store, commit, files) {
 		throw new Error('Removed an incompatible unfinished studio copy. Retry the publish to upload this build.');
 	}
 	for (const file of files) store.saveFile(commit, file);
-	store.record(commit);
+	store.record(commit, files);
 }
 
 function prune(store, live) {
@@ -37,12 +37,39 @@ export async function publish(commit, files, { store, isAncestor, invalidate, wa
 		throw new Error('Refusing to replace a newer or unrelated studio release');
 	}
 	snapshot(store, commit, files);
-	for (const file of files.toSorted((a, b) => phase(a) - phase(b))) {
-		store.publishFile(file);
-		stale.delete(file);
-	}
-	for (const file of stale) store.removeLive(file);
+	deploy(files, stale, store, (file) => store.publishFile(file));
 	invalidate();
 	prune(store, commit);
 	await wait(commit);
+}
+
+export async function rollback(prefix, { store, invalidate, wait }) {
+	const { releases, copies } = store.inventory({ skipInvalid: true });
+	const available = [];
+	for (const { commit, time, manifest } of releases.sort((a, b) => b.time - a.time)) {
+		if (!copies.includes(commit)) continue;
+		const files = store.snapshotFiles(commit);
+		const paths = new Set(files);
+		if (!paths.has('index.html')) continue;
+		if (manifest !== undefined && (!Array.isArray(manifest) || manifest.length !== files.length ||
+			new Set(manifest).size !== files.length || !manifest.every((path) => paths.has(path)))) continue;
+		if (store.validSnapshot(commit, paths)) available.push({ commit, time, files });
+	}
+	const matches = available.filter(({ commit }) => commit.startsWith(prefix.toLowerCase()));
+	if (!prefix || matches.length !== 1) {
+		const list = available.map(({ commit, time }) => `${commit} ${new Date(time).toISOString()}`);
+		throw new Error(`Unknown, incomplete or ambiguous release. Available releases (newest first):\n${list.join('\n') || 'None'}`);
+	}
+	const { commit, files } = matches[0];
+	deploy(files, new Set(store.liveFiles()), store, (file) => store.restoreFile(commit, file));
+	invalidate();
+	await wait(commit);
+}
+
+function deploy(files, stale, store, write) {
+	for (const file of files.toSorted((a, b) => phase(a) - phase(b))) {
+		write(file);
+		stale.delete(file);
+	}
+	for (const file of stale) store.removeLive(file);
 }
