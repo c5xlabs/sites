@@ -29,13 +29,14 @@ const idsOf = (page) => {
 // address, such as the canonical one.
 // A tag runs to the first `>` outside a quoted value.
 const TAG = String.raw`(?:[^>"']|"[^"]*"|'[^']*')*>`;
-const LOADED = new RegExp(String.raw`<(?:img|image|video|audio|source|track|iframe|embed|object|input|script|use)\b${TAG}`, 'gi');
+const LOADED = new RegExp(String.raw`<(?:img|image|video|audio|source|track|iframe|embed|object|input|script|use|feImage)\b${TAG}`, 'gi');
 const LOADED_LINK = /\brel=["']?[^"'>]*\b(?:stylesheet|preload|modulepreload|prefetch|icon|apple-touch-icon|manifest)\b/i;
 const attributes = (tag, names) =>
 	[...tag.matchAll(new RegExp(String.raw`\s(${names})=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))`, 'gi'))].flatMap(([, name, ...values]) => {
 		const value = values.find((v) => v !== undefined);
 		return name.toLowerCase().endsWith('srcset') ? value.split(',').map((entry) => entry.trim().split(/\s+/)[0]) : [value];
 	});
+const unquote = (text) => decode(text).replace(/&quot;|&#34;|&#x22;/gi, '"').replace(/&#39;|&#x27;|&apos;/gi, "'");
 const cssUrls = (css) => [...css.matchAll(/@import\s+(?:url\()?\s*['"]?([^'")\s;]+)|(?:url|image-set)\(\s*['"]?([^'")]+)/g)].map((m) => m[1] ?? m[2]);
 /** The addresses among `raws` that are on another host. */
 const remote = (raws, base) =>
@@ -45,12 +46,14 @@ const remote = (raws, base) =>
 		return /^https?:$/.test(target.protocol) && target.host !== 'site' && target.origin !== origin;
 	});
 
+// A stylesheet's off-host addresses, reported on each page that uses it.
+const sheets = new Map(
+	files.filter((name) => name.endsWith('.css')).map((file) => [
+		file,
+		remote(cssUrls(readFileSync(join(dist, file), 'utf8')), new URL(`http://site/${file}`)),
+	]),
+);
 const foreign = [];
-for (const file of files.filter((name) => name.endsWith('.css'))) {
-	for (const raw of remote(cssUrls(readFileSync(join(dist, file), 'utf8')), new URL(`http://site/${file}`))) {
-		foreign.push(`${file}: ${raw} (on another host)`);
-	}
-}
 
 const broken = [];
 let checked = 0;
@@ -63,9 +66,14 @@ for (const page of pages) {
 			attributes(tag, 'href|imagesrcset')
 		),
 		...[...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].flatMap(([, css]) => cssUrls(css)),
-		...[...text.matchAll(/\sstyle=(?:"([^"]*)"|'([^']*)')/gi)].flatMap(([, a, b]) => cssUrls(decode(a ?? b))),
+		...[...text.matchAll(/\sstyle=(?:"([^"]*)"|'([^']*)')/gi)].flatMap(([, a, b]) => cssUrls(unquote(a ?? b))),
 	];
 	for (const raw of remote(loaded, url)) foreign.push(`${page}: ${raw} (on another host)`);
+	for (const [file, raws] of sheets) {
+		if (raws.length && text.includes(`/${file}`)) {
+			for (const raw of raws) foreign.push(`${page}: ${raw} (on another host, in ${file})`);
+		}
+	}
 	const links = [
 		...html.get(page).matchAll(/<(?:a|img|link|script|source)\b[^>]*?\s(?:href|src)="([^"]*)"/g),
 		...html.get(page).matchAll(/http-equiv="refresh" content="\d+;\s*url=([^"]*)"/g),

@@ -126,14 +126,21 @@ function workspace() {
 		});
 	}
 
+	const demos = product.list('docs/demos');
+	// Checked before the pages are removed, so a failed import leaves them as they were.
+	for (const name of demos.map((path) => posix.basename(path, '.md'))) {
+		const picture = posix.join(PICTURES, `${name}.webp`);
+		if (!existsSync(picture)) throw new Error(`the demo ${name} has no picture: add ${join('sites/winter', picture)}`);
+		if (!pictureText[name]) {
+			throw new Error(`the demo ${name} has no text for its picture: add "${name}" to ${join('sites/winter', PICTURES, 'pictures.json')}`);
+		}
+	}
 	reset('workspace/demos');
-	for (const path of product.list('docs/demos')) {
+	for (const path of demos) {
 		const [, title, body] = product.read(path).match(/^https:\S+\n\n# (.*)\n([\s\S]*)$/);
 		const name = posix.basename(path, '.md');
 		const picture = posix.join(PICTURES, `${name}.webp`);
-		if (!existsSync(picture)) throw new Error(`the demo ${path} has no picture: add ${join('sites/winter', picture)}`);
 		const alt = pictureText[name];
-		if (!alt) throw new Error(`the demo ${path} has no text for its picture: add "${name}" to ${join('sites/winter', PICTURES, 'pictures.json')}`);
 		const source = `${product.repo}/blob/${product.ref}/${path}`;
 		write(`workspace/demos/${name}.md`, {
 			title,
