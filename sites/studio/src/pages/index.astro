@@ -1,6 +1,6 @@
 ---
 // The studio page, built from its approved design in `design/studio/`, in the still form that design shows without
-// WebGL or with reduced motion. The walk through the mark is not built yet.
+// WebGL, without scripts, or with reduced motion. With them, `scripts/gate.js` walks the visitor through the mark.
 import Header from '@c5xlabs/look/Header.astro';
 import Mark from '@c5xlabs/look/marks/horizontal-on-dark.svg';
 import Page from '@c5xlabs/look/Page.astro';
@@ -26,32 +26,35 @@ import winter1800 from '../images/winter-1800.avif?url';
 		<a href="/"><Mark /></a>
 	</Header>
 	<main>
-		<div class="stage" aria-hidden="true">
-			<picture>
-				<source media="(max-aspect-ratio: 1/1)" srcset={gateTall} />
-				<img src={gateWide} alt="" fetchpriority="high" />
-			</picture>
-		</div>
-		<section class="arrive">
-			<h1>One person’s studio, making tools for people who build software with agents.</h1>
-			<a class="gold" href="#winter">Go through to Winter</a>
-		</section>
-		<!-- The mark has four openings. Each product is one `.product` section: what lies beyond one of them. -->
-		<section class="product" id="winter" aria-labelledby="winter-heading">
-			<img
-				src={winter1800}
-				srcset={`${winter900} 900w, ${winter1800} 1800w`}
-				sizes="(max-aspect-ratio: 1224/1000) 152vw, 100vw"
-				width="1800"
-				height="1000"
-				alt="The word Winter carved in ice, standing on a frozen lake on a snowy night."
-			/>
-			<h2 id="winter-heading">Winter runs many coding agents at once, each on its own piece of the work.</h2>
-			<div class="more">
-				<p>The studio’s first product: the <b>winter</b> launcher, <b>Winter Workspace</b> and <b>Winter Fleet</b>.</p>
-				<a class="gold" href="https://github.com/c5xlabs/winter">Open Winter on GitHub</a>
+		<!-- The walk: the stage stays on screen while the visitor scrolls from the words at the gate to Winter. -->
+		<div class="walk">
+			<div class="stage" aria-hidden="true">
+				<picture>
+					<source media="(max-aspect-ratio: 1/1)" srcset={gateTall} />
+					<img src={gateWide} alt="" fetchpriority="high" />
+				</picture>
 			</div>
-		</section>
+			<section class="arrive">
+				<h1>One person’s studio, making tools for people who build software with agents.</h1>
+				<a class="gold" href="#winter">Go through to Winter</a>
+			</section>
+			<!-- The mark has four openings. Each product is one `.product` section: what lies beyond one of them. -->
+			<section class="product" id="winter" aria-labelledby="winter-heading">
+				<img
+					src={winter1800}
+					srcset={`${winter900} 900w, ${winter1800} 1800w`}
+					sizes="(max-aspect-ratio: 1224/1000) 152vw, 100vw"
+					width="1800"
+					height="1000"
+					alt="The word Winter carved in ice, standing on a frozen lake on a snowy night."
+				/>
+				<h2 id="winter-heading">Winter runs many coding agents at once, each on its own piece of the work.</h2>
+				<div class="more">
+					<p>The studio’s first product: the <b>winter</b> launcher, <b>Winter Workspace</b> and <b>Winter Fleet</b>.</p>
+					<a class="gold" href="https://github.com/c5xlabs/winter">Open Winter on GitHub</a>
+				</div>
+			</section>
+		</div>
 		<section class="who" aria-labelledby="who-heading">
 			<h2 id="who-heading">The one person is Paul Gross.</h2>
 			<div>
@@ -72,8 +75,19 @@ import winter1800 from '../images/winter-1800.avif?url';
 	</main>
 </Page>
 
+<script>
+	// The walk loads only after the page's words and still picture, and only where it can run.
+	const start = () => {
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('WebGL2RenderingContext' in window)) return;
+		import('../scripts/gate.js').then(gate => gate.start()).catch(() => {});
+	};
+	if (document.readyState === 'complete') start();
+	else addEventListener('load', start, { once: true });
+</script>
+
 <style>
-	main {
+	main,
+	.walk {
 		position: relative;
 	}
 	.stage {
@@ -88,6 +102,30 @@ import winter1800 from '../images/winter-1800.avif?url';
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+	.stage :global(canvas) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		transition: opacity 0.5s;
+	}
+	.stage:global(.live) :global(canvas) {
+		opacity: 1;
+	}
+	/* While the walk runs, the stage stays on screen through the words and the product, and draws the picture. */
+	:global(.moving) .stage {
+		position: sticky;
+		top: 0;
+		height: 100vh;
+		margin-bottom: -100vh;
+	}
+	:global(.moving) .arrive {
+		margin-bottom: 130vh;
+	}
+	:global(.moving) .product > img {
+		visibility: hidden;
 	}
 	.arrive,
 	.product {
@@ -210,6 +248,9 @@ import winter1800 from '../images/winter-1800.avif?url';
 		}
 		.product > img {
 			mask-image: linear-gradient(#0000, #000 14%, #000 84%, #0000);
+		}
+		:global(.moving) .product {
+			background: none;
 		}
 	}
 </style>
