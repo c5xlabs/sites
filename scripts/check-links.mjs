@@ -7,6 +7,7 @@
 // preview picture on that domain that the site serves.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { addresses, manifest, winter } from './old-addresses.mjs';
 
 const [dist, address] = process.argv.slice(2);
 if (!dist || !address) throw new Error('name the directory of a built site and its address');
@@ -56,6 +57,11 @@ const sheets = new Map(
 const foreign = [];
 
 const broken = [];
+if (origin === winter) {
+	for (const path of addresses(readFileSync(manifest, 'utf8'))) {
+		if (!html.has(`docs${path}index.html`)) broken.push(`old address ${path}: missing /docs${path}`);
+	}
+}
 let checked = 0;
 for (const page of pages) {
 	const url = new URL(`http://site/${page.replace(/index\.html$/, '')}`);
