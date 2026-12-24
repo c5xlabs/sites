@@ -47,3 +47,13 @@ names what to add. For a new demo `<name>`:
 ## Links
 
 Write internal links from the documentation's own root, such as `/workspace/quick-start/`. The build adds `/docs`.
+
+## Old addresses
+
+From the repository root, `npm run old-addresses -- /path/to/winter-docs/dist` replaces `sites/winter/old-addresses.txt`
+with the sorted page paths of a clean build of the old documentation. `/` is its home. Keep the old redirects in the
+list. `npm run check:links` requires a built page under `/docs/` for every entry.
+
+After `npm run build`, run `npm run forward-docs -- /path/to/empty-folder` to write the old site's forwarding pages,
+`404.html`, and three `llms` files. The script follows redirects in `sites/winter/dist` to find the final addresses. It
+writes local files only.

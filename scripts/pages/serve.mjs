@@ -28,7 +28,13 @@ const TYPES = {
 /** Starts the server. Resolves to its `origin` and a `close` function. */
 export async function serve(dist, { delays = {} } = {}) {
 	const server = createServer((request, response) => {
-		const path = decodeURIComponent(new URL(request.url, 'http://site').pathname);
+		let path;
+		try {
+			path = decodeURIComponent(new URL(request.url, 'http://site').pathname);
+		} catch {
+			response.writeHead(400).end();
+			return;
+		}
 		let file = join(dist, normalize(path));
 		if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
 		let status = 200;

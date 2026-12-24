@@ -82,6 +82,8 @@ describe('sites:pages', () => {
 		['a request to another host a little after load', { body: '<script>setTimeout(() => fetch("https://elsewhere.test/late"), 2000);</script>' }, /request to another host: https:\/\/elsewhere\.test\/late/],
 		['a picture from another host only a dense screen asks for', { body: '<picture><source media="(min-resolution: 2dppx)" srcset="https://elsewhere.test/dense.png"><img src="/preview.png" width="40" height="40" alt="A dot"></picture>' }, /request to another host: https:\/\/elsewhere\.test\/dense\.png/],
 		['a page with the title and description of another', { files: { 'copy.html': null } }, /^(copy|index)\.html: link preview: same title as (index|copy)\.html/],
+		['a connection hint to another host', { head: '<link rel="preconnect" href="https://elsewhere.test">' }, /request to another host: https:\/\/elsewhere\.test\/ \(a connection hint\)/],
+		['a page that refreshes itself later, still checked', { head: '<meta http-equiv="refresh" content="600">', description: '' }, /link preview: no description/],
 		[
 			'a link that only a script adds',
 			{ body: '<script>const a = document.createElement("a"); a.href = "/later"; a.textContent = "Later"; document.querySelector("main").append(a);</script>' },
@@ -91,6 +93,11 @@ describe('sites:pages', () => {
 	test('skips a redirect page', async () => {
 		const redirect = '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><title>Redirecting</title>';
 		assert.deepEqual(await checkPages(site({ files: { 'old.html': redirect } }), ADDRESS), []);
+	});
+
+	test('survives a picture with a malformed address', async () => {
+		const failures = await checkPages(site({ body: '<img src="/100%.png" width="40" height="40" alt="A dot">' }), ADDRESS);
+		assert.ok(Array.isArray(failures));
 	});
 
 	for (const [name, options, rule] of faults) {

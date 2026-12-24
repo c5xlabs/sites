@@ -1,0 +1,40 @@
+/* The typefaces, the colours by name, and the measures of links, headings and focus, for a page that takes them
+   without the rest of the look. */
+@font-face {
+	font-family: Sora;
+	src: url(../fonts/sora.woff2) format('woff2');
+	font-weight: 100 800;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: Commit;
+	src: url(../fonts/commit-mono.woff2) format('woff2');
+	font-display: swap;
+}
+
+:root {
+	color-scheme: dark;
+	/* The colours, by name. */
+	--gold: #ffc82e;
+	--plum-night: #0c0616;
+	--plum-ink: #f6f0fc;
+	--plum-soft: #c9bcd8;
+	--ice-night: #04070c;
+	--ice-ink: #eaf2f9;
+	--ice-soft: #a9c0d1;
+	--ice-underline: #9cc9e680;
+	/* The code typeface. */
+	--mono: Commit, ui-monospace, monospace;
+	/* The focus outline, headings, and the underline of a link in the words. */
+	--focus-outline: 3px solid var(--gold);
+	--focus-radius: 2px;
+	--heading-weight: 600;
+	--heading-tracking: -0.03em;
+	--underline-thickness: 1px;
+	/* Winter's own measures, which its documentation takes too. */
+	--ice-underline-offset: 0.22em;
+	--ice-focus-offset: 4px;
+	/* The page margin. */
+	--pad: clamp(20px, 4.4vw, 72px);
+}

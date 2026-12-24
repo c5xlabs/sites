@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { chromium } from 'playwright';
+
+const origin = 'https://winter.c5xlabs.com';
+const text = (file) => readFileSync(file, 'utf8');
+function scratch(t) {
+	const dir = mkdtempSync(join(tmpdir(), 'forwarding-'));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	return dir;
+}
+
+test('the link check names a missing old address even without an incoming link', (t) => {
+	const dist = scratch(t);
+	cpSync('sites/winter/dist', dist, { recursive: true });
+	const check = () => spawnSync(process.execPath, ['scripts/check-links.mjs', dist, origin], {
+		encoding: 'utf8', timeout: 30000,
+	});
+	const intact = check();
+	assert.equal(intact.status, 0, intact.stderr);
+	rmSync(join(dist, 'docs/getting-started/index.html'));
+	const missing = check();
+	assert.equal(missing.status, 1);
+	assert.match(missing.stderr, /old address \/getting-started\/: missing \/docs\/getting-started\//);
+});
+
+test('forwarding pages served under /winter-docs/', async (t) => {
+	const dir = scratch(t);
+	execFileSync(process.execPath, ['scripts/forward-docs.mjs', dir], { timeout: 30000 });
+	for (const name of ['llms.txt', 'llms-small.txt', 'llms-full.txt']) {
+		assert.equal(text(join(dir, name)), `${origin}/${name}\n`);
+	}
+	for (const path of text('sites/winter/old-addresses.txt').trim().split('\n')) {
+		const html = text(join(dir, path, 'index.html'));
+		const canonical = text(join('sites/winter/dist/docs', path, 'index.html'))
+			.match(/<link rel="canonical" href="([^"]+)"/)[1];
+		assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), path);
+		assert.ok(html.includes(`<a href="${canonical}">`), path);
+		assert.ok(html.includes(`content="0;url=${canonical}"`), path);
+	}
+
+	const server = createServer((req, res) => {
+		const path = new URL(req.url, 'http://localhost').pathname;
+		const file = join(dir, path.slice('/winter-docs/'.length), 'index.html');
+		const found = path.startsWith('/winter-docs/') && existsSync(file);
+		res.writeHead(found ? 200 : 404, { 'Content-Type': 'text/html' });
+		res.end(text(found ? file : join(dir, '404.html')));
+	});
+	await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+	const base = `http://127.0.0.1:${server.address().port}/winter-docs/`;
+	const browser = await chromium.launch().catch((error) => {
+		server.close();
+		throw error;
+	});
+	try {
+		for (const javaScriptEnabled of [true, false]) {
+			const page = await browser.newPage({ javaScriptEnabled });
+			page.setDefaultTimeout(5000);
+			// Answer the first destination locally, so an intermediate redirect cannot hide a wrong address.
+			await page.route('**/*', (route) => route.request().url().startsWith(base)
+				? route.continue() : route.fulfill({ contentType: 'text/html', body: 'Destination' }));
+			const suffix = '?from=old&lang=en#install';
+			for (const [from, to] of [
+				['', ''],
+				['workspace/', 'workspace/'],
+				['winter/install/' + suffix, 'winter/install/' + (javaScriptEnabled ? suffix : '')],
+				['getting-started/', 'legacy/getting-started/'],
+			]) {
+				await page.goto(base + from, { waitUntil: 'commit' });
+				await page.waitForURL(`${origin}/docs/${to}`);
+			}
+			const response = await page.goto(base + 'unknown/');
+			assert.equal(response.status(), 404);
+			await page.getByRole('link', { name: 'Open the Winter documentation' }).click();
+			await page.waitForURL(`${origin}/docs/`);
+			await page.close();
+		}
+	} finally {
+		await browser.close();
+		server.close();
+	}
+});

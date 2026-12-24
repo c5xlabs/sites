@@ -2,11 +2,12 @@
 // video, script, style, or font from another host.
 // Usage: node scripts/check-links.mjs <dist directory> <site address>
 //
-// Every page but a redirect says which commit it is built from: `RELEASE` in the environment, or "development". Every
-// page Starlight does not make, as it makes the documentation with a head of its own, also has a title, a description, a canonical address
-// that is its own (none on `404.html`) on the site's domain, and a preview picture on that domain that the site serves.
+// Every page but a redirect says which commit it is built from: `RELEASE` in the environment, or "development". It also
+// has a title, a description, a canonical address that is its own (none on `404.html`) on the site's domain, and a
+// preview picture on that domain that the site serves.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { addresses, manifest, winter } from './old-addresses.mjs';
 
 const [dist, address] = process.argv.slice(2);
 if (!dist || !address) throw new Error('name the directory of a built site and its address');
@@ -30,7 +31,7 @@ const idsOf = (page) => {
 // A tag runs to the first `>` outside a quoted value.
 const TAG = String.raw`(?:[^>"']|"[^"]*"|'[^']*')*>`;
 const LOADED = new RegExp(String.raw`<(?:img|image|video|audio|source|track|iframe|embed|object|input|script|use|feImage)\b${TAG}`, 'gi');
-const LOADED_LINK = /\brel=["']?[^"'>]*\b(?:stylesheet|preload|modulepreload|prefetch|icon|apple-touch-icon|manifest)\b/i;
+const LOADED_LINK = /\brel=["']?[^"'>]*\b(?:stylesheet|preload|modulepreload|prefetch|icon|apple-touch-icon|manifest|preconnect|dns-prefetch)\b/i;
 const attributes = (tag, names) =>
 	[...tag.matchAll(new RegExp(String.raw`\s(${names})=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))`, 'gi'))].flatMap(([, name, ...values]) => {
 		const value = values.find((v) => v !== undefined);
@@ -56,6 +57,11 @@ const sheets = new Map(
 const foreign = [];
 
 const broken = [];
+if (origin === winter) {
+	for (const path of addresses(readFileSync(manifest, 'utf8'))) {
+		if (!html.has(`docs${path}index.html`)) broken.push(`old address ${path}: missing /docs${path}`);
+	}
+}
 let checked = 0;
 for (const page of pages) {
 	const url = new URL(`http://site/${page.replace(/index\.html$/, '')}`);
@@ -110,7 +116,6 @@ for (const page of pages) {
 	if (/<meta\b[^>]*\shttp-equiv="refresh"/.test(source)) continue;
 	const said = meta(source, 'release');
 	if (said !== release) broken.push(`${page}: release says ${JSON.stringify(said)}, not ${JSON.stringify(release)}`);
-	if (/<meta name="generator" content="Starlight\b/.test(source)) continue;
 	heads += 1;
 	const own = `${origin}/${page.replace(/index\.html$/, '')}`;
 	if (!tag(source, /<title>([^<]+)<\/title>/)) broken.push(`${page}: no title`);

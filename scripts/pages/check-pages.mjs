@@ -86,6 +86,13 @@ async function checkPage(browser, server, site, file, width) {
 		const { context, page, foreign } = await open(browser, server.origin, path, width, true);
 		try {
 			for (const url of new Set(foreign)) fail('request to another host', url);
+			// A hint opens a connection to its host before any request, which tells that host of the reader too.
+			const hints = await page.evaluate(() =>
+				[...document.querySelectorAll('link[rel~="preconnect" i], link[rel~="dns-prefetch" i]')].map((link) => link.href)
+			);
+			for (const url of hints) {
+				if (/^https?:/.test(url) && new URL(url).origin !== server.origin) fail('request to another host', `${url} (a connection hint)`);
+			}
 
 			const axe = await new AxeBuilder({ page }).withTags(TAGS).analyze();
 			for (const violation of axe.violations) {
@@ -148,10 +155,10 @@ async function checkPage(browser, server, site, file, width) {
 export async function checkPages(dist, address) {
 	dist = resolve(dist);
 	const site = new URL(address).origin;
-	// A redirect page sends its reader on at once, so it has no content of its own; `sites:links` checks its target.
+	// A redirect page sends its reader to another address at once, so it has no content of its own; `sites:links` checks its target.
 	const pages = readdirSync(dist, { recursive: true })
 		.filter((file) => file.endsWith('.html'))
-		.filter((file) => !/<meta\b[^>]*\shttp-equiv="refresh"/i.test(readFileSync(join(dist, file), 'utf8')))
+		.filter((file) => !/<meta\b[^>]*\shttp-equiv="refresh"\s+content="0;\s*url=/i.test(readFileSync(join(dist, file), 'utf8')))
 		.sort();
 	if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 	const server = await serve(dist);
