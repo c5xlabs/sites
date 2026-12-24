@@ -1,4 +1,4 @@
-import { publish } from './studio-release.mjs';
+import { publish, rollback } from './studio-release.mjs';
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
@@ -41,8 +41,9 @@ function storage(bucket) {
 		} while (token);
 		return { keys, prefixes };
 	}
-	function upload(prefix, file) {
-		aws(['s3', 'cp', join(dist, file), uri(prefix + file),
+	function upload(prefix, file, source = join(dist, file)) {
+		aws(['s3', 'cp', source, uri(prefix + file),
+			...(source.startsWith('s3://') ? ['--metadata-directive', 'REPLACE'] : []),
 			'--cache-control', file.startsWith('_astro/') ? immutable : revalidate,
 			'--content-type', types[extname(file)] ?? 'application/octet-stream']);
 	}
@@ -50,13 +51,27 @@ function storage(bucket) {
 	const remove = (key) => aws(['s3api', 'delete-object', '--bucket', bucket, '--key', key]);
 	const files = (prefix) => list(prefix).keys.map((key) => key.slice(prefix.length));
 	const recordKey = (commit) => `releases/${commit}.json`;
+	const deploymentKey = 'studio-deployment-run';
 	return {
+		lastDeployment() {
+			if (!list(deploymentKey).keys.includes(deploymentKey)) return 0;
+			const run = Number(read(deploymentKey));
+			if (!Number.isSafeInteger(run) || run < 1) throw new Error('Invalid deployment run');
+			return run;
+		},
+		markDeployment(run) {
+			aws(['s3', 'cp', '-', uri(deploymentKey), '--content-type', 'text/plain'], String(run));
+		},
 		liveFiles: () => files('live/'),
 		liveCommit() {
 			const sha = releaseOf(read('live/index.html'));
 			return /^[a-f0-9]{40}$/.test(sha) ? sha : undefined;
 		},
 		publishFile: (file) => upload('live/', file),
+		restoreFile: (commit, file) => upload('live/', file, uri(`releases/${commit}/${file}`)),
+		validSnapshot(commit) {
+			return matches(read(`releases/${commit}/index.html`), commit);
+		},
 		removeLive: (file) => remove(`live/${file}`),
 		snapshotFiles: (commit) => files(`releases/${commit}/`),
 		recorded: (commit) => list(recordKey(commit)).keys.includes(recordKey(commit)),
@@ -65,18 +80,31 @@ function storage(bucket) {
 			return local.equals(read(`releases/${commit}/${file}`, local.length));
 		},
 		saveFile: (commit, file) => upload(`releases/${commit}/`, file),
-		record(commit) {
+		record(commit, files) {
 			aws(['s3', 'cp', '-', uri(recordKey(commit)), '--cache-control', revalidate,
-				'--content-type', 'application/json'], JSON.stringify({ commit, published_at: new Date().toISOString() }));
+				'--content-type', 'application/json'], JSON.stringify({ commit, published_at: new Date().toISOString(), files }));
 		},
-		inventory() {
+		inventory({ skipInvalid = false, prefix = '' } = {}) {
 			const { keys, prefixes } = list('releases/', true);
-			const releases = keys.filter((key) => /^releases\/[a-f0-9]{40}\.json$/.test(key)).map((key) => {
-				const { commit, published_at } = JSON.parse(read(key));
+			const releases = [];
+			for (const key of keys.filter((key) => /^releases\/[a-f0-9]{40}\.json$/.test(key))) {
+				if (!key.slice('releases/'.length, -5).startsWith(prefix)) continue;
+				const body = read(key);
+				let record;
+				try {
+					record = JSON.parse(body);
+				} catch (error) {
+					if (skipInvalid) continue;
+					throw error;
+				}
+				const { commit, published_at, files: manifest } = record ?? {};
 				const time = Date.parse(published_at);
-				if (key !== recordKey(commit) || !Number.isFinite(time)) throw new Error('Invalid release record');
-				return { commit, time };
-			});
+				if (typeof commit !== 'string' || key !== recordKey(commit) || !Number.isFinite(time)) {
+					if (skipInvalid) continue;
+					throw new Error('Invalid release record');
+				}
+				releases.push({ commit, time, manifest });
+			}
 			const copies = prefixes.map((prefix) => /^releases\/([a-f0-9]{40})\/$/.exec(prefix)?.[1]).filter(Boolean);
 			return { releases, copies };
 		},
@@ -108,15 +136,20 @@ export async function waitForRelease(commit, request = fetch, sleep = delay, now
 async function main() {
 	const { RELEASE: commit, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution } = process.env;
 	if (!bucket || !distribution || !/^[a-f0-9]{40}$/.test(commit)) throw new Error('Missing publishing configuration');
-	if (!matches(readFileSync(join(dist, 'index.html'), 'utf8'), commit)) throw new Error('Unexpected studio build');
-	const files = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
-		.map((entry) => join(entry.parentPath, entry.name).slice(dist.length + 1));
-	await publish(commit, files, {
+	const run = Number(process.env.GITHUB_RUN_NUMBER);
+	if (!Number.isSafeInteger(run) || run < 1) throw new Error('Missing workflow run number');
+	const services = {
+		run,
 		store: storage(bucket),
 		isAncestor: (from, to) => spawnSync('git', ['merge-base', '--is-ancestor', from, to]).status === 0,
 		invalidate: () => aws(['cloudfront', 'create-invalidation', '--distribution-id', distribution, '--paths', '/*']),
 		wait: waitForRelease,
-	});
+	};
+	if (process.env.ROLLBACK) return rollback(process.env.ROLLBACK.trim(), services);
+	if (!matches(readFileSync(join(dist, 'index.html'), 'utf8'), commit)) throw new Error('Unexpected studio build');
+	const files = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+		.map((entry) => join(entry.parentPath, entry.name).slice(dist.length + 1));
+	await publish(commit, files, services);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await main();

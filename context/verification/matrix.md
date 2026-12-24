@@ -46,7 +46,9 @@ studio site only, because Winter's is not published yet. Change a tool version i
   recorded releases and the live one even when the next publish must finish an interrupted deletion. It checks that the
   front page request follows cleanup and exercises retries and the timeout without contacting the site. In a local Git
   history it retries a partial publish, publishes a successor and verifies that rerunning the older commit cannot
-  overwrite it. A changed build must never mix old and new assets or rewrite a recorded copy.
+  overwrite it. A changed build must never mix old and new assets or rewrite a recorded copy. Without a build, restore
+  by commit or unique prefix must preserve upload order, headers and saved copies. Unknown, incomplete and ambiguous
+  targets must fail before any write and list available releases newest first.
 - The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
   test removes one from a copy of the build and checks the diagnostic. With `tool:chromium` it opens pages under
   `/winter-docs/` with scripts on and off, checking direct destinations, query and section with scripts, and the
@@ -59,6 +61,12 @@ studio site only, because Winter's is not published yet. Change a tool version i
 ### First studio publish (`sites-infra:manual`)
 
 The owner follows [Publishing](../../CONTRIBUTING.md#publishing) to verify the public release tag and elapsed time.
+
+### Studio rollback (`sites:manual`)
+
+After two publishes, the owner follows
+[Restoring an earlier studio release](../../CONTRIBUTING.md#restoring-an-earlier-studio-release) and checks the first
+commit is public within ten minutes.
 
 ### Old addresses (`sites:manual`)
 
