@@ -27,6 +27,11 @@ sites is built by its maintainers and the agents they run. Ideas and suggestions
 
 ## License
 
-Source-available under the Functional Source License 1.1 (FSL-1.1-ALv2). Each version converts to Apache License 2.0 two
-years after it is made available. See [LICENSE](./LICENSE). The fonts in `packages/look/fonts/` and `design/` are under
-the SIL Open Font License 1.1, whose text is beside them.
+The code is source-available under the Functional Source License 1.1 (FSL-1.1-ALv2), like the other Winter repositories.
+Each version converts to Apache License 2.0 two years after it is made available.
+
+The words, the designs, and the logo are not part of that: all rights are reserved. [LICENSE](./LICENSE) says exactly
+what falls on each side.
+
+Documentation copied from other Winter repositories keeps the license it has there. The fonts in `packages/look/fonts/`
+and `design/` are under the SIL Open Font License 1.1, whose text is beside them.

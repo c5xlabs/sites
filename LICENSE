@@ -1,3 +1,27 @@
+# What this license covers
+
+Copyright 2026 Paul Gross
+
+The code in this repository is licensed under the Functional Source License,
+Version 1.1, ALv2 Future License, whose terms follow. In those terms, "the
+Software" means that code and nothing else.
+
+All rights are reserved on everything below. No license to it is granted, by
+the terms that follow or by its presence here, and it does not convert to the
+Apache License:
+
+- the words of the sites;
+- the designs, which are everything in `design/` and the look and pictures
+  made from them;
+- the C5X Labs and Winter names, logos, and marks, including everything in
+  `packages/look/marks/`.
+
+Two kinds of file come from elsewhere and keep the license they came with:
+documentation copied from other Winter repositories, and the fonts, which are
+under the SIL Open Font License 1.1 with its text beside them.
+
+---
+
 # Functional Source License, Version 1.1, ALv2 Future License
 
 ## Abbreviation
