@@ -20,9 +20,9 @@ Run from the repository root, after `npm install`.
   can.
 - The link check builds both sites and fails on any internal link or anchor that doesn't resolve in its own site. It
   does not follow links to another site. It also fails when a page's `release` tag differs from `RELEASE`, or
-  `development` without it, and when a page Starlight does not make lacks a title, a description, its own canonical
-  address on its site's domain, or a preview picture that is a file of its own site. Run both commands with the same
-  `RELEASE` to check a given commit.
+  `development` without it, and when a page lacks a title, a description, its own canonical address on its site's
+  domain, or a preview picture that is a file of its own site. Run both commands with the same `RELEASE` to check a
+  given commit.
 - The imported-pages check stages the working tree, so run it on a clean one. It needs network access and `winter` on
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 

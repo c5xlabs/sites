@@ -1,9 +1,9 @@
 // Checks every internal link and anchor of a built site, and the head of each page.
 // Usage: node scripts/check-links.mjs <dist directory> <site address>
 //
-// Every page but a redirect says which commit it is built from: `RELEASE` in the environment, or "development". Every
-// page Starlight does not make, as it makes the documentation with a head of its own, also has a title, a description, a canonical address
-// that is its own (none on `404.html`) on the site's domain, and a preview picture on that domain that the site serves.
+// Every page but a redirect says which commit it is built from: `RELEASE` in the environment, or "development". It also
+// has a title, a description, a canonical address that is its own (none on `404.html`) on the site's domain, and a
+// preview picture on that domain that the site serves.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -63,7 +63,6 @@ for (const page of pages) {
 	if (/<meta\b[^>]*\shttp-equiv="refresh"/.test(source)) continue;
 	const said = meta(source, 'release');
 	if (said !== release) broken.push(`${page}: release says ${JSON.stringify(said)}, not ${JSON.stringify(release)}`);
-	if (/<meta name="generator" content="Starlight\b/.test(source)) continue;
 	heads += 1;
 	const own = `${origin}/${page.replace(/index\.html$/, '')}`;
 	if (!tag(source, /<title>([^<]+)<\/title>/)) broken.push(`${page}: no title`);

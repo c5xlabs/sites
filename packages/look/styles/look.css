@@ -1,25 +1,5 @@
 /* What the approved designs in `design/` have in common. Both are dark: there is no light version. */
-@font-face {
-	font-family: Sora;
-	src: url(../fonts/sora.woff2) format('woff2');
-	font-weight: 100 800;
-	font-display: swap;
-}
-
-:root {
-	color-scheme: dark;
-	/* The colours, by name. */
-	--gold: #ffc82e;
-	--plum-night: #0c0616;
-	--plum-ink: #f6f0fc;
-	--plum-soft: #c9bcd8;
-	--ice-night: #04070c;
-	--ice-ink: #eaf2f9;
-	--ice-soft: #a9c0d1;
-	--ice-underline: #9cc9e680;
-	/* The page margin. */
-	--pad: clamp(20px, 4.4vw, 72px);
-}
+@import './tokens.css';
 
 /* Each site's ground, text, and the few measures where its design differs. `Page` sets `data-look`. */
 [data-look='studio'] {

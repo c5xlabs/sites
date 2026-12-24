@@ -1,0 +1,9 @@
+---
+// The documentation is dark for every visitor, whatever the device asks for or an older visit stored. Starlight renders
+// `data-theme="dark"` already; this keeps any stored `starlight-theme` from changing it.
+---
+
+<script is:inline>
+	window.StarlightThemeProvider = { updatePickers() {} };
+	document.documentElement.dataset.theme = 'dark';
+</script>

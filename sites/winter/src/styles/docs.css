@@ -1,0 +1,59 @@
+/* The documentation in the shared look: Starlight's own variables, set from `@c5xlabs/look`. It is dark only. */
+@import '@c5xlabs/look/tokens.css';
+
+:root,
+:root[data-theme='light'],
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--sl-font: Sora, system-ui, sans-serif;
+	--sl-font-mono: var(--mono);
+	--sl-color-black: var(--ice-night);
+	--sl-color-white: var(--ice-ink);
+	--sl-color-gray-1: var(--ice-ink);
+	--sl-color-gray-2: var(--ice-ink);
+	--sl-color-gray-3: var(--ice-soft);
+	--sl-color-gray-4: color-mix(in srgb, var(--ice-soft) 60%, var(--ice-night));
+	--sl-color-gray-5: color-mix(in srgb, var(--ice-soft) 28%, var(--ice-night));
+	--sl-color-gray-6: color-mix(in srgb, var(--ice-soft) 12%, var(--ice-night));
+	--sl-color-gray-7: color-mix(in srgb, var(--ice-soft) 6%, var(--ice-night));
+	--sl-color-accent-low: color-mix(in srgb, var(--gold) 18%, var(--ice-night));
+	--sl-color-accent: var(--gold);
+	--sl-color-accent-high: var(--gold);
+	--sl-color-text-accent: var(--gold);
+	--sl-color-text-invert: var(--ice-night);
+	--sl-color-bg-nav: var(--ice-night);
+	--sl-color-bg-sidebar: var(--ice-night);
+	--sl-color-hairline-light: color-mix(in srgb, var(--ice-soft) 22%, var(--ice-night));
+	--sl-color-hairline: color-mix(in srgb, var(--ice-soft) 14%, var(--ice-night));
+}
+
+/* A link in the words is the colour of the words, underlined as on the designed pages. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+	color: inherit;
+	text-decoration-color: var(--ice-underline);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.22em;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+	color: inherit;
+	text-decoration-color: currentColor;
+}
+
+/* The gold link: the next page is the one a page most wants followed. */
+.pagination-links a[rel='next'] {
+	color: var(--gold);
+	border-color: var(--gold);
+}
+
+:focus-visible {
+	outline: 3px solid var(--gold);
+	outline-offset: 4px;
+	border-radius: 2px;
+}
+
+.sl-markdown-content :is(h1, h2),
+h1#_top {
+	font-weight: 600;
+	letter-spacing: -0.03em;
+}
