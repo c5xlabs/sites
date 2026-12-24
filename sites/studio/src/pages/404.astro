@@ -1,0 +1,45 @@
+---
+// The page for an address the site does not have, in the look of the studio page.
+import Header from '@c5xlabs/look/Header.astro';
+import Mark from '@c5xlabs/look/marks/horizontal-on-dark.svg';
+import Page from '@c5xlabs/look/Page.astro';
+---
+
+<Page
+	look="studio"
+	title="Not found: C5X Labs"
+	description="This address does not exist on c5xlabs.com."
+	noindex
+>
+	<Header
+		links={[
+			{ href: '/#winter', label: 'Winter' },
+			{ href: 'https://grosscode.net', label: 'grosscode.net', optional: true },
+			{ href: 'https://github.com/c5xlabs', label: 'GitHub' },
+		]}
+	>
+		<a href="/"><Mark /></a>
+	</Header>
+	<main>
+		<h1>This address does not exist.</h1>
+		<a class="gold" href="/">Go to the front page</a>
+	</main>
+</Page>
+
+<style>
+	main {
+		min-height: 100svh;
+		padding: 100px var(--pad) clamp(28px, 6vh, 64px);
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+	}
+	h1 {
+		font-size: clamp(29px, 3.5vw, 58px);
+		max-width: 13.6em;
+	}
+	.gold {
+		margin-top: 14px;
+		align-self: start;
+	}
+</style>
