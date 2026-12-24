@@ -21,6 +21,10 @@
 	--sl-color-accent-high: var(--gold);
 	--sl-color-text-accent: var(--gold);
 	--sl-color-text-invert: var(--ice-night);
+	/* The badges beside each product's version, and notes, in ice rather than Starlight's blue. */
+	--sl-color-blue-low: color-mix(in srgb, var(--ice-soft) 14%, var(--ice-night));
+	--sl-color-blue: var(--ice-soft);
+	--sl-color-blue-high: var(--ice-ink);
 	--sl-color-bg-nav: var(--ice-night);
 	--sl-color-bg-sidebar: var(--ice-night);
 	--sl-color-hairline-light: color-mix(in srgb, var(--ice-soft) 22%, var(--ice-night));
