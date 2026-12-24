@@ -25,14 +25,15 @@ Run from the repository root, after `npm install`.
   to another site. It also fails when a page's `release` tag differs from `RELEASE`, or `development` without it, and
   when a page lacks a title, a description, its own canonical address on its site's domain, or a preview picture that is
   a file of its own site. Run both commands with the same `RELEASE` to check a given commit.
-- The publish test requires Python 3 for a stand-in `aws` command. It checks that only studio files are uploaded, in
-  order and with the right headers, that a failed upload stops before deletion, and that cleanup keeps the newest 20
-  recorded releases and the live one even when the next publish must finish an interrupted deletion. It checks that the
-  front page request follows cleanup and exercises retries and the timeout without contacting the site. In a local Git
-  history it retries a partial publish, publishes a successor and verifies that rerunning the older commit cannot
-  overwrite it. A changed build must never mix old and new assets or rewrite a recorded copy. Without a build, restore
-  by commit or unique prefix must preserve upload order, headers and saved copies. Unknown, incomplete and ambiguous
-  targets must fail before any write and list available releases newest first.
+- The publish test requires Python 3 for a stand-in `aws` command. In preview mode it checks both PR folders,
+  revalidation, paginated cleanup, and waiting for invalidation, including a failed wait. In production it checks that
+  only studio files are uploaded, in order and with the right headers, that a failed upload stops before deletion, and
+  that cleanup keeps the newest 20 recorded releases and the live one even when the next publish must finish an
+  interrupted deletion. It checks that the front page request follows cleanup and exercises retries and the timeout
+  without contacting the site. In a local Git history it retries a partial publish, publishes a successor and verifies
+  that rerunning the older commit cannot overwrite it. A changed build must never mix old and new assets or rewrite a
+  recorded copy. Without a build, restore by commit or unique prefix must preserve upload order, headers and saved
+  copies. Unknown, incomplete and ambiguous targets must fail before any write and list available releases newest first.
 - The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
   test removes one from a copy of the build and checks the diagnostic. With `tool:chromium` it opens pages under
   `/winter-docs/` with scripts on and off, checking direct destinations, query and section with scripts, and the
@@ -41,6 +42,18 @@ Run from the repository root, after `npm install`.
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 
 ## Manual testing
+
+### Pull request preview (`sites:preview-manual`)
+
+This is the `sites:manual` exercise cited by sites#7. For automated coverage, `sites:publish-test` changes the PR head
+during upload and before a delayed writer starts. Expect the former to stop before pages and the latter to make no AWS
+calls. Preview requires all reusable CI jobs on the PR head, including forwarding on the release build. A failed check
+must leave both deployment and comment skipped.
+
+With hosting applied and connected, the owner follows
+[Previewing a pull request](../../CONTRIBUTING.md#previewing-a-pull-request) on a same-repository pull request. During
+an upload, rerun an older run and confirm it does not cancel the upload. After the comment updates, rerun the older run
+again and confirm neither the comment nor the served release changes.
 
 ### First studio publish (`sites-infra:manual`)
 
