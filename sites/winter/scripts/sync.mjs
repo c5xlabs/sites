@@ -6,7 +6,7 @@
 // the `winter` launcher has to be on PATH. A checkout can stand in for a clone:
 // SYNC_WORKSPACE_DIR, SYNC_FLEET_DIR.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 
@@ -16,6 +16,10 @@ const sources = JSON.parse(readFileSync('sources.json', 'utf8'));
 // because a reader who searched for a command sees no other.
 const PROGRAM_NOTE =
 	'Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.\n\n';
+// Each demo shows a picture of its video, kept here, that links to the demo's page in its repository, where GitHub
+// plays the video: a page of this site loads nothing from another host.
+const PICTURES = 'src/assets/demos';
+const pictureText = JSON.parse(readFileSync(join(PICTURES, 'pictures.json'), 'utf8'));
 const scratch = mkdtempSync(join(tmpdir(), 'winter-site-sync-'));
 
 /** The files of a product at its pinned revision. */
@@ -122,15 +126,27 @@ function workspace() {
 		});
 	}
 
+	const demos = product.list('docs/demos');
+	// Checked before the pages are removed, so a failed import leaves them as they were.
+	for (const name of demos.map((path) => posix.basename(path, '.md'))) {
+		const picture = posix.join(PICTURES, `${name}.webp`);
+		if (!existsSync(picture)) throw new Error(`the demo ${name} has no picture: add ${join('sites/winter', picture)}`);
+		if (!pictureText[name]) {
+			throw new Error(`the demo ${name} has no text for its picture: add "${name}" to ${join('sites/winter', PICTURES, 'pictures.json')}`);
+		}
+	}
 	reset('workspace/demos');
-	for (const path of product.list('docs/demos')) {
-		const [, video, title, body] = product.read(path).match(/^(https:\S+)\n\n# (.*)\n([\s\S]*)$/);
-		write(`workspace/demos/${posix.basename(path)}`, {
+	for (const path of demos) {
+		const [, title, body] = product.read(path).match(/^https:\S+\n\n# (.*)\n([\s\S]*)$/);
+		const name = posix.basename(path, '.md');
+		const picture = posix.join(PICTURES, `${name}.webp`);
+		const alt = pictureText[name];
+		const source = `${product.repo}/blob/${product.ref}/${path}`;
+		write(`workspace/demos/${name}.md`, {
 			title,
-			source: `${product.repo}/blob/${product.ref}/${path}`,
-			body: `<video controls preload="metadata" src="${video}" style="width: 100%"></video>\n\n${
-				rewriteLinks(body, path, product, new Map())
-			}`,
+			source,
+			body: `[![${alt}](${posix.relative(posix.join(DOCS, 'workspace/demos'), picture)})](${source})\n\n`
+				+ `The picture links to the demo on GitHub, which plays its video.\n\n${rewriteLinks(body, path, product, new Map())}`,
 		});
 	}
 	return topics.length;

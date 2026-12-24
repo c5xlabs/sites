@@ -3,7 +3,9 @@ title: "Answering a question from two policy repositories"
 editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/shared-context.md"
 ---
 
-<video controls preload="metadata" src="https://github.com/user-attachments/assets/83f42f46-7aef-41f7-93d8-272435e69535" style="width: 100%"></video>
+[![Claude Code answers which ID to log and how long to keep the logs, citing the observability and compliance rules from two shared repositories.](../../../../../assets/demos/shared-context.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/shared-context.md)
+
+The picture links to the demo on GitHub, which plays its video.
 
 
 Guidance for coding agents tends to get pasted into the `AGENTS.md` of each repository, where the copies drift apart. In

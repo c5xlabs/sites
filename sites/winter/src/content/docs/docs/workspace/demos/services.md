@@ -3,7 +3,9 @@ title: "Taking down a worker in one environment"
 editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/services.md"
 ---
 
-<video controls preload="metadata" src="https://github.com/user-attachments/assets/27cb1b1c-1ed4-48a5-b7e9-bf04ff8b2b46" style="width: 100%"></video>
+[![The Winter dashboard’s Services tab with beta/payments stopped: five orders wait in Temporal while alpha keeps working.](../../../../../assets/demos/services.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/services.md)
+
+The picture links to the demo on GitHub, which plays its video.
 
 
 What happens to orders while the payment worker is down? It's an awkward thing to test on a shared development stack,
