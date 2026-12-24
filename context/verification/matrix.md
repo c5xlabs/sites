@@ -43,7 +43,12 @@ Run from the repository root, after `npm install`.
 
 ## Manual testing
 
-### Pull request preview (`sites:manual`)
+### Pull request preview (`sites:preview-manual`)
+
+This is the `sites:manual` exercise cited by sites#7. For automated coverage, `sites:publish-test` changes the PR head
+during upload and before a delayed writer starts. Expect the former to stop before pages and the latter to make no AWS
+calls. Preview requires all reusable CI jobs on the PR head, including forwarding on the release build. A failed check
+must leave both deployment and comment skipped.
 
 With hosting applied and connected, the owner follows
 [Previewing a pull request](../../CONTRIBUTING.md#previewing-a-pull-request) on a same-repository pull request. During

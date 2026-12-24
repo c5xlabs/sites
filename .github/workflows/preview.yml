@@ -5,11 +5,6 @@ on: pull_request
 permissions:
   contents: read
 
-concurrency:
-  # A rerun carries the original event SHA. Never let it cancel a newer push.
-  group: preview-${{ github.event.pull_request.number }}-${{ github.run_attempt == 1 && 'push' || github.run_id }}
-  cancel-in-progress: true
-
 env:
   RELEASE: ${{ github.event.pull_request.head.sha }}
   PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -26,34 +21,22 @@ jobs:
       - if: vars.HOSTING == 'ready'
         run: echo '::notice::Hosting is ready.'
 
-  build:
+  checks:
     needs: hosting
     if: vars.HOSTING == 'ready' && github.run_attempt == 1
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: preview
-          path: |
-            sites/studio/dist/
-            sites/winter/dist/
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
+    uses: ./.github/workflows/ci.yml
+    with:
+      preview-sha: ${{ github.event.pull_request.head.sha }}
 
   preview:
-    needs: build
+    needs: checks
     if: github.run_attempt == 1
+    # Admission order is not push order. Preserve pending writers; the uploader
+    # checks the live head under this lock and yields when superseded.
+    concurrency: &writers
+      group: preview-${{ github.event.pull_request.number }}
+      queue: max
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment: preview
     permissions:
@@ -80,13 +63,7 @@ jobs:
           aws-region: us-east-2
           mask-aws-account-id: true
       - name: Deploy only the current head
-        run: |
-          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
-          if [[ "$GITHUB_RUN_ATTEMPT" != 1 || "$head" != "$RELEASE" ]]; then
-            echo '::error::This run is no longer eligible to deploy.'
-            exit 1
-          fi
-          node scripts/publish.mjs preview
+        run: node scripts/publish.mjs preview
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIEW_BUCKET: ${{ secrets.PREVIEW_BUCKET }}
@@ -95,6 +72,7 @@ jobs:
   comment:
     needs: preview
     if: github.run_attempt == 1
+    concurrency: *writers
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write

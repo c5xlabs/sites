@@ -18,8 +18,8 @@
 ### Previewing a pull request
 
 When `HOSTING` is `ready`, [Preview](.github/workflows/preview.yml) builds both sites for a pull request from this
-repository. Each push cancels any unfinished preview and updates the same comment after deployment. Forks get CI checks
-only. Preview files expire after 30 days.
+repository. Each push supersedes any unfinished preview and updates the same comment after deployment. Forks get CI
+checks only. Preview files expire after 30 days.
 
 If an upload stops partway through, the addresses may show a mix of releases. Push a new commit (an empty commit works)
 to replace both builds. Reruns skip deployment so an old event cannot displace a newer push. Wait for the bot comment to

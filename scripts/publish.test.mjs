@@ -228,11 +228,20 @@ test('preview replaces only the two PR folders and revalidates even hashed asset
 	write('state', JSON.stringify({ objects: { ...untouched, 'pr-12-studio/old': 'gone', 'pr-12-winter/docs/old': 'gone' } }));
 	write('sites/winter/dist/docs/index.html', 'docs');
 	write('sites/winter/dist/_astro/a.woff2', 'winter font');
-	function preview(fail = '') {
+	write('gh', `#!/bin/sh
+test "$*" = 'api repos/example/sites/pulls/12 --jq .head.sha' || exit 1
+if [ "$HEAD_CHANGE" = before ] || { [ "$HEAD_CHANGE" = during ] && [ -s calls ]; }; then
+	echo ${id(2)}
+else
+	echo "$RELEASE"
+fi
+`);
+	function preview(fail = '', change = '') {
 		write('calls', '');
 		return spawnSync(process.execPath, [resolve('scripts/publish.mjs'), 'preview'], {
 			cwd, encoding: 'utf8', timeout: 30000,
 			env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: commit, PR_NUMBER: '12', FAIL_KEY: fail,
+				GITHUB_REPOSITORY: 'example/sites', HEAD_CHANGE: change,
 				PREVIEW_BUCKET: bucket, PREVIEW_DISTRIBUTION_ID: distribution },
 		});
 	}
@@ -240,6 +249,10 @@ test('preview replaces only the two PR folders and revalidates even hashed asset
 	assert.equal(preview().status, 1); // Wrong Winter release.
 	assert.deepEqual(calls(), []);
 	write('sites/winter/dist/index.html', page + ' Winter');
+	// A successor arrives during the asset batch. Yield before pages or cleanup.
+	assert.match(preview('', 'during').stderr, /superseded/);
+	assert.ok(calls().length > 0);
+	assert.ok(calls().every(args => args[1] === 'cp' && !args[3].endsWith('.html')));
 	assert.equal(preview('pr-12-winter/index.html').status, 1);
 	assert.equal(calls().at(-1)[3], `s3://${bucket}/pr-12-winter/index.html`);
 	assert.ok(calls().every(args => args[1] === 'cp'));
@@ -266,6 +279,10 @@ test('preview replaces only the two PR folders and revalidates even hashed asset
 		}
 	}
 	assert.deepEqual(uploads.sort(), Object.keys(expected).filter(key => !(key in untouched)).map(key => `s3://${bucket}/${key}`).sort());
+	// A delayed first attempt admitted after the current writer cannot touch S3.
+	assert.match(preview('', 'before').stderr, /superseded/);
+	assert.deepEqual(calls(), []);
+	assert.deepEqual(state().objects, expected);
 	assert.equal(preview('timeout').status, 1);
 	assert.deepEqual(calls().at(-1), wait);
 });

@@ -145,6 +145,15 @@ function buildFiles(source, commit) {
 		.map((entry) => join(entry.parentPath, entry.name).slice(source.length + 1));
 }
 
+function requireCurrentHead() {
+	const { GITHUB_REPOSITORY, PR_NUMBER, RELEASE } = process.env;
+	if (!GITHUB_REPOSITORY) throw new Error('Missing preview repository');
+	const result = spawnSync('gh', ['api', `repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}`, '--jq', '.head.sha'],
+		{ encoding: 'utf8', timeout: 30000 });
+	if (result.status !== 0) throw new Error('Cannot verify preview head');
+	if (result.stdout.trim() !== RELEASE) throw new Error('Preview superseded by another commit');
+}
+
 function preview() {
 	const { RELEASE, PR_NUMBER, PREVIEW_BUCKET, PREVIEW_DISTRIBUTION_ID } = process.env;
 	if (!PREVIEW_BUCKET || !PREVIEW_DISTRIBUTION_ID || !/^[a-f0-9]{40}$/.test(RELEASE) || !/^[1-9]\d*$/.test(PR_NUMBER)) {
@@ -156,12 +165,16 @@ function preview() {
 	});
 	const store = storage(PREVIEW_BUCKET);
 	for (const pages of [false, true]) {
+		let uploaded = 0;
 		for (const { prefix, source, files } of sites) {
 			for (const file of files) {
-				if (file.endsWith('.html') === pages) store.uploadPreview(prefix, source, file);
+				if (file.endsWith('.html') !== pages) continue;
+				if (uploaded++ % 25 === 0) requireCurrentHead();
+				store.uploadPreview(prefix, source, file);
 			}
 		}
 	}
+	requireCurrentHead();
 	for (const { prefix, files } of sites) store.cleanPreview(prefix, files);
 	const distribution = ['--distribution-id', PREVIEW_DISTRIBUTION_ID];
 	const result = JSON.parse(aws(['cloudfront', 'create-invalidation', ...distribution,
