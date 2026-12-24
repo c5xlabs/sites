@@ -125,6 +125,7 @@ test('rollback validates the archive before writing and restores without a build
 	archive.records.push(older, broken, absent, malformed);
 	archive.copies.push(older, broken, orphan, malformed);
 	archive.objects[`releases/${malformed}.json`] = '{';
+	archive.objects[`releases/${older}/404.html`] = 'Not found';
 	for (const sha of [older, broken, orphan, absent]) {
 		if (sha !== absent) archive.objects[`releases/${sha}/index.html`] = page.replace(commit, sha);
 		if (sha !== orphan) archive.objects[`releases/${sha}.json`] = JSON.stringify({
@@ -167,6 +168,34 @@ test('rollback validates the archive before writing and restores without a build
 	const legacy = publish('', commit, older, older);
 	assert.equal(legacy.status, 0, legacy.stderr);
 	assert.equal(state().objects['live/index.html'], page.replace(commit, older));
+});
+
+test('a legacy release missing a page or secondary asset is neither listed nor restored', (t) => {
+	const { cwd, publish, state, write } = run(t, '', true);
+	write('sites/studio/dist/404.html', '<style>@font-face{src:url(/_astro/a.woff2)}</style>');
+	assert.equal(publish('').status, 0);
+	rmSync(join(cwd, 'sites/studio/dist'), { recursive: true });
+	const saved = state();
+	const key = `releases/${commit}.json`;
+	const { published_at } = JSON.parse(saved.objects[key]);
+	saved.objects[key] = JSON.stringify({ commit, published_at });
+	for (const missing of ['404.html', '_astro/a.woff2']) {
+		const incomplete = structuredClone(saved);
+		delete incomplete.objects[`releases/${commit}/${missing}`];
+		write('state', JSON.stringify(incomplete));
+		for (const target of ['list', commit]) {
+			const result = publish('', commit, target);
+			assert.equal(result.status, 1, result.stderr);
+			assert.match(result.stderr, /newest first\):\nNone/);
+			assert.deepEqual(state(), incomplete);
+			const calls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
+			assert.ok(calls.every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
+		}
+	}
+	write('state', JSON.stringify(saved));
+	const restored = publish('', commit, commit);
+	assert.equal(restored.status, 0, restored.stderr);
+	assert.deepEqual(state(), saved);
 });
 
 test('a partial first publish can retry, but a stale rerun cannot replace its successor', (t) => {

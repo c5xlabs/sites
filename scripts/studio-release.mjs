@@ -51,9 +51,11 @@ export async function rollback(prefix, { store, invalidate, wait }) {
 		const files = store.snapshotFiles(commit);
 		const paths = new Set(files);
 		if (!paths.has('index.html')) continue;
+		// The legacy studio also ships an unlinked error page.
+		if (manifest === undefined && !paths.has('404.html')) continue;
 		if (manifest !== undefined && (!Array.isArray(manifest) || manifest.length !== files.length ||
 			new Set(manifest).size !== files.length || !manifest.every((path) => paths.has(path)))) continue;
-		if (store.validSnapshot(commit, paths)) available.push({ commit, time, files });
+		if (store.validSnapshot(commit, paths, manifest === undefined)) available.push({ commit, time, files });
 	}
 	const matches = available.filter(({ commit }) => commit.startsWith(prefix.toLowerCase()));
 	if (!prefix || matches.length !== 1) {
