@@ -36,6 +36,15 @@ jobs:
         run: npm run build
       - name: Check links
         run: npm run check:links
+      # The same, for a build that names its commit.
+      - name: Build with a release
+        run: npm run build
+        env:
+          RELEASE: ${{ github.sha }}
+      - name: Check links with a release
+        run: npm run check:links
+        env:
+          RELEASE: ${{ github.sha }}
 
   imported:
     name: Imported pages

@@ -1,0 +1,108 @@
+---
+// The top of a page: its mark on the left, links on the right. A link marked `optional` is hidden on a phone. In the
+// mark, a link of class `word` is a name set as a word, and one of class `by` a byline with a small picture.
+interface Props {
+	links: { href: string; label: string; optional?: boolean }[];
+}
+const { links } = Astro.props;
+---
+
+<header>
+	<div class="mark"><slot /></div>
+	<nav aria-label="Main">
+		<ul>
+			{links.map(({ href, label, optional }) => <li class:list={{ optional }}><a href={href}>{label}</a></li>)}
+		</ul>
+	</nav>
+</header>
+
+<style>
+	header {
+		position: absolute;
+		z-index: 3;
+		inset: 0 0 auto;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 16px;
+		padding: 22px var(--pad);
+		font-size: 16px;
+		text-shadow: var(--header-shadow);
+	}
+	.mark {
+		min-width: 0;
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+	}
+	/* A wide mark shrinks before a link is pushed off a narrow screen. */
+	.mark > :global(*) {
+		min-width: 0;
+	}
+	.mark :global(svg) {
+		height: 40px;
+		width: auto;
+		max-width: 100%;
+		display: block;
+	}
+	/* A mark written as a word, as Winter's is. */
+	.mark :global(.word) {
+		font-weight: 600;
+		font-size: 21px;
+		letter-spacing: -0.03em;
+		text-decoration: none;
+	}
+	.mark :global(.by) {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 14px;
+		color: var(--soft);
+		text-decoration: none;
+	}
+	.mark :global(.by img) {
+		height: 17px;
+		width: auto;
+		display: block;
+	}
+	ul {
+		display: flex;
+		gap: var(--nav-gap);
+		list-style: none;
+		padding: 0;
+	}
+	a {
+		display: var(--nav-link-display);
+		text-decoration: none;
+		padding: var(--nav-link-pad) 0;
+	}
+	a:hover {
+		text-decoration: underline;
+	}
+	:global([data-look='studio']) a:hover {
+		text-decoration: none;
+	}
+	/* Each design narrows its header at its own width: studio at 800px, Winter at 860px. */
+	@media (max-width: 800px) {
+		:global([data-look='studio']) .optional {
+			display: none;
+		}
+	}
+	@media (max-width: 860px) {
+		:global([data-look='winter']) header {
+			padding-block: var(--header-pad-phone);
+		}
+		:global([data-look='winter']) ul {
+			gap: var(--nav-gap-phone);
+		}
+		:global([data-look='winter']) .optional {
+			display: none;
+		}
+	}
+	/* On the smallest phones the byline goes, so every link still fits. */
+	@media (max-width: 360px) {
+		.mark :global(.by) {
+			display: none;
+		}
+	}
+</style>

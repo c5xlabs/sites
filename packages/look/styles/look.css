@@ -1,0 +1,120 @@
+/* What the approved designs in `design/` have in common. Both are dark: there is no light version. */
+@font-face {
+	font-family: Sora;
+	src: url(../fonts/sora.woff2) format('woff2');
+	font-weight: 100 800;
+	font-display: swap;
+}
+
+:root {
+	color-scheme: dark;
+	/* The colours, by name. */
+	--gold: #ffc82e;
+	--plum-night: #0c0616;
+	--plum-ink: #f6f0fc;
+	--plum-soft: #c9bcd8;
+	--ice-night: #04070c;
+	--ice-ink: #eaf2f9;
+	--ice-soft: #a9c0d1;
+	--ice-underline: #9cc9e680;
+	/* The page margin. */
+	--pad: clamp(20px, 4.4vw, 72px);
+}
+
+/* Each site's ground, text, and the few measures where its design differs. `Page` sets `data-look`. */
+[data-look='studio'] {
+	--ground: var(--plum-night);
+	--ink: var(--plum-ink);
+	--soft: var(--plum-soft);
+	--body: 400 clamp(17px, 1.25vw, 19px) / 1.6;
+	--underline: currentColor;
+	--underline-offset: 0.3em;
+	--focus-offset: 6px;
+	--gold-size: 1.1em;
+	--nav-gap: clamp(16px, 2.4vw, 36px);
+	--nav-link-pad: 10px;
+	/* Studio's links are boxes, so their padding adds to the header's height; Winter's are inline. */
+	--nav-link-display: block;
+	--header-shadow: none;
+	--header-pad-phone: 22px;
+	--nav-gap-phone: var(--nav-gap);
+}
+
+[data-look='winter'] {
+	--ground: var(--ice-night);
+	--ink: var(--ice-ink);
+	--soft: var(--ice-soft);
+	--body: 400 clamp(16px, 1.2vw, 18px) / 1.65;
+	--underline: var(--ice-underline);
+	--underline-offset: 0.22em;
+	--focus-offset: 4px;
+	--gold-size: 1.15em;
+	--nav-gap: 28px;
+	--nav-link-pad: 8px;
+	--nav-link-display: inline;
+	--header-shadow: 0 0 10px #000;
+	--header-pad-phone: 14px;
+	--nav-gap-phone: 20px;
+}
+
+* {
+	box-sizing: border-box;
+	margin: 0;
+}
+
+html {
+	background: var(--ground);
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	font: var(--body) Sora, system-ui, sans-serif;
+	color: var(--ink);
+	overflow-x: clip;
+}
+
+a {
+	color: inherit;
+	text-decoration-color: var(--underline);
+	text-decoration-thickness: 1px;
+	text-underline-offset: var(--underline-offset);
+}
+
+[data-look='studio'] a:hover {
+	color: var(--gold);
+}
+
+[data-look='winter'] a:hover {
+	text-decoration-color: currentColor;
+}
+
+:focus-visible {
+	outline: 3px solid var(--gold);
+	outline-offset: var(--focus-offset);
+	border-radius: 2px;
+}
+
+h1,
+h2 {
+	font-weight: 600;
+	letter-spacing: -0.03em;
+	line-height: 1.14;
+	text-wrap: balance;
+}
+
+/* The gold link: the one a page most wants followed. */
+.gold {
+	display: inline-block;
+	padding: 10px 0;
+	font-weight: 600;
+	font-size: var(--gold-size);
+	color: var(--gold);
+	text-decoration-color: currentColor;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.3em;
+}
+
+.gold:hover,
+[data-look] .gold:hover {
+	color: #fff;
+}
