@@ -41,7 +41,7 @@ import winter1800 from '../images/winter-1800.avif?url';
 			<img
 				src={winter1800}
 				srcset={`${winter900} 900w, ${winter1800} 1800w`}
-				sizes="(max-width: 800px) 152vw, 100vw"
+				sizes="(max-aspect-ratio: 1224/1000) 152vw, 100vw"
 				width="1800"
 				height="1000"
 				alt="The word Winter carved in ice, standing on a frozen lake on a snowy night."
@@ -202,6 +202,9 @@ import winter1800 from '../images/winter-1800.avif?url';
 			inset: 55% 0 0;
 			background: linear-gradient(#0c061600, #0c0616d0 45%);
 		}
+	}
+	/* Where the picture no longer fills the screen, its edges fade into the night, as on Winter's front page. */
+	@media (max-aspect-ratio: 1224/1000) {
 		.product {
 			background: #020508;
 		}
