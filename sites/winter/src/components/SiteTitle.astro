@@ -21,6 +21,10 @@ import icon from '@c5xlabs/look/marks/winter-icon.svg?url';
 		text-decoration: none;
 		white-space: nowrap;
 	}
+	/* Starlight clips the title's wrapper 4px outside the link, so the outline sits on the link's edge. */
+	.site-title:focus-visible {
+		outline-offset: 0;
+	}
 	img {
 		height: 32px;
 		width: auto;

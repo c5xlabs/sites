@@ -10,13 +10,16 @@ export function describe(body) {
 		.map((block) => block.trim())
 		.find((block) => block && !/^(#|import |export |<|\||[-*+] |\d+\. |>|:::|---|!\[)/.test(block));
 	if (!paragraph) return '';
+	// Code spans are kept aside while tags are removed, so a placeholder such as `<chunk_id>` stays.
+	const code = [];
 	const plain = paragraph
+		.replace(/`([^`]*)`/g, (_, span) => `\u0000${code.push(span) - 1}\u0000`)
 		.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
 		.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
 		.replace(/<[^>]+>/g, '')
-		.replace(/`([^`]*)`/g, '$1')
 		.replace(/(\*\*|__|\*|_)(\S(?:.*?\S)?)\1/g, '$2')
 		.replace(/\s+/g, ' ')
+		.replace(/\u0000(\d+)\u0000/g, (_, index) => code[Number(index)])
 		.trim();
 	if (plain.length <= limit) return plain;
 	const sentence = plain.slice(0, limit + 1).match(/^.*[.!?](?=\s)/)?.[0];
