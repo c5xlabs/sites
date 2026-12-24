@@ -30,16 +30,20 @@ function prune(store, live) {
 
 const phase = (file) => file.startsWith('_astro/') ? 0 : file.endsWith('.html') ? 2 : 1;
 
+// Serialized jobs retain their GitHub run number on retry. Only the latest may resume.
+function checkFreshness(store, run) {
+	if (run < store.lastDeployment()) throw new Error('Refusing to retry a superseded studio deployment');
+}
+
 export async function publish(commit, files, { store, isAncestor, invalidate, wait, run }) {
-	// GitHub preserves the workflow run number across attempts, even at the same branch tip.
-	if (run <= store.lastRollback()) throw new Error('Refusing to retry a publish predating a rollback');
+	checkFreshness(store, run);
 	const stale = new Set(store.liveFiles());
 	const deployed = stale.has('index.html') && store.liveCommit();
 	if (deployed && deployed !== commit && store.recorded(deployed) && !isAncestor(deployed, commit)) {
 		throw new Error('Refusing to replace a newer or unrelated studio release');
 	}
 	snapshot(store, commit, files);
-	deploy(files, stale, store, (file) => store.publishFile(file));
+	deploy(run, files, stale, store, (file) => store.publishFile(file));
 	invalidate();
 	prune(store, commit);
 	await wait(commit);
@@ -81,14 +85,14 @@ export async function rollback(prefix, { store, invalidate, wait, run }) {
 		throw new Error(`Unknown, incomplete or ambiguous release. Available releases (newest first):\n${list.join('\n') || 'None'}`);
 	}
 	const { commit } = target;
-	if (run < store.lastRollback()) throw new Error('Refusing to retry an older rollback');
-	store.markRollback(run);
-	deploy(files, new Set(store.liveFiles()), store, (file) => store.restoreFile(commit, file));
+	checkFreshness(store, run);
+	deploy(run, files, new Set(store.liveFiles()), store, (file) => store.restoreFile(commit, file));
 	invalidate();
 	await wait(commit);
 }
 
-function deploy(files, stale, store, write) {
+function deploy(run, files, stale, store, write) {
+	store.markDeployment(run);
 	for (const file of files.toSorted((a, b) => phase(a) - phase(b))) {
 		write(file);
 		stale.delete(file);

@@ -149,8 +149,8 @@ test('rollback validates the archive before writing and restores without a build
 	assert.equal(result.status, 0, result.stderr);
 	const writes = calls().filter((args) => args[1] !== 'list-objects-v2' && args[3] !== '-');
 	const root = `s3://${bucket}/`;
-	assert.deepEqual(writes.shift(), ['s3', 'cp', '-', `${root}studio-rollback-run`, '--content-type', 'text/plain']);
-	archive.objects['studio-rollback-run'] = '1';
+	assert.deepEqual(writes.shift(), ['s3', 'cp', '-', `${root}studio-deployment-run`, '--content-type', 'text/plain']);
+	archive.objects['studio-deployment-run'] = '1';
 	assert.ok(!calls().some((args) => args[2]?.includes(`${older}.json`)));
 	const restored = [];
 	for (const args of writes.splice(0, Object.keys(files).length)) {
@@ -204,7 +204,7 @@ test('a legacy release missing a page or secondary asset is neither listed nor r
 	write('state', JSON.stringify(saved));
 	const restored = publish('', commit, commit);
 	assert.equal(restored.status, 0, restored.stderr);
-	saved.objects['studio-rollback-run'] = '1';
+	saved.objects['studio-deployment-run'] = '1';
 	assert.deepEqual(state(), saved);
 });
 
@@ -238,20 +238,29 @@ test('a partial first publish can retry, but a stale rerun cannot replace its su
 	assert.deepEqual(state(), before);
 	const calls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
 	assert.ok(calls.every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
+	assert.equal(publish('live/index.html', b, a, a, 2).status, 1);
 	const restore = publish('', b, a, a, 2);
 	assert.equal(restore.status, 0, restore.stderr);
 	const rolledBack = state();
 	assert.equal(rolledBack.objects['live/index.html'], page.replace(commit, a));
 	const retry = publish('', b);
 	assert.equal(retry.status, 1);
-	assert.match(retry.stderr, /predating a rollback/);
+	assert.match(retry.stderr, /superseded studio deployment/);
 	assert.deepEqual(state(), rolledBack);
 	const retryCalls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
 	assert.ok(retryCalls.every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
+	assert.equal(publish('live/index.html', b, a, a, 3).status, 1);
 	const c = revision('C');
-	const next = publish('', c, '', c, 3);
+	const next = publish('', c, '', c, 4);
 	assert.equal(next.status, 0, next.stderr);
-	assert.equal(state().objects['live/index.html'], page.replace(commit, c));
+	const merged = state();
+	assert.equal(merged.objects['live/index.html'], page.replace(commit, c));
+	const staleRestore = publish('', b, a, a, 3);
+	assert.equal(staleRestore.status, 1, staleRestore.stderr);
+	assert.match(staleRestore.stderr, /superseded studio deployment/);
+	assert.deepEqual(state(), merged);
+	const restoreCalls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
+	assert.ok(restoreCalls.every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
 });
 
 test('a rebuilt SHA cannot mix an abandoned asset into the snapshot or rewrite a recorded copy', (t) => {
@@ -288,6 +297,9 @@ test('only studio is copied, recorded, made live, invalidated and pruned', (t) =
 	const uri = `s3://${bucket}/`;
 	const record = `releases/${commit}.json`;
 	const uploads = Object.keys(files).map((file) => `releases/${commit}/${file}`).sort();
+	assert.deepEqual(writes.splice(uploads.length + 1, 1), [
+		[['s3', 'cp', '-', `${uri}studio-deployment-run`, '--content-type', 'text/plain'], '1'],
+	]);
 	uploads.push(record, ...Object.keys(files).map((file) => `live/${file}`));
 	const seen = [];
 	for (const [args, body] of writes.splice(0, uploads.length)) {

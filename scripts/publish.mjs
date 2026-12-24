@@ -51,16 +51,16 @@ function storage(bucket) {
 	const remove = (key) => aws(['s3api', 'delete-object', '--bucket', bucket, '--key', key]);
 	const files = (prefix) => list(prefix).keys.map((key) => key.slice(prefix.length));
 	const recordKey = (commit) => `releases/${commit}.json`;
-	const rollbackKey = 'studio-rollback-run';
+	const deploymentKey = 'studio-deployment-run';
 	return {
-		lastRollback() {
-			if (!list(rollbackKey).keys.includes(rollbackKey)) return 0;
-			const run = Number(read(rollbackKey));
-			if (!Number.isSafeInteger(run) || run < 1) throw new Error('Invalid rollback run');
+		lastDeployment() {
+			if (!list(deploymentKey).keys.includes(deploymentKey)) return 0;
+			const run = Number(read(deploymentKey));
+			if (!Number.isSafeInteger(run) || run < 1) throw new Error('Invalid deployment run');
 			return run;
 		},
-		markRollback(run) {
-			aws(['s3', 'cp', '-', uri(rollbackKey), '--content-type', 'text/plain'], String(run));
+		markDeployment(run) {
+			aws(['s3', 'cp', '-', uri(deploymentKey), '--content-type', 'text/plain'], String(run));
 		},
 		liveFiles: () => files('live/'),
 		liveCommit() {
