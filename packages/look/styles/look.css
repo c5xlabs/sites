@@ -33,6 +33,8 @@
 	--gold-size: 1.1em;
 	--nav-gap: clamp(16px, 2.4vw, 36px);
 	--nav-link-pad: 10px;
+	/* Studio's links are boxes, so their padding adds to the header's height; Winter's are inline. */
+	--nav-link-display: block;
 	--header-shadow: none;
 	--header-pad-phone: 22px;
 	--nav-gap-phone: var(--nav-gap);
@@ -49,6 +51,7 @@
 	--gold-size: 1.15em;
 	--nav-gap: 28px;
 	--nav-link-pad: 8px;
+	--nav-link-display: inline;
 	--header-shadow: 0 0 10px #000;
 	--header-pad-phone: 14px;
 	--nav-gap-phone: 20px;
@@ -111,6 +114,7 @@ h2 {
 	text-underline-offset: 0.3em;
 }
 
-.gold:hover {
+.gold:hover,
+[data-look] .gold:hover {
 	color: #fff;
 }
