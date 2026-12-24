@@ -8,6 +8,7 @@
     "./Page.astro": "./components/Page.astro",
     "./Header.astro": "./components/Header.astro",
     "./look.css": "./styles/look.css",
+    "./tokens.css": "./styles/tokens.css",
     "./release": "./release.mjs",
     "./fonts/*": "./fonts/*",
     "./marks/*": "./marks/*"

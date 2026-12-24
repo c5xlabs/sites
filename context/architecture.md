@@ -15,9 +15,13 @@ One npm workspace, with one lockfile. Each site builds to static files that need
 - A page sends requests only to its own site: no analytics, no third-party fonts or scripts.
 - The words and links of a page work without its scripts.
 - A designed page is built from `look`: `Page.astro` gives it its head and the look of the design it names, and
-  `Header.astro` its header. `styles/look.css` holds every colour and the typeface; a page's folder defines neither.
+  `Header.astro` its header. `styles/tokens.css` holds every colour, the typefaces, and the measures of links, headings
+  and focus, and `styles/look.css` builds on it; a page's folder defines none of them.
 - Every page but a redirect carries `<meta name="release">`: the `RELEASE` environment variable of the build, or
-  `development` without it. The documentation gets it from Starlight's `head` setting and otherwise keeps Starlight's
-  look.
+  `development` without it.
+- The documentation takes the look through Starlight, dark only: `src/styles/docs.css` sets Starlight's variables from
+  `look`'s `tokens.css`, and `src/components/` overrides its site title and theme components. `src/route-data.ts` gives
+  each page the `release` tag, the preview picture, and a description made from its first paragraph where it has none. A
+  page file is never edited for its look or its head.
 - The second `docs` in `src/content/docs/docs/` is the address: Starlight serves its content folder from the root of the
   site, so the folder inside it puts every documentation page under `/docs/`.

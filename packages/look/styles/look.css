@@ -1,25 +1,5 @@
 /* What the approved designs in `design/` have in common. Both are dark: there is no light version. */
-@font-face {
-	font-family: Sora;
-	src: url(../fonts/sora.woff2) format('woff2');
-	font-weight: 100 800;
-	font-display: swap;
-}
-
-:root {
-	color-scheme: dark;
-	/* The colours, by name. */
-	--gold: #ffc82e;
-	--plum-night: #0c0616;
-	--plum-ink: #f6f0fc;
-	--plum-soft: #c9bcd8;
-	--ice-night: #04070c;
-	--ice-ink: #eaf2f9;
-	--ice-soft: #a9c0d1;
-	--ice-underline: #9cc9e680;
-	/* The page margin. */
-	--pad: clamp(20px, 4.4vw, 72px);
-}
+@import './tokens.css';
 
 /* Each site's ground, text, and the few measures where its design differs. `Page` sets `data-look`. */
 [data-look='studio'] {
@@ -46,8 +26,8 @@
 	--soft: var(--ice-soft);
 	--body: 400 clamp(16px, 1.2vw, 18px) / 1.65;
 	--underline: var(--ice-underline);
-	--underline-offset: 0.22em;
-	--focus-offset: 4px;
+	--underline-offset: var(--ice-underline-offset);
+	--focus-offset: var(--ice-focus-offset);
 	--gold-size: 1.15em;
 	--nav-gap: 28px;
 	--nav-link-pad: 8px;
@@ -76,7 +56,7 @@ body {
 a {
 	color: inherit;
 	text-decoration-color: var(--underline);
-	text-decoration-thickness: 1px;
+	text-decoration-thickness: var(--underline-thickness);
 	text-underline-offset: var(--underline-offset);
 }
 
@@ -89,15 +69,15 @@ a {
 }
 
 :focus-visible {
-	outline: 3px solid var(--gold);
+	outline: var(--focus-outline);
 	outline-offset: var(--focus-offset);
-	border-radius: 2px;
+	border-radius: var(--focus-radius);
 }
 
 h1,
 h2 {
-	font-weight: 600;
-	letter-spacing: -0.03em;
+	font-weight: var(--heading-weight);
+	letter-spacing: var(--heading-tracking);
 	line-height: 1.14;
 	text-wrap: balance;
 }
