@@ -1,0 +1,53 @@
+---
+// The shell of every designed page: its head, the shared look, and the `release` tag.
+import '../styles/look.css';
+import { release } from '../release.mjs';
+import sora from '../fonts/sora.woff2?url';
+import icon from '../marks/favicon.svg?url';
+import ico from '../marks/favicon.ico?url';
+import touch from '../marks/favicon-180.png?url';
+import preview from '../marks/social-preview.png?url';
+
+interface Props {
+	/** Which design's look the page takes. */
+	look: 'studio' | 'winter';
+	title: string;
+	description: string;
+	/** The picture shown when the page is shared, as built by the site. The C5X Labs preview by default. */
+	image?: string;
+	/** Keep the page out of search results. */
+	noindex?: boolean;
+}
+const { look, title, description, image = preview, noindex = false } = Astro.props;
+if (!Astro.site) throw new Error('set `site` in the Astro config: the page shell needs its own address');
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const picture = new URL(image, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" data-look={look}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		{noindex && <meta name="robots" content="noindex" />}
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<meta name="color-scheme" content="dark" />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:image" content={picture} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="release" content={release()} />
+		<link rel="icon" href={ico} sizes="32x32" />
+		<link rel="icon" href={icon} type="image/svg+xml" />
+		<link rel="apple-touch-icon" href={touch} />
+		<link rel="preload" href={sora} as="font" type="font/woff2" crossorigin />
+		<slot name="head" />
+	</head>
+	<body>
+		<slot />
+	</body>
+</html>
