@@ -1,6 +1,7 @@
 ---
 // The studio page, built from its approved design in `design/studio/`, in the still form that design shows without
-// WebGL, without scripts, or with reduced motion. With them, `scripts/gate.js` walks the visitor through the mark.
+// WebGL, without scripts, or with reduced motion. With them, the inline script after the stage sets up the walk, and
+// `scripts/gate.js` walks the visitor through the mark.
 import Header from '@c5xlabs/look/Header.astro';
 import Mark from '@c5xlabs/look/marks/horizontal-on-dark.svg';
 import Page from '@c5xlabs/look/Page.astro';
@@ -34,6 +35,17 @@ import winter1800 from '../images/winter-1800.avif?url';
 					<img src={gateWide} alt="" fetchpriority="high" />
 				</picture>
 			</div>
+			<script is:inline>
+				// Decided while the page is read, so its height is the walk's before the browser restores a scroll
+				// position or follows a link: the walk runs only with WebGL 2 and without a request for reduced motion.
+				(() => {
+					if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+					const canvas = document.createElement('canvas');
+					if (!canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })) return;
+					document.currentScript.previousElementSibling.append(canvas);
+					document.documentElement.classList.add('moving');
+				})();
+			</script>
 			<section class="arrive">
 				<h1>One person’s studio, making tools for people who build software with agents.</h1>
 				<a class="gold" href="#winter">Go through to Winter</a>
@@ -76,10 +88,16 @@ import winter1800 from '../images/winter-1800.avif?url';
 </Page>
 
 <script>
-	// The walk loads only after the page's words and still picture, and only where it can run.
+	// The walk's scene loads only after the page's words and still picture, and only where the page set it up.
 	const start = () => {
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('WebGL2RenderingContext' in window)) return;
-		import('../scripts/gate.js').then(gate => gate.start()).catch(() => {});
+		const root = document.documentElement;
+		if (!root.classList.contains('moving')) return;
+		import('../scripts/gate.js')
+			.then(gate => gate.start())
+			.catch(() => {
+				root.classList.remove('moving');
+				document.querySelector('.stage canvas')?.remove();
+			});
 	};
 	if (document.readyState === 'complete') start();
 	else addEventListener('load', start, { once: true });
@@ -124,7 +142,7 @@ import winter1800 from '../images/winter-1800.avif?url';
 	:global(.moving) .arrive {
 		margin-bottom: 130vh;
 	}
-	:global(.moving) .product > img {
+	.stage:global(.live) ~ .product > img {
 		visibility: hidden;
 	}
 	.arrive,
@@ -249,7 +267,7 @@ import winter1800 from '../images/winter-1800.avif?url';
 		.product > img {
 			mask-image: linear-gradient(#0000, #000 14%, #000 84%, #0000);
 		}
-		:global(.moving) .product {
+		.stage:global(.live) ~ .product {
 			background: none;
 		}
 	}

@@ -123,18 +123,36 @@ void main(){
   o=vec4(c+(dither-.5)/170.,1);
 }`;
 
-// Starts the walk on the studio page's `.walk` track, or does nothing when it cannot run, leaving the still page. The
-// page decides beforehand that WebGL 2 is there and reduced motion is not asked for; this module stops the walk and
-// gives the page back its still form when the graphics context is lost or reduced motion is asked for later.
+// Starts the walk on the studio page's `.walk` track. While the page is read, it already made the WebGL 2 context on the
+// stage's canvas and set `.moving` on the root, so the page has the walk's height before the browser restores a scroll
+// position or follows a link to `#winter`. This module draws, and gives the page back its still form when the walk
+// cannot run, the graphics context is lost, or reduced motion is asked for later.
 export function start() {
+	const root = document.documentElement;
 	const track = document.querySelector('.walk');
 	const stage = track?.querySelector('.stage');
+	const canvas = stage?.querySelector('canvas');
 	const img = document.querySelector('#winter img');
 	const words = document.querySelector('.arrive');
-	if (!track || !stage || !img || !words) return;
-	const canvas = document.createElement('canvas');
-	const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-	if (!gl) return;
+	// Leaving the walk takes away the height it adds above the product. Keep the section at the top of the screen in
+	// the same place while it goes.
+	const sections = [...document.querySelectorAll('main section')];
+	const keepPlace = change => {
+		const at = sections.find(el => el.getBoundingClientRect().bottom > 0);
+		const before = at?.getBoundingClientRect().top;
+		change();
+		if (at && scrollY > 0) scrollBy(0, at.getBoundingClientRect().top - before);
+	};
+	const toStill = () =>
+		keepPlace(() => {
+			root.classList.remove('moving');
+			stage?.classList.remove('live');
+			if (words) words.style.opacity = '';
+			canvas?.remove();
+		});
+	if (!root.classList.contains('moving')) return;
+	const gl = canvas?.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+	if (!track || !stage || !img || !words || !gl) return toStill();
 	const build = (type, text) => {
 		const s = gl.createShader(type);
 		gl.shaderSource(s, text);
@@ -149,7 +167,7 @@ export function start() {
 	gl.linkProgram(prog);
 	if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
 		console.error(gl.getShaderInfoLog(f));
-		return;
+		return toStill();
 	}
 	gl.useProgram(prog);
 	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -246,7 +264,7 @@ export function start() {
 		wake();
 	}
 
-	const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)');
+	const still = matchMedia('(prefers-reduced-motion: reduce)');
 	const onPointer = e => {
 		touched = true;
 		aim.x = e.clientX / innerWidth * 2 - 1;
@@ -261,15 +279,6 @@ export function start() {
 		last = 0;
 		wake();
 	});
-	// Starting or stopping the walk changes the height above the product. Keep the section at the top of the screen in
-	// the same place, so a visitor who arrived by a link to `#winter`, a reload or Back stays where they were.
-	const sections = [words, document.querySelector('#winter'), ...document.querySelectorAll('main > section')];
-	const keepPlace = change => {
-		const at = sections.find(el => el && el.getBoundingClientRect().bottom > 0);
-		const before = at?.getBoundingClientRect().top;
-		change();
-		if (at && scrollY > 0) scrollBy(0, at.getBoundingClientRect().top - before);
-	};
 	// Back to the still page, whole, for good: the words in place, the pictures shown, and nothing drawing.
 	function stop() {
 		if (stopped) return;
@@ -279,29 +288,13 @@ export function start() {
 		removeEventListener('pointermove', onPointer);
 		document.removeEventListener('visibilitychange', onVisible);
 		still.removeEventListener('change', onStill);
-		removeEventListener('pagehide', onHide);
-		removeEventListener('pageshow', onShow);
-		keepPlace(() => {
-			root.classList.remove('moving');
-			stage.classList.remove('live');
-			words.style.opacity = '';
-			canvas.remove();
-		});
+		toStill();
 	}
 	const onStill = () => still.matches && stop();
 	canvas.addEventListener('webglcontextlost', stop);
 	addEventListener('pointermove', onPointer, { passive: true });
 	document.addEventListener('visibilitychange', onVisible);
 	still.addEventListener('change', onStill);
-	const walking = on => keepPlace(() => root.classList.toggle('moving', on));
-	// The browser keeps the scroll position for a reload or Back as the page stands when the visitor leaves. Leave it
-	// in the still form, so the place it keeps is one the walk can start from.
-	const onHide = () => walking(false);
-	const onShow = e => e.persisted && !stopped && walking(true);
-	addEventListener('pagehide', onHide);
-	addEventListener('pageshow', onShow);
-	stage.append(canvas);
-	walking(true);
 	watch.observe(stage);
 	wake();
 }
