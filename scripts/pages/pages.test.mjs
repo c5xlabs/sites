@@ -71,6 +71,9 @@ describe('sites:pages', () => {
 		['no description', { description: '' }, /link preview: no description/],
 		['a preview picture that is missing', { writePreview: false }, /link preview: preview picture .* does not load \(404/],
 		['a request to another host', { head: '<link rel="stylesheet" href="https://elsewhere.test/style.css">' }, /request to another host: https:\/\/elsewhere\.test\/style\.css/],
+		['a request to another host with scripts blocked', { body: '<noscript><img src="https://elsewhere.test/t.gif" alt=""></noscript>' }, /request to another host: https:\/\/elsewhere\.test\/t\.gif \(with scripts blocked\)/],
+		['a lazy picture from another host', { body: '<div style="height: 4000px"></div><img src="https://elsewhere.test/late.png" loading="lazy" alt="Late">' }, /request to another host: https:\/\/elsewhere\.test\/late\.png/],
+		['words only a script reveals', { body: '<p id="late" style="opacity: 0">Revealed later.</p><script>document.getElementById("late").style.opacity = 1;</script>' }, /no scripts: words only appear with scripts: Revealed later\./],
 		[
 			'a link that only a script adds',
 			{ body: '<script>const a = document.createElement("a"); a.href = "/later"; a.textContent = "Later"; document.querySelector("main").append(a);</script>' },

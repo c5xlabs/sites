@@ -18,7 +18,7 @@
     "sync": "npm run sync --workspace @c5xlabs/winter"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.19"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

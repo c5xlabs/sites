@@ -31,8 +31,8 @@ studio site only, because Winter's is not published yet. Change a tool version i
   to check: its built directory, and for `sites:pages` its address.
 - `sites:pages` opens every page in Chromium, dark, at 390 and 1440 pixels wide, and fails on any WCAG 2.2 A or AA
   violation axe finds, a missing title or description, a preview picture that is not on the site's address or does not
-  load from the site, any request to another host, and any word or link that appears only with scripts. Each failure
-  names the page, the width, and the rule.
+  load from the site, any request to another host, with scripts on or blocked and after scrolling to the end, and any
+  word or link a reader sees only with scripts. Each failure names the page, the width, and the rule.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
 - `sites:pages-test` gives `sites:pages` a page for each fault it must catch, and `sites:speed` a page whose main

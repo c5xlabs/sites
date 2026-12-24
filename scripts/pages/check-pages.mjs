@@ -16,12 +16,22 @@ import { serve } from './serve.mjs';
 export const WIDTHS = [390, 1440];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
-/** The words and the link targets a reader gets from the open page. */
+/** The words and the link targets a reader can see on the open page: hidden or transparent ones do not count. */
 const content = (page) =>
-	page.evaluate(() => ({
-		words: document.body.innerText.split(/\s+/).filter(Boolean),
-		links: [...document.querySelectorAll('a[href]')].map((a) => a.href),
-	}));
+	page.evaluate(() => {
+		const seen = (element) =>
+			element.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true });
+		const words = [];
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const parent = node.parentElement;
+			if (parent && !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(parent.tagName) && seen(parent)) {
+				words.push(...node.textContent.split(/\s+/).filter(Boolean));
+			}
+		}
+		const links = [...document.querySelectorAll('a[href]')].filter(seen).map((a) => a.href);
+		return { words, links };
+	});
 
 /** Opens `path` in a fresh context; every request to another host is recorded and refused. */
 async function open(browser, origin, path, width, javaScriptEnabled) {
@@ -36,7 +46,20 @@ async function open(browser, origin, path, width, javaScriptEnabled) {
 		return route.continue();
 	});
 	const page = await context.newPage();
+	// A WebSocket passes no route, so it is recorded as it opens.
+	page.on('websocket', (socket) => {
+		const url = new URL(socket.url());
+		if (`${url.protocol === 'wss:' ? 'https:' : 'http:'}//${url.host}` !== origin) foreign.push(socket.url());
+	});
 	await page.goto(origin + path, { waitUntil: 'load' });
+	// Scrolling to the end loads what waits for a reader to reach it, such as a lazy picture.
+	// The waits run here, because a page with scripts blocked runs no timers.
+	const height = await page.evaluate(() => document.documentElement.scrollHeight);
+	for (let y = 0; y < height; y += 900) {
+		await page.evaluate((top) => scrollTo(0, top), y);
+		await page.waitForTimeout(50);
+	}
+	await page.evaluate(() => scrollTo(0, 0));
 	await page.waitForLoadState('networkidle').catch(() => {});
 	return { context, page, foreign };
 }
@@ -88,6 +111,9 @@ export async function checkPages(dist, address) {
 					const scripted = await content(page);
 					const plain = await open(browser, server.origin, path, width, false);
 					try {
+						for (const url of new Set(plain.foreign)) {
+							if (!foreign.includes(url)) fail('request to another host', `${url} (with scripts blocked)`);
+						}
 						const bare = await content(plain.page);
 						const links = new Set(bare.links);
 						for (const link of new Set(scripted.links)) {
