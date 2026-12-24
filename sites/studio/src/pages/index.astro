@@ -1,8 +1,13 @@
 ---
-// A stand-in until the page is built from its approved design, in `design/studio/`.
+// The studio page, built from its approved design in `design/studio/`, in the still form that design shows without
+// WebGL or with reduced motion. The walk through the mark is not built yet.
 import Header from '@c5xlabs/look/Header.astro';
 import Mark from '@c5xlabs/look/marks/horizontal-on-dark.svg';
 import Page from '@c5xlabs/look/Page.astro';
+import gateTall from '../images/gate-tall.avif?url';
+import gateWide from '../images/gate-wide.avif?url';
+import winter900 from '../images/winter-900.avif?url';
+import winter1800 from '../images/winter-1800.avif?url';
 ---
 
 <Page
@@ -10,11 +15,10 @@ import Page from '@c5xlabs/look/Page.astro';
 	title="C5X Labs: one person’s studio"
 	description="C5X Labs is one person’s studio, making tools for people who build software with agents. The first is Winter."
 	previewDescription="Tools for people who build software with agents. The first is Winter."
-	noindex
 >
 	<Header
 		links={[
-			{ href: 'https://winter.c5xlabs.com/', label: 'Winter' },
+			{ href: '#winter', label: 'Winter' },
 			{ href: 'https://grosscode.net', label: 'grosscode.net', optional: true },
 			{ href: 'https://github.com/c5xlabs', label: 'GitHub' },
 		]}
@@ -22,14 +26,187 @@ import Page from '@c5xlabs/look/Page.astro';
 		<a href="/"><Mark /></a>
 	</Header>
 	<main>
-		<h1>C5X Labs</h1>
-		<p>This page is not built yet.</p>
-		<a class="gold" href="https://winter.c5xlabs.com/">Go through to Winter</a>
+		<div class="stage" aria-hidden="true">
+			<picture>
+				<source media="(max-aspect-ratio: 1/1)" srcset={gateTall} />
+				<img src={gateWide} alt="" fetchpriority="high" />
+			</picture>
+		</div>
+		<section class="arrive">
+			<h1>One person’s studio, making tools for people who build software with agents.</h1>
+			<a class="gold" href="#winter">Go through to Winter</a>
+		</section>
+		<!-- The mark has four openings. Each product is one `.product` section: what lies beyond one of them. -->
+		<section class="product" id="winter" aria-labelledby="winter-heading">
+			<img
+				src={winter1800}
+				srcset={`${winter900} 900w, ${winter1800} 1800w`}
+				sizes="(max-width: 800px) 152vw, 100vw"
+				width="1800"
+				height="1000"
+				alt="The word Winter carved in ice, standing on a frozen lake on a snowy night."
+			/>
+			<h2 id="winter-heading">Winter runs many coding agents at once, each on its own piece of the work.</h2>
+			<div class="more">
+				<p>The studio’s first product: the <b>winter</b> launcher, <b>Winter Workspace</b> and <b>Winter Fleet</b>.</p>
+				<a class="gold" href="https://github.com/c5xlabs/winter">Open Winter on GitHub</a>
+			</div>
+		</section>
+		<section class="who" aria-labelledby="who-heading">
+			<h2 id="who-heading">The one person is Paul Gross.</h2>
+			<div>
+				<p>
+					Paul is a harness engineer, application architect and parent in Wisconsin, with about 25 years in the software
+					industry. C5X Labs is where the tools get made and published.
+				</p>
+				<ul>
+					<li>
+						<a href="https://grosscode.net"><b>grosscode.net</b><span>Paul’s writing on working with agents</span></a>
+					</li>
+					<li>
+						<a href="https://github.com/c5xlabs"><b>github.com/c5xlabs</b><span>The source, and the plans</span></a>
+					</li>
+				</ul>
+			</div>
+		</section>
 	</main>
 </Page>
 
 <style>
 	main {
-		padding: 140px var(--pad) 64px;
+		position: relative;
+	}
+	.stage {
+		position: absolute;
+		inset: 0 0 auto;
+		height: 100svh;
+		overflow: hidden;
+	}
+	.stage img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.arrive,
+	.product {
+		position: relative;
+		z-index: 2;
+		min-height: 100svh;
+		padding: 100px var(--pad) clamp(28px, 6vh, 64px);
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+	}
+	.arrive h1 {
+		font-size: clamp(29px, 3.5vw, 58px);
+		max-width: 13.6em;
+	}
+	.arrive .gold {
+		margin-top: 14px;
+		align-self: start;
+	}
+
+	/* A product: its heading at the top, a line and its gold link at the bottom, over its picture. */
+	.product {
+		justify-content: space-between;
+		padding-top: clamp(80px, 13vh, 130px);
+		overflow: hidden;
+		isolation: isolate;
+	}
+	/* Centred in the first screen, at the size Winter's front page opens on. */
+	.product > img {
+		position: absolute;
+		z-index: -2;
+		top: 50svh;
+		left: 50%;
+		width: min(calc(100vw / 0.66), max(calc(100vw / 0.97), calc(100svh * 1.8 / 0.97)));
+		max-width: none;
+		height: auto;
+		aspect-ratio: 9 / 5;
+		translate: -50% -50%;
+	}
+	.product::before {
+		content: '';
+		position: absolute;
+		inset: auto 0 0;
+		height: 42%;
+		z-index: -1;
+		background: linear-gradient(#02050800, #020508e0 80%);
+	}
+	.product h2 {
+		text-shadow: 0 0 18px #000;
+		font-size: clamp(28px, 3.1vw, 50px);
+		max-width: 17em;
+	}
+	.product .more {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: end;
+		gap: 12px 48px;
+		text-shadow: 0 0 14px #000, 0 0 4px #000;
+	}
+	.product p {
+		max-width: 44em;
+	}
+
+	.who {
+		position: relative;
+		z-index: 2;
+		background: var(--ground);
+		padding: clamp(72px, 11vw, 170px) var(--pad) clamp(40px, 5vw, 72px);
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		gap: 48px clamp(32px, 7vw, 120px);
+		align-items: start;
+	}
+	.who h2 {
+		font-size: clamp(34px, 5.2vw, 84px);
+		line-height: 1.05;
+	}
+	.who ul {
+		list-style: none;
+		padding: 0;
+		margin-top: 36px;
+		border-top: 1px solid #4b3a63;
+	}
+	.who li a {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 2px 24px;
+		padding: 20px 0;
+		border-bottom: 1px solid #4b3a63;
+		text-decoration: none;
+	}
+	.who li b {
+		font-weight: 600;
+		font-size: 1.25em;
+	}
+	.who li span {
+		color: var(--soft);
+	}
+
+	@media (max-width: 800px) {
+		.who {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.arrive {
+			padding-bottom: 28px;
+		}
+		.stage::after {
+			content: '';
+			position: absolute;
+			inset: 55% 0 0;
+			background: linear-gradient(#0c061600, #0c0616d0 45%);
+		}
+		.product {
+			background: #020508;
+		}
+		.product > img {
+			mask-image: linear-gradient(#0000, #000 14%, #000 84%, #0000);
+		}
 	}
 </style>
