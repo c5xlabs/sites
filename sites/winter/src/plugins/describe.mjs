@@ -5,14 +5,36 @@ const limit = 160;
 /** @param {string} body The Markdown or MDX of a page, without its frontmatter. */
 export function describe(body) {
 	const text = body.replace(/```[\s\S]*?```/g, '').replace(/<!--[\s\S]*?-->/g, '');
-	const paragraph = text
-		.split(/\n\s*\n/)
-		.map((block) => block.trim())
-		.find((block) => block && !/^(#|import |export |<|\||[-*+] |\d+\. |>|:::|---|!\[)/.test(block));
-	if (!paragraph) return '';
+	// The first block with words of its own. A block that is only a picture is passed over, with a caption about it
+	// that follows.
+	let plain = '';
+	let afterPicture = false;
+	for (const block of text.split(/\n\s*\n/).map((part) => part.trim())) {
+		if (!block || /^(#|import |export |<|\||[-*+] |\d+\. |>|:::|---)/.test(block)) continue;
+		const words = clean(block);
+		if (!words) {
+			afterPicture = true;
+			continue;
+		}
+		if (afterPicture && /^The picture\b/.test(words)) {
+			afterPicture = false;
+			continue;
+		}
+		plain = words;
+		break;
+	}
+	if (!plain) return '';
+	if (plain.length <= limit) return plain;
+	const sentence = plain.slice(0, limit + 1).match(/^.*[.!?](?=\s)/)?.[0];
+	if (sentence && sentence.length >= 60) return sentence;
+	return `${plain.slice(0, limit).replace(/\s+\S*$/, '')}…`;
+}
+
+/** @param {string} block One block of Markdown, as plain words. */
+function clean(block) {
 	// Code spans are kept aside while tags are removed, so a placeholder such as `<chunk_id>` stays.
 	const code = [];
-	const plain = paragraph
+	return block
 		.replace(/`([^`]*)`/g, (_, span) => `\u0000${code.push(span) - 1}\u0000`)
 		.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
 		.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -21,8 +43,4 @@ export function describe(body) {
 		.replace(/\s+/g, ' ')
 		.replace(/\u0000(\d+)\u0000/g, (_, index) => code[Number(index)])
 		.trim();
-	if (plain.length <= limit) return plain;
-	const sentence = plain.slice(0, limit + 1).match(/^.*[.!?](?=\s)/)?.[0];
-	if (sentence && sentence.length >= 60) return sentence;
-	return `${plain.slice(0, limit).replace(/\s+\S*$/, '')}…`;
 }
