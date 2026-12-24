@@ -15,6 +15,7 @@
     "check:pages": "node scripts/pages/check-pages.mjs",
     "check:speed": "node scripts/pages/check-speed.mjs",
     "test:pages": "node --test scripts/pages/pages.test.mjs",
+    "test:publish": "node --test scripts/publish.test.mjs",
     "sync": "npm run sync --workspace @c5xlabs/winter"
   },
   "engines": {

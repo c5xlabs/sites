@@ -95,9 +95,9 @@ describe('sites:pages', () => {
 		assert.deepEqual(await checkPages(site({ files: { 'old.html': redirect } }), ADDRESS), []);
 	});
 
-	test('survives a picture with a malformed address', async () => {
+	test('still checks a page whose picture has a malformed address', async () => {
 		const failures = await checkPages(site({ body: '<img src="/100%.png" width="40" height="40" alt="A dot">' }), ADDRESS);
-		assert.ok(Array.isArray(failures));
+		assert.deepEqual(failures.filter((line) => /could not be checked/.test(line)), []);
 	});
 
 	for (const [name, options, rule] of faults) {

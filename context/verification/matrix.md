@@ -11,6 +11,7 @@ Run from the repository root, after `npm install`.
 | `sites:markdown-format` | `npx --yes dprint@0.55.2 check`                                                 |
 | `sites:markdown-lint`   | `uvx rumdl@0.2.54 check .`                                                      |
 | `sites:links`           | `npm run build && npm run check:links`                                          |
+| `sites:publish-test`    | `npm run test:publish`                                                          |
 | `sites:forwarding-test` | `npm run build && npm run test:forwarding`                                      |
 | `sites:imported-pages`  | `npm run sync && git add --all && git diff --cached --exit-code --stat`         |
 | `sites:pages`           | `npm run build && npm run check:pages -- sites/studio/dist https://c5xlabs.com` |
@@ -40,6 +41,12 @@ studio site only, because Winter's is not published yet. Change a tool version i
   page loads, and fails when the median largest contentful paint is over 2.5 s.
 - `sites:pages-test` gives `sites:pages` a page for each fault it must catch, and `sites:speed` a page whose main
   picture is delayed by three seconds.
+- The publish test requires Python 3 for a stand-in `aws` command. It checks that only studio files are uploaded, in
+  order and with the right headers, that a failed upload stops before deletion, and that cleanup keeps the newest 20
+  recorded releases and the live one even when the next publish must finish an interrupted deletion. It checks that the
+  front page request follows cleanup and exercises retries and the timeout without contacting the site. In a local Git
+  history it retries a partial publish, publishes a successor and verifies that rerunning the older commit cannot
+  overwrite it. A changed build must never mix old and new assets or rewrite a recorded copy.
 - The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
   test removes one from a copy of the build and checks the diagnostic. With `tool:chromium` it opens pages under
   `/winter-docs/` with scripts on and off, checking direct destinations, query and section with scripts, and the
@@ -48,6 +55,10 @@ studio site only, because Winter's is not published yet. Change a tool version i
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 
 ## Manual testing
+
+### First studio publish (`sites-infra:manual`)
+
+The owner follows [Publishing](../../CONTRIBUTING.md#publishing) to verify the public release tag and elapsed time.
 
 ### Old addresses (`sites:manual`)
 
