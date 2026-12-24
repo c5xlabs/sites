@@ -26,7 +26,8 @@ Run from the repository root, after `npm install`.
   a file of its own site. Run both commands with the same `RELEASE` to check a given commit.
 - The publish test requires Python 3 for a stand-in `aws` command. It checks that only studio files are uploaded, in
   order and with the right headers, that a failed upload stops before deletion, and that cleanup keeps the newest 20
-  recorded releases and the live one. It also checks the front page retry and timeout without contacting the site.
+  recorded releases and the live one even when the next publish must finish an interrupted deletion. It checks that the
+  front page request follows cleanup and exercises retries and the timeout without contacting the site.
 - The imported-pages check stages the working tree, so run it on a clean one. It needs network access and `winter` on
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 

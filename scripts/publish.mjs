@@ -24,9 +24,21 @@ function aws(args, input) {
 function storage(bucket) {
 	const uri = (key) => `s3://${bucket}/${key}`;
 	return {
-		keys(prefix) {
-			const output = aws(['s3api', 'list-objects-v2', '--bucket', bucket, '--prefix', prefix, '--output', 'json']);
-			return (JSON.parse(output).Contents ?? []).map(({ Key }) => Key);
+		list(prefix, topLevel = false) {
+			const keys = [];
+			const prefixes = [];
+			let token;
+			do {
+				const args = ['s3api', 'list-objects-v2', '--bucket', bucket, '--prefix', prefix,
+					'--output', 'json', '--no-paginate', '--max-keys', '100'];
+				if (topLevel) args.push('--delimiter', '/');
+				if (token) args.push('--continuation-token', token);
+				const page = JSON.parse(aws(args));
+				for (const { Key } of page.Contents ?? []) keys.push(Key);
+				for (const { Prefix } of page.CommonPrefixes ?? []) prefixes.push(Prefix);
+				token = page.NextContinuationToken;
+			} while (token);
+			return { keys, prefixes };
 		},
 		upload(prefix, file) {
 			aws(['s3', 'cp', join(dist, file), uri(prefix + file),
@@ -39,22 +51,27 @@ function storage(bucket) {
 		},
 		read(key) { return JSON.parse(aws(['s3', 'cp', uri(key), '-'])); },
 		remove(key) { aws(['s3api', 'delete-object', '--bucket', bucket, '--key', key]); },
-		removeTree(prefix) { aws(['s3', 'rm', uri(prefix), '--recursive']); },
+		removeTree(prefix) { aws(['s3', 'rm', uri(prefix), '--recursive', '--only-show-errors']); },
 	};
 }
 
 function prune(store, live) {
-	const releases = store.keys('releases/').filter((key) => /^releases\/[a-f0-9]{40}\.json$/.test(key)).map((key) => {
+	const { keys, prefixes } = store.list('releases/', true);
+	const releases = keys.filter((key) => /^releases\/[a-f0-9]{40}\.json$/.test(key)).map((key) => {
 		const { commit, published_at } = store.read(key);
 		const time = Date.parse(published_at);
 		if (key !== `releases/${commit}.json` || !Number.isFinite(time)) throw new Error('Invalid release record');
 		return { key, commit, time };
 	});
 	releases.sort((a, b) => b.time - a.time);
-	for (const { key, commit } of releases.slice(20)) {
-		if (commit === live) continue;
-		store.remove(key);
-		store.removeTree(`releases/${commit}/`);
+	const keep = new Set([live, ...releases.slice(0, 20).map(({ commit }) => commit)]);
+	// Withdraw records before deleting files. A remaining prefix is enough to retry an interrupted deletion.
+	for (const { key, commit } of releases) {
+		if (!keep.has(commit)) store.remove(key);
+	}
+	for (const prefix of prefixes) {
+		const match = /^releases\/([a-f0-9]{40})\/$/.exec(prefix);
+		if (match && !keep.has(match[1])) store.removeTree(prefix);
 	}
 }
 
@@ -88,7 +105,7 @@ async function publish() {
 	for (const file of files) store.upload(`releases/${commit}/`, file);
 	store.record(commit);
 
-	const stale = new Set(store.keys('live/'));
+	const stale = new Set(store.list('live/').keys);
 	for (const file of files.sort((a, b) => phase(a) - phase(b))) {
 		store.upload('live/', file);
 		stale.delete(`live/${file}`);

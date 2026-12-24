@@ -26,18 +26,41 @@ function run(t, fail = '') {
 	}
 	for (const file of Object.keys(files)) write(`sites/studio/dist/${file}`, file === 'index.html' ? page : file);
 	write('sites/winter/dist/index.html', 'Winter');
-	write('fetch.mjs', `globalThis.fetch = async () => new Response('${page}');`);
+	write('fetch.mjs', `import { appendFileSync } from 'node:fs';
+globalThis.fetch = async (url) => {
+	appendFileSync('calls', JSON.stringify([['fetch', url]]) + '\\n');
+	return new Response('${page}');
+};`);
 	// The live record sorts last by time. The other records arrive oldest first.
+	const ids = [...Array.from({ length: 21 }, (_, i) => id(21 - i)), commit];
+	write('state', JSON.stringify({ records: ids, copies: ids }));
 	write('aws', `#!/usr/bin/env python3
 import json, os, sys
 a = sys.argv[1:]
 body = sys.stdin.read() if a[2] == '-' else None
 with open('calls', 'a') as log:
     print(json.dumps([a, body]), file=log)
+state = json.load(open('state'))
 if a[1] == 'list-objects-v2':
-    keys = ['live/index.html', 'live/seed.html', 'live/_astro/old.js'] if a[5] == 'live/' else [
-        'releases/%040d.json' % i for i in range(21, 0, -1)] + ['releases/' + os.environ['RELEASE'] + '.json', 'releases/incomplete/file']
-    print(json.dumps({'Contents': [{'Key': key} for key in keys]}))
+    assert '--no-paginate' in a and int(a[a.index('--max-keys') + 1]) <= 100
+    if a[5] == 'live/':
+        print(json.dumps({'Contents': [{'Key': key} for key in ['live/index.html', 'live/seed.html', 'live/_astro/old.js']]}))
+    else:
+        assert a[5] == 'releases/' and a[a.index('--delimiter') + 1] == '/'
+        if '--continuation-token' not in a:
+            print(json.dumps({'CommonPrefixes': [{'Prefix': 'releases/'+s+'/'} for s in state['copies']],
+                              'NextContinuationToken': 'records'}))
+        else:
+            assert a[a.index('--continuation-token') + 1] == 'records'
+            print(json.dumps({'Contents': [{'Key': 'releases/'+s+'.json'} for s in state['records']]}))
+elif a[1] == 'delete-object' and a[5].startswith('releases/'):
+    state['records'].remove(a[5].split('/')[1][:-5])
+    json.dump(state, open('state', 'w'))
+elif a[1] == 'rm':
+    if os.environ['FAIL_KEY'] == 'prune':
+        sys.exit(1)
+    state['copies'].remove(a[2].split('/')[-2])
+    json.dump(state, open('state', 'w'))
 elif a[1] == 'cp' and a[3] == '-':
     sha = a[2].split('/')[-1][:-5]
     day = 1 if sha == os.environ['RELEASE'] else 23 - int(sha)
@@ -47,14 +70,19 @@ elif a[1] == 'cp' and a[3].endswith('/' + os.environ['FAIL_KEY']):
 `);
 	const bucket = randomUUID();
 	const distribution = randomUUID();
-	const result = spawnSync(process.execPath, ['--import', './fetch.mjs', resolve('scripts/publish.mjs')], {
-		cwd, encoding: 'utf8', timeout: 30000,
-		env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: commit, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution, FAIL_KEY: fail },
-	});
+	function publish(fail) {
+		write('calls', '');
+		return spawnSync(process.execPath, ['--import', './fetch.mjs', resolve('scripts/publish.mjs')], {
+			cwd, encoding: 'utf8', timeout: 30000,
+			env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: commit, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution, FAIL_KEY: fail },
+		});
+	}
+	const result = publish(fail);
 	assert.ok(!result.error);
 	for (const secret of [bucket, distribution]) assert.ok(!(result.stdout + result.stderr).includes(secret));
 	const calls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
-	return { result, calls, bucket, distribution };
+	return { result, calls, bucket, distribution, retry: () => publish(''),
+		state: () => JSON.parse(readFileSync(join(cwd, 'state'), 'utf8')) };
 }
 
 test('only studio is copied, recorded, made live, invalidated and pruned', (t) => {
@@ -86,7 +114,19 @@ test('only studio is copied, recorded, made live, invalidated and pruned', (t) =
 	const remove = (key) => ['s3api', 'delete-object', '--bucket', bucket, '--key', key];
 	assert.deepEqual(writes.map(([args]) => args), [remove('live/seed.html'), remove('live/_astro/old.js'),
 		['cloudfront', 'create-invalidation', '--distribution-id', distribution, '--paths', '/*'],
-		remove(`releases/${id(21)}.json`), ['s3', 'rm', `${uri}releases/${id(21)}/`, '--recursive']]);
+		remove(`releases/${id(21)}.json`), ['s3', 'rm', `${uri}releases/${id(21)}/`, '--recursive', '--only-show-errors'],
+		['fetch', 'https://c5xlabs.com/']]);
+});
+
+test('another publish finishes an interrupted prune without removing protected copies', (t) => {
+	const { result, state, retry, calls } = run(t, 'prune');
+	assert.equal(result.status, 1);
+	assert.equal(calls.at(-1)[0][1], 'rm');
+	const kept = [...Array.from({ length: 20 }, (_, i) => id(20 - i)), commit];
+	assert.deepEqual(state(), { records: kept, copies: [id(21), ...kept] });
+	const next = retry();
+	assert.equal(next.status, 0, next.stderr);
+	assert.deepEqual(state(), { records: kept, copies: kept });
 });
 
 for (const key of [`releases/${commit}/index.html`, 'live/index.html']) {
