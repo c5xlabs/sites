@@ -3,10 +3,7 @@
   "private": true,
   "license": "FSL-1.1-ALv2",
   "type": "module",
-  "workspaces": [
-    "packages/*",
-    "sites/*"
-  ],
+  "workspaces": ["packages/*", "sites/*"],
   "scripts": {
     "dev:studio": "npm run dev --workspace @c5xlabs/studio",
     "dev:winter": "npm run dev --workspace @c5xlabs/winter",

@@ -29,10 +29,12 @@ studio site only, because Winter's is not published yet. Change a tool version i
   preview picture that is a file of its own site. Run both commands with the same `RELEASE` to check a given commit.
 - The page, speed, and page-test checks need Chromium: `npx playwright install chromium` once. Each check takes the site
   to check: its built directory, and for `sites:pages` its address.
-- `sites:pages` opens every page in Chromium, dark, at 390 and 1440 pixels wide, and fails on any WCAG 2.2 A or AA
-  violation axe finds, a missing title or description, a preview picture that is not on the site's address or does not
-  load from the site, any request to another host, with scripts on or blocked and after scrolling to the end, and any
-  word or link a reader sees only with scripts. Each failure names the page, the width, and the rule.
+- `sites:pages` opens every page but a redirect in Chromium, dark, at 390 pixels wide on a dense phone screen and at
+  1440, and fails on any WCAG 2.2 A or AA violation axe finds; a missing title or description, or one another page has;
+  a preview picture that is not on the site's address or does not load from the site; a request to another host while
+  the page loads, scrolls to its end, and stays open three seconds more, with scripts on or blocked; and a word or link
+  that is hidden, transparent, or missing with scripts blocked but seen with them. It does not see a request made later
+  or as the page closes, or words a script moves on screen. Each failure names the page, the width, and the rule.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
 - `sites:pages-test` gives `sites:pages` a page for each fault it must catch, and `sites:speed` a page whose main

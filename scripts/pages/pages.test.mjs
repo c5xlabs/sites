@@ -1,7 +1,7 @@
 // `sites:pages-test`: the page and speed checks fail a page for each fault the spec names, and pass one without it.
 // Run with `node --test scripts/pages/pages.test.mjs`.
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -27,6 +27,7 @@ function site(options = {}) {
 		head = '',
 		body = '<p>Words a reader can read.</p>',
 		writePreview = true,
+		files = {},
 	} = options;
 	const dist = mkdtempSync(join(tmpdir(), 'sites-pages-'));
 	roots.push(dist);
@@ -55,6 +56,10 @@ ${body}
 `,
 	);
 	if (writePreview) writeFileSync(join(dist, 'preview.png'), PNG);
+	// A file given as `null` is a copy of the page.
+	for (const [name, text] of Object.entries(files)) {
+		writeFileSync(join(dist, name), text ?? readFileSync(join(dist, 'index.html')));
+	}
 	return dist;
 }
 
@@ -74,18 +79,26 @@ describe('sites:pages', () => {
 		['a request to another host with scripts blocked', { body: '<noscript><img src="https://elsewhere.test/t.gif" alt=""></noscript>' }, /request to another host: https:\/\/elsewhere\.test\/t\.gif \(with scripts blocked\)/],
 		['a lazy picture from another host', { body: '<div style="height: 4000px"></div><img src="https://elsewhere.test/late.png" loading="lazy" alt="Late">' }, /request to another host: https:\/\/elsewhere\.test\/late\.png/],
 		['words only a script reveals', { body: '<p id="late" style="opacity: 0">Revealed later.</p><script>document.getElementById("late").style.opacity = 1;</script>' }, /no scripts: words only appear with scripts: Revealed later\./],
+		['a request to another host a little after load', { body: '<script>setTimeout(() => fetch("https://elsewhere.test/late"), 2000);</script>' }, /request to another host: https:\/\/elsewhere\.test\/late/],
+		['a picture from another host only a dense screen asks for', { body: '<picture><source media="(min-resolution: 2dppx)" srcset="https://elsewhere.test/dense.png"><img src="/preview.png" width="40" height="40" alt="A dot"></picture>' }, /request to another host: https:\/\/elsewhere\.test\/dense\.png/],
+		['a page with the title and description of another', { files: { 'copy.html': null } }, /^(copy|index)\.html: link preview: same title as (index|copy)\.html/],
 		[
 			'a link that only a script adds',
 			{ body: '<script>const a = document.createElement("a"); a.href = "/later"; a.textContent = "Later"; document.querySelector("main").append(a);</script>' },
 			/no scripts: link to .*\/later only appears with scripts/,
 		],
 	];
+	test('skips a redirect page', async () => {
+		const redirect = '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><title>Redirecting</title>';
+		assert.deepEqual(await checkPages(site({ files: { 'old.html': redirect } }), ADDRESS), []);
+	});
+
 	for (const [name, options, rule] of faults) {
 		test(`fails ${name} and names it`, async () => {
 			const failures = await checkPages(site(options), ADDRESS);
 			assert.ok(failures.length, `no failure for ${name}`);
-			for (const line of failures) assert.match(line, /^index\.html at (390|1440) px: /);
-			assert.ok(rules(failures).some((line) => rule.test(line)), `${name} not named in:\n${failures.join('\n')}`);
+			for (const line of failures) assert.match(line, /^\w+\.html( at (390|1440) px)?: /);
+			assert.ok([...failures, ...rules(failures)].some((line) => rule.test(line)), `${name} not named in:\n${failures.join('\n')}`);
 		});
 	}
 });
