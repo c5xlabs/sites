@@ -13,7 +13,8 @@
   automation and everyone else open a pull request, so their changes always pass the required checks.
 - **History**: protected against force pushes and deletion. A pull request lands rebased, or as a merge commit when it
   brings in the documentation's own commits, which must stay as they are so that the next merge finds them.
-- **Required checks**: `Markdown`, `Build`, and `Imported pages`, enforced on pull requests. No approval is required.
+- **Required checks**: `Markdown`, `Build`, `Pages`, and `Imported pages`, enforced on pull requests. No approval is
+  required.
 
 ## Commit messages
 

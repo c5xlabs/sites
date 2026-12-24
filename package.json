@@ -3,15 +3,27 @@
   "private": true,
   "license": "FSL-1.1-ALv2",
   "type": "module",
-  "workspaces": ["packages/*", "sites/*"],
+  "workspaces": [
+    "packages/*",
+    "sites/*"
+  ],
   "scripts": {
     "dev:studio": "npm run dev --workspace @c5xlabs/studio",
     "dev:winter": "npm run dev --workspace @c5xlabs/winter",
     "build": "npm run build --workspaces --if-present",
     "check:links": "node scripts/check-links.mjs sites/studio/dist https://c5xlabs.com && node scripts/check-links.mjs sites/winter/dist https://winter.c5xlabs.com",
+    "check:pages": "node scripts/pages/check-pages.mjs",
+    "check:speed": "node scripts/pages/check-speed.mjs",
+    "test:pages": "node --test scripts/pages/pages.test.mjs",
     "sync": "npm run sync --workspace @c5xlabs/winter"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "chrome-launcher": "^1.2.3",
+    "lighthouse": "^13.9.1",
+    "playwright": "^1.66.1"
   }
 }
