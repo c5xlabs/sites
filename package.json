@@ -9,6 +9,7 @@
     "dev:winter": "npm run dev --workspace @c5xlabs/winter",
     "build": "npm run build --workspaces --if-present",
     "check:links": "node scripts/check-links.mjs sites/studio/dist https://c5xlabs.com && node scripts/check-links.mjs sites/winter/dist https://winter.c5xlabs.com",
+    "test:publish": "node --test scripts/publish.test.mjs",
     "sync": "npm run sync --workspace @c5xlabs/winter"
   },
   "engines": {

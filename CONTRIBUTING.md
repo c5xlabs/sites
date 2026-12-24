@@ -15,6 +15,15 @@
   brings in the documentation's own commits, which must stay as they are so that the next merge finds them.
 - **Required checks**: `Markdown`, `Build`, and `Imported pages`, enforced on pull requests. No approval is required.
 
+### Publishing
+
+A push to `master` or a manual run of [Publish studio](.github/workflows/publish.yml) on `master` builds and checks both
+sites and publishes only the studio from `production`. Until the repository variable `HOSTING` is `ready`, the workflow
+ends with a notice. Once hosting is ready, the owner can start the first run by hand.
+
+The workflow waits up to five minutes for the front page to name the published commit. After the first run, the owner
+checks that <https://c5xlabs.com/> serves that commit within ten minutes of the push or manual start.
+
 ## Commit messages
 
 Conventional Commits. The scope is the part changed: `studio`, `winter`, `docs` for the documentation, `look`, `design`,

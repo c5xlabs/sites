@@ -11,9 +11,10 @@ Run from the repository root, after `npm install`.
 | `sites:markdown-format` | `npx --yes dprint@0.55.2 check`                                         |
 | `sites:markdown-lint`   | `uvx rumdl@0.2.54 check .`                                              |
 | `sites:links`           | `npm run build && npm run check:links`                                  |
+| `sites:publish-test`    | `npm run test:publish`                                                  |
 | `sites:imported-pages`  | `npm run sync && git add --all && git diff --cached --exit-code --stat` |
 
-[CI](../../.github/workflows/ci.yml) runs all four on every push and pull request. Change a tool version in both files.
+[CI](../../.github/workflows/ci.yml) runs all five on every push and pull request. Change a tool version in both files.
 
 - The markdown checks cover every `.md` file written here, and skip the generated pages and `.mdx`, which the formatter
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
@@ -23,6 +24,9 @@ Run from the repository root, after `npm install`.
   to another site. It also fails when a page's `release` tag differs from `RELEASE`, or `development` without it, and
   when a page lacks a title, a description, its own canonical address on its site's domain, or a preview picture that is
   a file of its own site. Run both commands with the same `RELEASE` to check a given commit.
+- The publish test requires Python 3 for a stand-in `aws` command. It checks that only studio files are uploaded, in
+  order and with the right headers, that a failed upload stops before deletion, and that cleanup keeps the newest 20
+  recorded releases and the live one. It also checks the front page retry and timeout without contacting the site.
 - The imported-pages check stages the working tree, so run it on a clean one. It needs network access and `winter` on
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 
