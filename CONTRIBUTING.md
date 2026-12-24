@@ -25,20 +25,37 @@ nothing.
 Before enabling hosting, confirm that the `production` environment allows deployments only from `master`. If the default
 branch changes, update that rule and the workflow's push filter together.
 
-Once hosting is ready, the workflow queues runs without cancelling the active one. Each run builds and checks both sites
-and publishes only the studio from `production`. The first publish replaces any hand-seeded files without needing a
-record of them. After invalidation and cleanup, the workflow polls the public front page and fails if the `release` tag
-does not name the run's commit within five minutes.
+Once hosting is ready, the workflow queues runs without cancelling the active one. A normal run builds and checks both
+sites and publishes only the studio from `production`. The first publish replaces any hand-seeded files without needing
+a record of them. After invalidation and cleanup, the workflow polls the public front page and fails if the `release`
+tag does not name the run's commit within five minutes.
 
 For the first publish, the owner can start a manual run. Record the trigger time and run SHA, confirm the run succeeded,
 and check that the `release` tag at <https://c5xlabs.com/> names that SHA within ten minutes of the push or manual
 start.
 
+### Restoring an earlier studio release
+
+1. In GitHub, open **Actions → Publish studio → Run workflow**. Keep `master` selected.
+2. Enter the earlier commit or a unique prefix in **commit** and choose **Run workflow**. A blank field builds and
+   publishes `master` instead. To see the available commits, enter `list`: the run fails without changing the site and
+   lists releases newest first in the publish log.
+3. Check the run summary. The workflow copies the saved files without rebuilding and checks the public front page. The
+   next merge to `master` publishes as usual and replaces the rollback.
+
+To verify a rollback after two publishes, record the start time, restore the first commit and confirm that the `release`
+tag at <https://c5xlabs.com/> names it within ten minutes.
+
 ### Retrying a publish
 
 - Retry the failed job while its studio artifact is available (one day). After expiry, start a fresh run on `master`.
-- An older run stops before uploading if a newer release is live. A recorded release can be retried only with identical
-  files. If a rebuild differs, use the original artifact or publish a new commit.
+- Retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish runs even at that tip.
+  To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
+- Keep the publish workflow's run numbering intact. Before changing live files, every publish or restore records its run
+  number in the private `studio-deployment-run` object. Retry a failed restore only if no later deployment has started
+  changing live files. Otherwise, start a new restore if you still want to replace the newer release.
+- A recorded release can be retried only with identical files. If a rebuild differs, use the original artifact or
+  publish a new commit.
 - If a rebuild drops a path from an unfinished copy, the workflow removes that unrecorded copy and stops before
   uploading. Retry the job to publish the clean build.
 
