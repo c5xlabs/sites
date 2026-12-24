@@ -16,9 +16,9 @@ const types = {
 };
 
 // CLI diagnostics and command lines can contain production identifiers.
-function aws(args, input, binarySize) {
+function aws(args, input, binarySize, timeout = 60000) {
 	const result = spawnSync('aws', args, { input, encoding: binarySize === undefined ? 'utf8' : 'buffer',
-		maxBuffer: Math.max(1024 * 1024, binarySize ?? 0), timeout: 60000 });
+		maxBuffer: Math.max(1024 * 1024, binarySize ?? 0), timeout });
 	if (result.status !== 0) throw new Error(`AWS ${args[0]} ${args[1]} failed`);
 	return result.stdout;
 }
@@ -155,12 +155,20 @@ function preview() {
 		return { source, prefix: `pr-${PR_NUMBER}-${site}/`, files: new Set(buildFiles(source, RELEASE)) };
 	});
 	const store = storage(PREVIEW_BUCKET);
-	for (const { prefix, source, files } of sites) {
-		for (const file of files) store.uploadPreview(prefix, source, file);
+	for (const pages of [false, true]) {
+		for (const { prefix, source, files } of sites) {
+			for (const file of files) {
+				if (file.endsWith('.html') === pages) store.uploadPreview(prefix, source, file);
+			}
+		}
 	}
 	for (const { prefix, files } of sites) store.cleanPreview(prefix, files);
-	aws(['cloudfront', 'create-invalidation', '--distribution-id', PREVIEW_DISTRIBUTION_ID,
-		'--paths', ...sites.map(({ prefix }) => `/${prefix}*`)]);
+	const distribution = ['--distribution-id', PREVIEW_DISTRIBUTION_ID];
+	const result = JSON.parse(aws(['cloudfront', 'create-invalidation', ...distribution,
+		'--paths', ...sites.map(({ prefix }) => `/${prefix}*`), '--output', 'json']));
+	// The CLI waiter polls every 20 seconds for up to 30 attempts.
+	aws(['cloudfront', 'wait', 'invalidation-completed', ...distribution, '--id', result.Invalidation.Id],
+		undefined, undefined, 660000);
 }
 
 async function main() {

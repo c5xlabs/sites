@@ -41,13 +41,27 @@ body = sys.stdin.read() if a[2] == '-' else None
 with open('calls', 'a') as log:
     print(json.dumps([a, body]), file=log)
 state = json.load(open('state'))
-if a[1] == 'list-objects-v2':
+if a[1] == 'create-invalidation':
+    print(json.dumps({'Invalidation': {'Id': 'pending', 'Status': 'InProgress'}}))
+elif a[1] == 'wait':
+    if os.environ['FAIL_KEY'] == 'timeout':
+        sys.exit(255)
+elif a[1] == 'list-objects-v2':
     assert '--no-paginate' in a and int(a[a.index('--max-keys') + 1]) <= 100
     if a[5] != 'releases/':
         keys = [key for key in state['objects'] if key.startswith(a[5])]
         if a[5] == 'live/':
             keys.extend(['live/seed.html', 'live/_astro/old.js'])
-        print(json.dumps({'Contents': [{'Key': key} for key in keys]}))
+        page = {}
+        if a[5].startswith('pr-'):
+            if '--continuation-token' in a:
+                assert a[-1] == 'obsolete'
+                keys = [k for k in keys if k.endswith('/old')]
+            else:
+                keys = [k for k in keys if not k.endswith('/old')]
+                page['NextContinuationToken'] = 'obsolete'
+        page['Contents'] = [{'Key': key} for key in keys]
+        print(json.dumps(page))
     else:
         assert a[5] == 'releases/' and a[a.index('--delimiter') + 1] == '/'
         if '--continuation-token' not in a:
@@ -227,6 +241,7 @@ test('preview replaces only the two PR folders and revalidates even hashed asset
 	assert.deepEqual(calls(), []);
 	write('sites/winter/dist/index.html', page + ' Winter');
 	assert.equal(preview('pr-12-winter/index.html').status, 1);
+	assert.equal(calls().at(-1)[3], `s3://${bucket}/pr-12-winter/index.html`);
 	assert.ok(calls().every(args => args[1] === 'cp'));
 	const result = preview();
 	assert.equal(result.status, 0, result.stderr);
@@ -235,8 +250,10 @@ test('preview replaces only the two PR folders and revalidates even hashed asset
 	for (const file of Object.keys(files)) expected[`pr-12-studio/${file}`] = file === 'index.html' ? page : file;
 	assert.deepEqual(state().objects, expected);
 	const commands = calls();
+	const wait = ['cloudfront', 'wait', 'invalidation-completed', '--distribution-id', distribution, '--id', 'pending'];
+	assert.deepEqual(commands.pop(), wait);
 	assert.deepEqual(commands.pop(), ['cloudfront', 'create-invalidation', '--distribution-id', distribution,
-		'--paths', '/pr-12-studio/*', '/pr-12-winter/*']);
+		'--paths', '/pr-12-studio/*', '/pr-12-winter/*', '--output', 'json']);
 	const uploads = [];
 	for (const args of commands) {
 		if (args[1] === 'cp') {
@@ -249,6 +266,8 @@ test('preview replaces only the two PR folders and revalidates even hashed asset
 		}
 	}
 	assert.deepEqual(uploads.sort(), Object.keys(expected).filter(key => !(key in untouched)).map(key => `s3://${bucket}/${key}`).sort());
+	assert.equal(preview('timeout').status, 1);
+	assert.deepEqual(calls().at(-1), wait);
 });
 
 test('a partial first publish can retry, but a stale rerun cannot replace its successor', (t) => {

@@ -21,6 +21,10 @@ When `HOSTING` is `ready`, [Preview](.github/workflows/preview.yml) builds both 
 repository. Each push cancels any unfinished preview and updates the same comment after deployment. Forks get CI checks
 only. Preview files expire after 30 days.
 
+If an upload stops partway through, the addresses may show a mix of releases. Push a new commit (an empty commit works)
+to replace both builds. Reruns skip deployment so an old event cannot displace a newer push. Wait for the bot comment to
+show the new commit: it updates only after CloudFront finishes invalidating both folders.
+
 To verify hosting on a pull request, open both links in the comment, follow `/docs/` on Winter, and compare each front
 page's `release` tag with the commit in the comment.
 
