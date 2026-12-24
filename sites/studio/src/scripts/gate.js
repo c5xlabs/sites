@@ -261,6 +261,15 @@ export function start() {
 		last = 0;
 		wake();
 	});
+	// Starting or stopping the walk changes the height above the product. Keep the section at the top of the screen in
+	// the same place, so a visitor who arrived by a link to `#winter`, a reload or Back stays where they were.
+	const sections = [words, document.querySelector('#winter'), ...document.querySelectorAll('main > section')];
+	const keepPlace = change => {
+		const at = sections.find(el => el && el.getBoundingClientRect().bottom > 0);
+		const before = at?.getBoundingClientRect().top;
+		change();
+		if (at && scrollY > 0) scrollBy(0, at.getBoundingClientRect().top - before);
+	};
 	// Back to the still page, whole, for good: the words in place, the pictures shown, and nothing drawing.
 	function stop() {
 		if (stopped) return;
@@ -270,18 +279,29 @@ export function start() {
 		removeEventListener('pointermove', onPointer);
 		document.removeEventListener('visibilitychange', onVisible);
 		still.removeEventListener('change', onStill);
-		root.classList.remove('moving');
-		stage.classList.remove('live');
-		words.style.opacity = '';
-		canvas.remove();
+		removeEventListener('pagehide', onHide);
+		removeEventListener('pageshow', onShow);
+		keepPlace(() => {
+			root.classList.remove('moving');
+			stage.classList.remove('live');
+			words.style.opacity = '';
+			canvas.remove();
+		});
 	}
 	const onStill = () => still.matches && stop();
 	canvas.addEventListener('webglcontextlost', stop);
 	addEventListener('pointermove', onPointer, { passive: true });
 	document.addEventListener('visibilitychange', onVisible);
 	still.addEventListener('change', onStill);
+	const walking = on => keepPlace(() => root.classList.toggle('moving', on));
+	// The browser keeps the scroll position for a reload or Back as the page stands when the visitor leaves. Leave it
+	// in the still form, so the place it keeps is one the walk can start from.
+	const onHide = () => walking(false);
+	const onShow = e => e.persisted && !stopped && walking(true);
+	addEventListener('pagehide', onHide);
+	addEventListener('pageshow', onShow);
 	stage.append(canvas);
-	root.classList.add('moving');
+	walking(true);
 	watch.observe(stage);
 	wake();
 }
