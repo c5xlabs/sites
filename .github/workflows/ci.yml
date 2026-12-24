@@ -22,25 +22,14 @@ jobs:
         run: uvx rumdl@0.2.54 check .
 
   build:
-    name: Build (${{ matrix.base }})
+    name: Build
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # The path the site is served under today, and one it can move to: a link that assumes either breaks here.
-        include:
-          - { base: /winter-docs, out: ./dist }
-          - { base: /docs, out: ./dist/docs }
-    env:
-      DOCS_BASE: ${{ matrix.base }}
-      DOCS_OUT: ${{ matrix.out }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: package-lock.json
       - name: Install
         run: npm ci --no-audit --no-fund
       - name: Build

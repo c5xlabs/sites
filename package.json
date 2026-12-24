@@ -1,25 +1,17 @@
 {
-  "name": "winter-docs",
+  "name": "sites",
   "private": true,
   "license": "FSL-1.1-ALv2",
   "type": "module",
-  "version": "0.0.1",
+  "workspaces": ["packages/*", "sites/*"],
   "scripts": {
-    "dev": "astro dev",
-    "start": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "astro": "astro",
-    "sync": "node scripts/sync.mjs",
-    "check:links": "node scripts/check-links.mjs"
+    "dev:studio": "npm run dev --workspace @c5xlabs/studio",
+    "dev:winter": "npm run dev --workspace @c5xlabs/winter",
+    "build": "npm run build --workspaces --if-present",
+    "check:links": "node scripts/check-links.mjs sites/studio/dist && node scripts/check-links.mjs sites/winter/dist",
+    "sync": "npm run sync --workspace @c5xlabs/winter"
   },
   "engines": {
     "node": ">=22"
-  },
-  "dependencies": {
-    "@astrojs/starlight": "^0.39.2",
-    "astro": "~6.3.8",
-    "sharp": "^0.34.5",
-    "starlight-llms-txt": "^0.10.0"
   }
 }

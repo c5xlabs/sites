@@ -1,11 +1,10 @@
-// Checks every internal link and anchor of the built site.
-// Usage: node scripts/check-links.mjs [dist directory] [base path]
-// Both default to where the build puts the site: DOCS_OUT and DOCS_BASE.
+// Checks every internal link and anchor of a built site.
+// Usage: node scripts/check-links.mjs <dist directory>
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [dist = process.env.DOCS_OUT ?? 'dist', basePath = process.env.DOCS_BASE ?? '/winter-docs'] = process.argv.slice(2);
-const base = basePath.replace(/\/$/, '');
+const [dist] = process.argv.slice(2);
+if (!dist) throw new Error('name the directory of a built site');
 const pages = readdirSync(dist, { recursive: true }).filter((file) => file.endsWith('.html'));
 if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 const decode = (text) => text.replaceAll('&amp;', '&').replaceAll('&#38;', '&');
@@ -21,7 +20,7 @@ const idsOf = (page) => {
 const broken = [];
 let checked = 0;
 for (const page of pages) {
-	const url = new URL(`http://site${base}/${page.replace(/index\.html$/, '')}`);
+	const url = new URL(`http://site/${page.replace(/index\.html$/, '')}`);
 	const links = [
 		...html.get(page).matchAll(/<(?:a|img|link|script|source)\b[^>]*?\s(?:href|src)="([^"]*)"/g),
 		...html.get(page).matchAll(/http-equiv="refresh" content="\d+;\s*url=([^"]*)"/g),
@@ -33,10 +32,9 @@ for (const page of pages) {
 		if (target.host !== 'site') continue;
 		checked += 1;
 		const path = decodeURIComponent(target.pathname);
-		const local = path.startsWith(`${base}/`) || path === base ? path.slice(base.length + 1) : null;
-		let file = local === null ? null : join(dist, local);
-		if (file && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-		if (!file || !existsSync(file)) {
+		let file = join(dist, path);
+		if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+		if (!existsSync(file)) {
 			broken.push(`${page}: ${raw}`);
 		} else if (target.hash && file.endsWith('.html')) {
 			const id = decodeURIComponent(target.hash.slice(1));
@@ -47,5 +45,5 @@ for (const page of pages) {
 }
 
 for (const line of new Set(broken)) console.error(line);
-console.log(`${checked} internal links on ${pages.length} pages, ${new Set(broken).size} broken`);
+console.log(`${dist}: ${checked} internal links on ${pages.length} pages, ${new Set(broken).size} broken`);
 process.exit(broken.length ? 1 : 0);

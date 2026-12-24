@@ -3,22 +3,22 @@
 ## Read first
 
 - [context/index.md](./context/index.md): planning or making any change here
-- [context/pages.md](./context/pages.md): editing a page, since some directories are generated and the next import
-  overwrites them
-- [context/deployment.md](./context/deployment.md): changing where or how the site is published
+- [context/documentation.md](./context/documentation.md): changing a documentation page, which is still edited in
+  another repository
+- [design/README.md](./design/README.md): building or changing a designed page
 
 ## Delivery
 
 - **Landing**: pull request, with bypass. Maintainers may push to `master` directly, which suits small corrections;
-  everyone else opens a pull request. Landing on `master` publishes the site.
-- **History**: linear and rebased, so each commit reads as one change to the site. GitHub does not protect `master`.
-- **Required checks**: none enforced by GitHub. The `CI` workflow runs on every pushed branch and pull request. Wait for
-  it before landing, because publishing does not.
+  automation and everyone else open a pull request, so their changes always pass the required checks.
+- **History**: protected against force pushes and deletion. A pull request lands rebased, or as a merge commit when it
+  brings in the documentation's own commits, which must stay as they are so that the next merge finds them.
+- **Required checks**: `Markdown`, `Build`, and `Imported pages`, enforced on pull requests. No approval is required.
 
 ## Commit messages
 
-Conventional Commits with the scope `winter-docs`, or the section changed, such as `cli-reference`. The type is usually
-`docs`.
+Conventional Commits. The scope is the part changed: `studio`, `winter`, `docs` for the documentation, `look`, `design`,
+or `sites` for a change to the whole repository.
 
 ## Checks
 

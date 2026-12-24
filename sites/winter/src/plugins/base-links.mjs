@@ -1,5 +1,5 @@
-// Pages link to each other from the site root (`/workspace/quick-start/`). This adds the base path the
-// site is built for, so that no page has to know the address it is served at.
+// Documentation pages link to each other from the documentation's own root (`/workspace/quick-start/`). This adds the
+// path the documentation is served under, so that no page has to know it.
 export function rehypeBaseLinks({ base }) {
 	const prefix = base.replace(/\/$/, '');
 	const visit = (node) => {

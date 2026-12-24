@@ -10,13 +10,13 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 
-const DOCS = 'src/content/docs';
+const DOCS = 'src/content/docs/docs';
 const sources = JSON.parse(readFileSync('sources.json', 'utf8'));
 // The products' own text names the program; a reader of this site runs it through the launcher. Each page says so,
 // because a reader who searched for a command sees no other.
 const PROGRAM_NOTE =
 	'Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.\n\n';
-const scratch = mkdtempSync(join(tmpdir(), 'winter-docs-sync-'));
+const scratch = mkdtempSync(join(tmpdir(), 'winter-site-sync-'));
 
 /** The files of a product at its pinned revision. */
 function checkout(name) {

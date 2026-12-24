@@ -1,0 +1,19 @@
+{
+  "name": "@c5xlabs/winter",
+  "private": true,
+  "license": "FSL-1.1-ALv2",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "sync": "node scripts/sync.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.39.2",
+    "@c5xlabs/look": "*",
+    "astro": "~6.3.8",
+    "sharp": "^0.34.5",
+    "starlight-llms-txt": "^0.10.0"
+  }
+}

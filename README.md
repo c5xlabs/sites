@@ -1,8 +1,9 @@
-# ❄️ winter-docs
+# ❄️ sites
 
-The source of the documentation site for [Winter](https://github.com/c5xlabs/winter), a platform of agentic development
-tools: the `winter` launcher, [Winter Workspace](https://github.com/c5xlabs/winter-workspace) and
-[Winter Fleet](https://github.com/c5xlabs/winter-fleet). The site is published at
+The source of the C5X Labs websites: the studio's own page at `c5xlabs.com`, and `winter.c5xlabs.com`, the front page
+and documentation of [Winter](https://github.com/c5xlabs/winter).
+
+Neither site is published yet. Until they are, read Winter's documentation at
 <https://paul-gross.github.io/winter-docs/>.
 
 ## 🚀 Getting started
@@ -10,22 +11,22 @@ tools: the `winter` launcher, [Winter Workspace](https://github.com/c5xlabs/wint
 Requires Node 22+ (see `engines` in `package.json`).
 
 ```sh
-npm install       # install dependencies
-npm run dev       # serve at http://localhost:4321/winter-docs/
-npm run build     # output the static site to dist/
-npm run preview   # preview the production build locally
+npm install          # install the dependencies of both sites
+npm run dev:studio   # serve the studio page at http://localhost:4322/
+npm run dev:winter   # serve Winter's site at http://localhost:4321/, its documentation at /docs/
+npm run build        # build both sites, each into its own dist/
 ```
 
-It is built with [Astro](https://astro.build/) and [Starlight](https://starlight.astro.build/). A production build also
-emits `llms.txt`, `llms-full.txt`, and `llms-small.txt` via the
-[`starlight-llms-txt`](https://github.com/delucis/starlight-llms-txt) plugin, so agents can consume the docs.
+Both sites are built with [Astro](https://astro.build/), and the documentation with
+[Starlight](https://starlight.astro.build/).
 
 ## Contributing
 
-winter-docs is built by its maintainers and the agents they run. Ideas and suggestions are very welcome.
+sites is built by its maintainers and the agents they run. Ideas and suggestions are very welcome.
 [CONTRIBUTING.md](./CONTRIBUTING.md) says how a change lands here.
 
 ## License
 
 Source-available under the Functional Source License 1.1 (FSL-1.1-ALv2). Each version converts to Apache License 2.0 two
-years after it is made available. See [LICENSE](./LICENSE).
+years after it is made available. See [LICENSE](./LICENSE). The fonts in `packages/look/fonts/` and `design/` are under
+the SIL Open Font License 1.1, whose text is beside them.

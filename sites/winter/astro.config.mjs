@@ -5,12 +5,10 @@ import { defineConfig } from 'astro/config';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import { rehypeBaseLinks } from './src/plugins/base-links.mjs';
 
-// Where the site is served. Everything else is written without knowing it, so moving the site changes only
-// these: DOCS_SITE is the origin, DOCS_BASE the path under it, and DOCS_OUT the directory the pages are
-// built into (a host that serves `dist` at the root of a domain takes `dist/docs` for the base `/docs`).
-const site = process.env.DOCS_SITE ?? 'https://paul-gross.github.io';
-const base = process.env.DOCS_BASE ?? '/winter-docs';
-const outDir = process.env.DOCS_OUT ?? './dist';
+const site = 'https://winter.c5xlabs.com';
+// The documentation's part of the site. Its pages link to each other without it, because they are written that way
+// where they are edited, and `rehypeBaseLinks` adds it.
+const docs = '/docs';
 
 const { workspace, fleet } = JSON.parse(readFileSync(new URL('./sources.json', import.meta.url), 'utf8'));
 
@@ -56,11 +54,9 @@ const all = (label, directory) => ({ label, collapsed: true, items: [{ autogener
 
 export default defineConfig({
 	site,
-	base,
-	outDir,
-	markdown: { rehypePlugins: [[rehypeBaseLinks, { base }]] },
+	markdown: { rehypePlugins: [[rehypeBaseLinks, { base: docs }]] },
 	redirects: Object.fromEntries(
-		Object.entries(moved).map(([from, to]) => [`/${from}`, `${base.replace(/\/$/, '')}/${to}/`]),
+		Object.entries(moved).map(([from, to]) => [`${docs}/${from}`, `${docs}/${to}/`]),
 	),
 	integrations: [
 		starlight({
@@ -72,79 +68,79 @@ export default defineConfig({
 					description:
 						'Winter is a platform of agentic development tools: the `winter` launcher, Winter Workspace, and Winter Fleet.',
 					details: `These pages describe Winter Workspace ${workspace.version} and Winter Fleet ${fleet.version}. `
-						+ 'Pages under `legacy/` describe the retired Python CLI; do not use its commands in a current workspace.',
+						+ 'Pages under `docs/legacy/` describe the retired Python CLI; do not use its commands in a current workspace.',
 					customSets: [
-						{ label: 'Winter', paths: ['start/**', 'winter/**'], description: 'the platform and its launcher' },
-						{ label: 'Winter Workspace', paths: ['workspace/**'], description: 'agentic development workspaces' },
-						{ label: 'Winter Fleet', paths: ['fleet/**'], description: 'orchestration for fleets of coding agents' },
+						{ label: 'Winter', paths: ['docs/start/**', 'docs/winter/**'], description: 'the platform and its launcher' },
+						{ label: 'Winter Workspace', paths: ['docs/workspace/**'], description: 'agentic development workspaces' },
+						{ label: 'Winter Fleet', paths: ['docs/fleet/**'], description: 'orchestration for fleets of coding agents' },
 					],
-					demote: ['legacy/**'],
-					exclude: ['legacy/**'],
+					demote: ['docs/legacy/**'],
+					exclude: ['docs/legacy/**'],
 				}),
 			],
 			sidebar: [
 				{
 					label: 'Start here',
 					items: [
-						{ label: 'What is Winter?', slug: 'start' },
-						{ label: 'Glossary', slug: 'start/glossary' },
+						{ label: 'What is Winter?', slug: 'docs/start' },
+						{ label: 'Glossary', slug: 'docs/start/glossary' },
 					],
 				},
 				{
 					label: 'Winter',
 					items: [
-						{ label: 'Overview', slug: 'winter' },
-						{ label: 'Install', slug: 'winter/install' },
-						{ label: 'Choose versions', slug: 'winter/versions' },
-						{ label: 'Commands', slug: 'winter/commands' },
-						{ label: 'Configuration', slug: 'winter/configuration' },
+						{ label: 'Overview', slug: 'docs/winter' },
+						{ label: 'Install', slug: 'docs/winter/install' },
+						{ label: 'Choose versions', slug: 'docs/winter/versions' },
+						{ label: 'Commands', slug: 'docs/winter/commands' },
+						{ label: 'Configuration', slug: 'docs/winter/configuration' },
 					],
 				},
 				{
 					label: 'Winter Workspace',
 					badge: { text: workspace.version, variant: 'note' },
 					items: [
-						{ label: 'Overview', slug: 'workspace' },
-						{ label: 'Quick start', slug: 'workspace/quick-start' },
-						{ label: 'How a workspace is laid out', slug: 'workspace/layout' },
-						{ label: 'Feature environments', slug: 'workspace/environments' },
-						{ label: 'Git across repositories', slug: 'workspace/git' },
-						{ label: 'Provisioning', slug: 'workspace/provisioning' },
-						{ label: 'Services', slug: 'workspace/services' },
-						{ label: 'Extensions and agents', slug: 'workspace/extensions' },
-						{ label: 'config.toml', slug: 'workspace/configuration' },
-						{ label: 'Moving from the Python CLI', slug: 'workspace/migrating' },
-						all('Demos', 'workspace/demos'),
-						all('Command reference', 'workspace/reference'),
+						{ label: 'Overview', slug: 'docs/workspace' },
+						{ label: 'Quick start', slug: 'docs/workspace/quick-start' },
+						{ label: 'How a workspace is laid out', slug: 'docs/workspace/layout' },
+						{ label: 'Feature environments', slug: 'docs/workspace/environments' },
+						{ label: 'Git across repositories', slug: 'docs/workspace/git' },
+						{ label: 'Provisioning', slug: 'docs/workspace/provisioning' },
+						{ label: 'Services', slug: 'docs/workspace/services' },
+						{ label: 'Extensions and agents', slug: 'docs/workspace/extensions' },
+						{ label: 'config.toml', slug: 'docs/workspace/configuration' },
+						{ label: 'Moving from the Python CLI', slug: 'docs/workspace/migrating' },
+						all('Demos', 'docs/workspace/demos'),
+						all('Command reference', 'docs/workspace/reference'),
 					],
 				},
 				{
 					label: 'Winter Fleet',
 					badge: { text: fleet.version, variant: 'note' },
 					items: [
-						{ label: 'Overview', slug: 'fleet' },
-						{ label: 'Quick start', slug: 'fleet/quick-start' },
-						{ label: 'Concepts', slug: 'fleet/concepts' },
-						{ label: 'Write a workflow graph', slug: 'fleet/graphs' },
-						{ label: 'Land work on GitHub', slug: 'fleet/landing' },
-						all('Using the clients', 'fleet/guide'),
-						all('Operating a fleet', 'fleet/operate'),
-						all('Reference', 'fleet/reference'),
+						{ label: 'Overview', slug: 'docs/fleet' },
+						{ label: 'Quick start', slug: 'docs/fleet/quick-start' },
+						{ label: 'Concepts', slug: 'docs/fleet/concepts' },
+						{ label: 'Write a workflow graph', slug: 'docs/fleet/graphs' },
+						{ label: 'Land work on GitHub', slug: 'docs/fleet/landing' },
+						all('Using the clients', 'docs/fleet/guide'),
+						all('Operating a fleet', 'docs/fleet/operate'),
+						all('Reference', 'docs/fleet/reference'),
 					],
 				},
 				{
 					label: 'Ecosystem',
 					collapsed: true,
 					items: [
-						{ label: 'Overview', slug: 'ecosystem' },
-						{ label: 'winter-github', slug: 'ecosystem/winter-github' },
-						{ label: 'winter-workflow', slug: 'ecosystem/winter-workflow' },
-						{ label: 'winter-context', slug: 'ecosystem/winter-context' },
-						{ label: 'winter-nvim', slug: 'ecosystem/winter-nvim' },
-						all('Conventions', 'conventions'),
+						{ label: 'Overview', slug: 'docs/ecosystem' },
+						{ label: 'winter-github', slug: 'docs/ecosystem/winter-github' },
+						{ label: 'winter-workflow', slug: 'docs/ecosystem/winter-workflow' },
+						{ label: 'winter-context', slug: 'docs/ecosystem/winter-context' },
+						{ label: 'winter-nvim', slug: 'docs/ecosystem/winter-nvim' },
+						all('Conventions', 'docs/conventions'),
 					],
 				},
-				all('Legacy Python CLI', 'legacy'),
+				all('Legacy Python CLI', 'docs/legacy'),
 			],
 		}),
 	],
