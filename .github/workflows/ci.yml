@@ -41,6 +41,10 @@ jobs:
         run: npm run build
       - name: Check links
         run: npm run check:links
+      - name: Check old documentation addresses
+        run: |
+          npx playwright install --with-deps chromium --only-shell
+          npm run test:forwarding
       # The same, for a build that names its commit.
       - name: Build with a release
         run: npm run build
