@@ -1,0 +1,105 @@
+name: Preview
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  RELEASE: ${{ github.event.pull_request.head.sha }}
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+
+jobs:
+  hosting:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - if: vars.HOSTING != 'ready'
+        run: echo '::notice::Hosting is not ready. No preview will be created.'
+      - if: vars.HOSTING == 'ready'
+        run: echo '::notice::Hosting is ready.'
+
+  build:
+    needs: hosting
+    if: vars.HOSTING == 'ready'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm run check:links
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: |
+            sites/studio/dist/
+            sites/winter/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  preview:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: preview
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview
+          path: sites
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+      - run: node scripts/publish.mjs preview
+        env:
+          PREVIEW_BUCKET: ${{ secrets.PREVIEW_BUCKET }}
+          PREVIEW_DISTRIBUTION_ID: ${{ secrets.PREVIEW_DISTRIBUTION_ID }}
+
+  comment:
+    needs: preview
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue_number = context.issue.number;
+            const marker = '<!-- c5xlabs-sites-preview -->';
+            const body = [
+              marker, `Preview of ${process.env.RELEASE}`, '',
+              `- Studio: https://pr-${issue_number}-studio.preview.c5xlabs.com/`,
+              `- Winter: https://pr-${issue_number}-winter.preview.c5xlabs.com/`,
+            ].join('\n');
+            const issues = github.rest.issues;
+            const params = { ...context.repo, issue_number };
+            for await (const { data } of github.paginate.iterator(issues.listComments, params)) {
+              const prior = data.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+              if (prior) {
+                return issues.updateComment({ ...context.repo, comment_id: prior.id, body });
+              }
+            }
+            await issues.createComment({ ...params, body });

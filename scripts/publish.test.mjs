@@ -103,7 +103,7 @@ elif a[1] == 'cp':
 		});
 	}
 	const state = () => JSON.parse(readFileSync(join(cwd, 'state'), 'utf8'));
-	if (history) return { cwd, publish, state, write, bucket };
+	if (history) return { cwd, publish, state, write, bucket, distribution };
 	const result = publish(fail);
 	assert.ok(!result.error);
 	for (const secret of [bucket, distribution]) assert.ok(!(result.stdout + result.stderr).includes(secret));
@@ -206,6 +206,49 @@ test('a legacy release missing a page or secondary asset is neither listed nor r
 	assert.equal(restored.status, 0, restored.stderr);
 	saved.objects['studio-deployment-run'] = '1';
 	assert.deepEqual(state(), saved);
+});
+
+test('preview replaces only the two PR folders and revalidates even hashed assets', (t) => {
+	const { cwd, write, state, bucket, distribution } = run(t, '', true);
+	const untouched = { ...state().objects, 'pr-120-studio/index.html': 'other', 'pr-12-winter-old/file': 'keep' };
+	write('state', JSON.stringify({ objects: { ...untouched, 'pr-12-studio/old': 'gone', 'pr-12-winter/docs/old': 'gone' } }));
+	write('sites/winter/dist/docs/index.html', 'docs');
+	write('sites/winter/dist/_astro/a.woff2', 'winter font');
+	function preview(fail = '') {
+		write('calls', '');
+		return spawnSync(process.execPath, [resolve('scripts/publish.mjs'), 'preview'], {
+			cwd, encoding: 'utf8', timeout: 30000,
+			env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: commit, PR_NUMBER: '12', FAIL_KEY: fail,
+				PREVIEW_BUCKET: bucket, PREVIEW_DISTRIBUTION_ID: distribution },
+		});
+	}
+	const calls = () => readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line)[0]);
+	assert.equal(preview().status, 1); // Wrong Winter release.
+	assert.deepEqual(calls(), []);
+	write('sites/winter/dist/index.html', page + ' Winter');
+	assert.equal(preview('pr-12-winter/index.html').status, 1);
+	assert.ok(calls().every(args => args[1] === 'cp'));
+	const result = preview();
+	assert.equal(result.status, 0, result.stderr);
+	const expected = { ...untouched, 'pr-12-winter/index.html': page + ' Winter',
+		'pr-12-winter/docs/index.html': 'docs', 'pr-12-winter/_astro/a.woff2': 'winter font' };
+	for (const file of Object.keys(files)) expected[`pr-12-studio/${file}`] = file === 'index.html' ? page : file;
+	assert.deepEqual(state().objects, expected);
+	const commands = calls();
+	assert.deepEqual(commands.pop(), ['cloudfront', 'create-invalidation', '--distribution-id', distribution,
+		'--paths', '/pr-12-studio/*', '/pr-12-winter/*']);
+	const uploads = [];
+	for (const args of commands) {
+		if (args[1] === 'cp') {
+			assert.equal(args[5], 'public, max-age=0, must-revalidate');
+			uploads.push(args[3]);
+		} else {
+			assert.ok(['list-objects-v2', 'delete-object'].includes(args[1]));
+			assert.equal(args[3], bucket);
+			assert.match(args[5], /^pr-12-(studio|winter)\//);
+		}
+	}
+	assert.deepEqual(uploads.sort(), Object.keys(expected).filter(key => !(key in untouched)).map(key => `s3://${bucket}/${key}`).sort());
 });
 
 test('a partial first publish can retry, but a stale rerun cannot replace its successor', (t) => {

@@ -15,6 +15,15 @@
   brings in the documentation's own commits, which must stay as they are so that the next merge finds them.
 - **Required checks**: `Markdown`, `Build`, and `Imported pages`, enforced on pull requests. No approval is required.
 
+### Previewing a pull request
+
+When `HOSTING` is `ready`, [Preview](.github/workflows/preview.yml) builds both sites for a pull request from this
+repository. Each push cancels any unfinished preview and updates the same comment after deployment. Forks get CI checks
+only. Preview files expire after 30 days.
+
+To verify hosting on a pull request, open both links in the comment, follow `/docs/` on Winter, and compare each front
+page's `release` tag with the commit in the comment.
+
 ### Publishing
 
 CI builds and checks both sites on every push, whether or not hosting is ready.

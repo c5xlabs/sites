@@ -41,10 +41,10 @@ function storage(bucket) {
 		} while (token);
 		return { keys, prefixes };
 	}
-	function upload(prefix, file, source = join(dist, file)) {
+	function upload(prefix, file, source = join(dist, file), cache = file.startsWith('_astro/') ? immutable : revalidate) {
 		aws(['s3', 'cp', source, uri(prefix + file),
 			...(source.startsWith('s3://') ? ['--metadata-directive', 'REPLACE'] : []),
-			'--cache-control', file.startsWith('_astro/') ? immutable : revalidate,
+			'--cache-control', cache,
 			'--content-type', types[extname(file)] ?? 'application/octet-stream']);
 	}
 	const read = (key, size) => aws(['s3', 'cp', uri(key), '-'], undefined, size);
@@ -61,6 +61,12 @@ function storage(bucket) {
 		},
 		markDeployment(run) {
 			aws(['s3', 'cp', '-', uri(deploymentKey), '--content-type', 'text/plain'], String(run));
+		},
+		uploadPreview: (prefix, source, file) => upload(prefix, file, join(source, file), revalidate),
+		cleanPreview(prefix, current) {
+			for (const file of files(prefix)) {
+				if (!current.has(file)) remove(prefix + file);
+			}
 		},
 		liveFiles: () => files('live/'),
 		liveCommit() {
@@ -133,7 +139,33 @@ export async function waitForRelease(commit, request = fetch, sleep = delay, now
 	throw new Error(`Studio did not serve ${commit} within five minutes`);
 }
 
+function buildFiles(source, commit) {
+	if (!matches(readFileSync(join(source, 'index.html'), 'utf8'), commit)) throw new Error(`Unexpected build in ${source}`);
+	return readdirSync(source, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+		.map((entry) => join(entry.parentPath, entry.name).slice(source.length + 1));
+}
+
+function preview() {
+	const { RELEASE, PR_NUMBER, PREVIEW_BUCKET, PREVIEW_DISTRIBUTION_ID } = process.env;
+	if (!PREVIEW_BUCKET || !PREVIEW_DISTRIBUTION_ID || !/^[a-f0-9]{40}$/.test(RELEASE) || !/^[1-9]\d*$/.test(PR_NUMBER)) {
+		throw new Error('Missing preview configuration');
+	}
+	const sites = ['studio', 'winter'].map((site) => {
+		const source = `sites/${site}/dist`;
+		return { source, prefix: `pr-${PR_NUMBER}-${site}/`, files: new Set(buildFiles(source, RELEASE)) };
+	});
+	const store = storage(PREVIEW_BUCKET);
+	for (const { prefix, source, files } of sites) {
+		for (const file of files) store.uploadPreview(prefix, source, file);
+	}
+	for (const { prefix, files } of sites) store.cleanPreview(prefix, files);
+	aws(['cloudfront', 'create-invalidation', '--distribution-id', PREVIEW_DISTRIBUTION_ID,
+		'--paths', ...sites.map(({ prefix }) => `/${prefix}*`)]);
+}
+
 async function main() {
+	if (process.argv[2] === 'preview') return preview();
+	if (process.argv[2]) throw new Error('Unknown publishing mode');
 	const { RELEASE: commit, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution } = process.env;
 	if (!bucket || !distribution || !/^[a-f0-9]{40}$/.test(commit)) throw new Error('Missing publishing configuration');
 	const run = Number(process.env.GITHUB_RUN_NUMBER);
@@ -146,10 +178,7 @@ async function main() {
 		wait: waitForRelease,
 	};
 	if (process.env.ROLLBACK) return rollback(process.env.ROLLBACK.trim(), services);
-	if (!matches(readFileSync(join(dist, 'index.html'), 'utf8'), commit)) throw new Error('Unexpected studio build');
-	const files = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
-		.map((entry) => join(entry.parentPath, entry.name).slice(dist.length + 1));
-	await publish(commit, files, services);
+	await publish(commit, buildFiles(dist, commit), services);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await main();
