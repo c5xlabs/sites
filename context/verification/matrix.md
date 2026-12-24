@@ -11,9 +11,10 @@ Run from the repository root, after `npm install`.
 | `sites:markdown-format` | `npx --yes dprint@0.55.2 check`                                         |
 | `sites:markdown-lint`   | `uvx rumdl@0.2.54 check .`                                              |
 | `sites:links`           | `npm run build && npm run check:links`                                  |
+| `sites:forwarding-test` | `npm run build && npm run test:forwarding`                              |
 | `sites:imported-pages`  | `npm run sync && git add --all && git diff --cached --exit-code --stat` |
 
-[CI](../../.github/workflows/ci.yml) runs all four on every push and pull request. Change a tool version in both files.
+[CI](../../.github/workflows/ci.yml) runs all five on every push and pull request. Change a tool version in both files.
 
 - The markdown checks cover every `.md` file written here, and skip the generated pages and `.mdx`, which the formatter
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
@@ -23,10 +24,21 @@ Run from the repository root, after `npm install`.
   to another site. It also fails when a page's `release` tag differs from `RELEASE`, or `development` without it, and
   when a page lacks a title, a description, its own canonical address on its site's domain, or a preview picture that is
   a file of its own site. Run both commands with the same `RELEASE` to check a given commit.
+- The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
+  test removes one from a copy of the build and checks the diagnostic. With `tool:chromium` it opens pages under
+  `/winter-docs/` with scripts on and off, checking direct destinations, query and section with scripts, and the
+  not-found link. It answers destination requests locally.
 - The imported-pages check stages the working tree, so run it on a clean one. It needs network access and `winter` on
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 
 ## Manual testing
+
+### Old addresses (`sites:manual`)
+
+In a fresh clone of [winter-docs](https://github.com/paul-gross/winter-docs) on its default branch, run
+`npm ci && npm run build`. Record `git rev-parse HEAD` in the pull request. From this repository, run
+`npm run old-addresses -- /path/to/winter-docs/dist` and `git diff --exit-code -- sites/winter/old-addresses.txt`.
+Expect no difference: every `index.html` including redirects, once in path order, without `404.html`.
 
 ### Reading a page (`sites:manual`)
 
@@ -37,6 +49,8 @@ words, links, and pictures as intended each time; a designed page matches the pi
 **Gap**: no command checks accessibility or speed, or how a chat or social site renders a link preview.
 
 ## Tools
+
+`tool:chromium` — `npx playwright install chromium --only-shell` installs the browser for the forwarding test.
 
 `tool:dev-server` — `npm run dev:studio` or `npm run dev:winter` serves a site locally and reloads on a change.
 
