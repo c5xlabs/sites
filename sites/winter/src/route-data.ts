@@ -20,7 +20,6 @@ export const onRequest = defineRouteMiddleware((context) => {
 	}
 	if (!context.site) throw new Error('set `site` in the Astro config: the preview picture needs its address');
 	add({ property: 'og:image', content: new URL(preview, context.site).href });
-	add({ name: 'twitter:card', content: 'summary_large_image' });
 	add({ name: 'release', content: release() });
 	add({ name: 'color-scheme', content: 'dark' });
 });

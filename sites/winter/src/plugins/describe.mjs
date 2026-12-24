@@ -9,8 +9,10 @@ export function describe(body) {
 	// that follows.
 	let plain = '';
 	let afterPicture = false;
-	for (const block of text.split(/\n\s*\n/).map((part) => part.trim())) {
-		if (!block || /^(#|import |export |<|\||[-*+] |\d+\. |>|:::|---)/.test(block)) continue;
+	// An indented block continues a list item, so it is no paragraph of the page.
+	for (const part of text.split(/\n\s*\n/)) {
+		const block = part.trim();
+		if (!block || /^[ \t]/.test(part.replace(/^\n+/, '')) || /^(#|import |export |<|\||[-*+] |\d+\. |>|:::|---)/.test(block)) continue;
 		const words = clean(block);
 		if (!words) {
 			afterPicture = true;
@@ -39,7 +41,9 @@ function clean(block) {
 		.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
 		.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
 		.replace(/<[^>]+>/g, '')
-		.replace(/(\*\*|__|\*|_)(\S(?:.*?\S)?)\1/g, '$2')
+		// Emphasis with `_` only where it starts and ends a word, so a name such as `USER_ID` keeps its underscore.
+		.replace(/(\*\*|\*)(\S(?:.*?\S)?)\1/g, '$2')
+		.replace(/(?<![\w])(__|_)(\S(?:.*?\S)?)\1(?![\w])/g, '$2')
 		.replace(/\s+/g, ' ')
 		.replace(/\u0000(\d+)\u0000/g, (_, index) => code[Number(index)])
 		.trim();
