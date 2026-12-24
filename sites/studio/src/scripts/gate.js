@@ -126,7 +126,9 @@ void main(){
 // Starts the walk on the studio page's `.walk` track. While the page is read, it already made the WebGL 2 context on the
 // stage's canvas and set `.moving` on the root, so the page has the walk's height before the browser restores a scroll
 // position or follows a link to `#winter`. This module draws, and gives the page back its still form when the walk
-// cannot run, the graphics context is lost, or reduced motion is asked for later.
+// cannot run, the graphics context is lost, or reduced motion is asked for at any time.
+// The page imports this file by its address, not through the bundler, so it must stay one file with no imports: an
+// import would fail in the browser and leave the page still.
 export function start() {
 	const root = document.documentElement;
 	const track = document.querySelector('.walk');
@@ -147,12 +149,17 @@ export function start() {
 		keepPlace(() => {
 			root.classList.remove('moving');
 			stage?.classList.remove('live');
-			if (words) words.style.opacity = '';
+			if (words) {
+				words.style.opacity = '';
+				words.style.pointerEvents = '';
+			}
 			canvas?.remove();
 		});
 	if (!root.classList.contains('moving')) return;
 	const gl = canvas?.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-	if (!track || !stage || !img || !words || !gl) return toStill();
+	if (!track || !stage || !img || !words || !gl || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		return toStill();
+	}
 	const build = (type, text) => {
 		const s = gl.createShader(type);
 		gl.shaderSource(s, text);
@@ -250,7 +257,11 @@ export function start() {
 		readyAt += (ready - readyAt) * .05;
 		gl.uniform1f(at.ready, readyAt);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
-		words.style.opacity = String(Math.max(0, 1 - walk * 7));
+		// The words fade as the walk starts. Faded, they take no clicks; the page's style keeps them shown while they
+		// hold keyboard focus.
+		const shown = Math.max(0, 1 - walk * 7);
+		words.style.opacity = String(shown);
+		words.style.pointerEvents = shown < .05 ? 'none' : '';
 		if (last) {
 			const dt = now - last;
 			slow = dt > 24 ? slow + 1 : Math.max(0, slow - .5);

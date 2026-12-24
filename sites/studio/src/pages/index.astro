@@ -157,6 +157,10 @@ import gateUrl from '../scripts/gate.js?url';
 		flex-direction: column;
 		justify-content: flex-end;
 	}
+	/* The walk fades the words; a link in them that holds keyboard focus stays seen. */
+	.arrive:focus-within {
+		opacity: 1 !important;
+	}
 	.arrive h1 {
 		font-size: clamp(29px, 3.5vw, 58px);
 		max-width: 13.6em;
