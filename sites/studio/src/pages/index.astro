@@ -9,6 +9,7 @@ import gateTall from '../images/gate-tall.avif?url';
 import gateWide from '../images/gate-wide.avif?url';
 import winter900 from '../images/winter-900.avif?url';
 import winter1800 from '../images/winter-1800.avif?url';
+import gateUrl from '../scripts/gate.js?url';
 ---
 
 <Page
@@ -35,15 +36,32 @@ import winter1800 from '../images/winter-1800.avif?url';
 					<img src={gateWide} alt="" fetchpriority="high" />
 				</picture>
 			</div>
-			<script is:inline>
+			<script is:inline define:vars={{ gateUrl }}>
 				// Decided while the page is read, so its height is the walk's before the browser restores a scroll
 				// position or follows a link: the walk runs only with WebGL 2 and without a request for reduced motion.
+				// This script is in the page, so the page can always go back to its still form, even when no script
+				// file loads. The scene itself loads after the page's words and still picture.
 				(() => {
 					if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+					const root = document.documentElement, stage = document.currentScript.previousElementSibling;
 					const canvas = document.createElement('canvas');
 					if (!canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })) return;
-					document.currentScript.previousElementSibling.append(canvas);
-					document.documentElement.classList.add('moving');
+					stage.append(canvas);
+					root.classList.add('moving');
+					// Back to the still form, keeping the section at the top of the screen where it is.
+					const still = () => {
+						const at = [...document.querySelectorAll('main section')].find(el => el.getBoundingClientRect().bottom > 0);
+						const before = at?.getBoundingClientRect().top;
+						root.classList.remove('moving');
+						canvas.remove();
+						if (at && scrollY > 0) scrollBy(0, at.getBoundingClientRect().top - before);
+					};
+					const start = () =>
+						import(gateUrl)
+							.then(gate => gate.start())
+							.catch(still);
+					if (document.readyState === 'complete') start();
+					else addEventListener('load', start, { once: true });
 				})();
 			</script>
 			<section class="arrive">
@@ -86,22 +104,6 @@ import winter1800 from '../images/winter-1800.avif?url';
 		</section>
 	</main>
 </Page>
-
-<script>
-	// The walk's scene loads only after the page's words and still picture, and only where the page set it up.
-	const start = () => {
-		const root = document.documentElement;
-		if (!root.classList.contains('moving')) return;
-		import('../scripts/gate.js')
-			.then(gate => gate.start())
-			.catch(() => {
-				root.classList.remove('moving');
-				document.querySelector('.stage canvas')?.remove();
-			});
-	};
-	if (document.readyState === 'complete') start();
-	else addEventListener('load', start, { once: true });
-</script>
 
 <style>
 	main,
