@@ -51,7 +51,17 @@ function storage(bucket) {
 	const remove = (key) => aws(['s3api', 'delete-object', '--bucket', bucket, '--key', key]);
 	const files = (prefix) => list(prefix).keys.map((key) => key.slice(prefix.length));
 	const recordKey = (commit) => `releases/${commit}.json`;
+	const rollbackKey = 'studio-rollback-run';
 	return {
+		lastRollback() {
+			if (!list(rollbackKey).keys.includes(rollbackKey)) return 0;
+			const run = Number(read(rollbackKey));
+			if (!Number.isSafeInteger(run) || run < 1) throw new Error('Invalid rollback run');
+			return run;
+		},
+		markRollback(run) {
+			aws(['s3', 'cp', '-', uri(rollbackKey), '--content-type', 'text/plain'], String(run));
+		},
 		liveFiles: () => files('live/'),
 		liveCommit() {
 			const sha = releaseOf(read('live/index.html'));
@@ -74,10 +84,11 @@ function storage(bucket) {
 			aws(['s3', 'cp', '-', uri(recordKey(commit)), '--cache-control', revalidate,
 				'--content-type', 'application/json'], JSON.stringify({ commit, published_at: new Date().toISOString(), files }));
 		},
-		inventory({ skipInvalid = false } = {}) {
+		inventory({ skipInvalid = false, prefix = '' } = {}) {
 			const { keys, prefixes } = list('releases/', true);
 			const releases = [];
 			for (const key of keys.filter((key) => /^releases\/[a-f0-9]{40}\.json$/.test(key))) {
+				if (!key.slice('releases/'.length, -5).startsWith(prefix)) continue;
 				const body = read(key);
 				let record;
 				try {
@@ -125,7 +136,10 @@ export async function waitForRelease(commit, request = fetch, sleep = delay, now
 async function main() {
 	const { RELEASE: commit, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution } = process.env;
 	if (!bucket || !distribution || !/^[a-f0-9]{40}$/.test(commit)) throw new Error('Missing publishing configuration');
+	const run = Number(process.env.GITHUB_RUN_NUMBER);
+	if (!Number.isSafeInteger(run) || run < 1) throw new Error('Missing workflow run number');
 	const services = {
+		run,
 		store: storage(bucket),
 		isAncestor: (from, to) => spawnSync('git', ['merge-base', '--is-ancestor', from, to]).status === 0,
 		invalidate: () => aws(['cloudfront', 'create-invalidation', '--distribution-id', distribution, '--paths', '/*']),

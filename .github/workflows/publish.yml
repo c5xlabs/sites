@@ -63,7 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')
           test "$current" = "$GITHUB_SHA"
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -77,4 +77,4 @@ jobs:
           STUDIO_BUCKET: ${{ secrets.STUDIO_BUCKET }}
           STUDIO_DISTRIBUTION_ID: ${{ secrets.STUDIO_DISTRIBUTION_ID }}
       - if: inputs.commit
-        run: echo 'Studio restored. The next merge to master will replace this rollback.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Studio restored. The next merge to the default branch will replace this rollback.' >> "$GITHUB_STEP_SUMMARY"

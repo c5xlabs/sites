@@ -30,7 +30,9 @@ function prune(store, live) {
 
 const phase = (file) => file.startsWith('_astro/') ? 0 : file.endsWith('.html') ? 2 : 1;
 
-export async function publish(commit, files, { store, isAncestor, invalidate, wait }) {
+export async function publish(commit, files, { store, isAncestor, invalidate, wait, run }) {
+	// GitHub preserves the workflow run number across attempts, even at the same branch tip.
+	if (run <= store.lastRollback()) throw new Error('Refusing to retry a publish predating a rollback');
 	const stale = new Set(store.liveFiles());
 	const deployed = stale.has('index.html') && store.liveCommit();
 	if (deployed && deployed !== commit && store.recorded(deployed) && !isAncestor(deployed, commit)) {
@@ -59,24 +61,28 @@ const legacyFiles = [
 	'_astro/winter-900.BCmxdhmW.avif',
 ];
 
-export async function rollback(prefix, { store, invalidate, wait }) {
-	const { releases, copies } = store.inventory({ skipInvalid: true });
-	const available = [];
-	for (const { commit, time, manifest = legacyFiles } of releases.sort((a, b) => b.time - a.time)) {
-		if (!copies.includes(commit)) continue;
-		const files = store.snapshotFiles(commit);
-		const paths = new Set(files);
-		if (!paths.has('index.html')) continue;
-		if (!Array.isArray(manifest) || manifest.length !== files.length ||
-			new Set(manifest).size !== files.length || !manifest.every((path) => paths.has(path))) continue;
-		if (store.validSnapshot(commit)) available.push({ commit, time, files });
-	}
-	const matches = available.filter(({ commit }) => commit.startsWith(prefix.toLowerCase()));
-	if (!prefix || matches.length !== 1) {
-		const list = available.map(({ commit, time }) => `${commit} ${new Date(time).toISOString()}`);
+function verifiedFiles(store, { commit, manifest = legacyFiles }) {
+	const files = store.snapshotFiles(commit);
+	const paths = new Set(files);
+	if (!paths.has('index.html') || !Array.isArray(manifest) || manifest.length !== files.length ||
+		new Set(manifest).size !== files.length || !manifest.every((path) => paths.has(path))) return;
+	if (store.validSnapshot(commit)) return files;
+}
+
+export async function rollback(prefix, { store, invalidate, wait, run }) {
+	const { releases } = store.inventory({ skipInvalid: true, prefix: prefix.toLowerCase() });
+	const target = prefix && releases.length === 1 && releases[0];
+	const files = target && verifiedFiles(store, target);
+	if (!files) {
+		const all = store.inventory({ skipInvalid: true });
+		const list = all.releases.filter((release) => verifiedFiles(store, release))
+			.sort((a, b) => b.time - a.time)
+			.map(({ commit, time }) => `${commit} ${new Date(time).toISOString()}`);
 		throw new Error(`Unknown, incomplete or ambiguous release. Available releases (newest first):\n${list.join('\n') || 'None'}`);
 	}
-	const { commit, files } = matches[0];
+	const { commit } = target;
+	if (run < store.lastRollback()) throw new Error('Refusing to retry an older rollback');
+	store.markRollback(run);
 	deploy(files, new Set(store.liveFiles()), store, (file) => store.restoreFile(commit, file));
 	invalidate();
 	await wait(commit);

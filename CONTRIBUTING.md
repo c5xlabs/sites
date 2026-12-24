@@ -49,8 +49,12 @@ tag at <https://c5xlabs.com/> names it within ten minutes.
 ### Retrying a publish
 
 - Retry the failed job while its studio artifact is available (one day). After expiry, start a fresh run on `master`.
-- Retry only the current tip of `master`. A recorded release can be retried only with identical files. If a rebuild
-  differs, use the original artifact or publish a new commit.
+- Retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish runs even at that tip.
+  To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
+- Keep the publish workflow's run numbering intact. The private `studio-rollback-run` object records the last rollback
+  run number before live files change. If a restore fails partway through, retry that restore.
+- A recorded release can be retried only with identical files. If a rebuild differs, use the original artifact or
+  publish a new commit.
 - If a rebuild drops a path from an unfinished copy, the workflow removes that unrecorded copy and stops before
   uploading. Retry the job to publish the clean build.
 
