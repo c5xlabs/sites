@@ -3,7 +3,7 @@
 //
 // Every page but a redirect says which commit it is built from: `RELEASE` in the environment, or "development". Every
 // page Starlight does not make, as it makes the documentation with a head of its own, also has a title, a description, a canonical address
-// that is its own on the site's domain, and a preview picture on that domain that the site serves.
+// that is its own (none on `404.html`) on the site's domain, and a preview picture on that domain that the site serves.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -60,7 +60,7 @@ const fileOf = (path) => {
 let heads = 0;
 for (const page of pages) {
 	const source = html.get(page);
-	if (/http-equiv="refresh"/.test(source)) continue;
+	if (/<meta\b[^>]*\shttp-equiv="refresh"/.test(source)) continue;
 	const said = meta(source, 'release');
 	if (said !== release) broken.push(`${page}: release says ${JSON.stringify(said)}, not ${JSON.stringify(release)}`);
 	if (/<meta name="generator" content="Starlight\b/.test(source)) continue;
@@ -69,7 +69,8 @@ for (const page of pages) {
 	if (!tag(source, /<title>([^<]+)<\/title>/)) broken.push(`${page}: no title`);
 	if (!meta(source, 'description')) broken.push(`${page}: no description`);
 	const canonical = tag(source, /<link\s+rel="canonical"\s+href="([^"]*)"/);
-	if (canonical !== own) broken.push(`${page}: canonical address ${canonical}, not ${own}`);
+	// A 404 page answers every missing address, so it names none.
+	if (page === '404.html' ? canonical !== undefined : canonical !== own) broken.push(`${page}: canonical address ${canonical}, not ${own}`);
 	const image = meta(source, 'og:image');
 	if (!image || !URL.canParse(decode(image))) {
 		broken.push(`${page}: no preview picture`);
