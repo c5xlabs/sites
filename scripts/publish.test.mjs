@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +16,7 @@ const files = {
 };
 const id = (n) => String(n).padStart(40, '0');
 
-function run(t, fail = '') {
+function run(t, fail = '', history = false) {
 	const cwd = mkdtempSync(join(tmpdir(), 'studio-'));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
 	function write(file, body) {
@@ -29,11 +29,11 @@ function run(t, fail = '') {
 	write('fetch.mjs', `import { appendFileSync } from 'node:fs';
 globalThis.fetch = async (url) => {
 	appendFileSync('calls', JSON.stringify([['fetch', url]]) + '\\n');
-	return new Response('${page}');
+	return new Response('<meta name="release" content="' + process.env.RELEASE + '">');
 };`);
 	// The live record sorts last by time. The other records arrive oldest first.
-	const ids = [...Array.from({ length: 21 }, (_, i) => id(21 - i)), commit];
-	write('state', JSON.stringify({ records: ids, copies: ids }));
+	const ids = history ? [] : Array.from({ length: 21 }, (_, i) => id(21 - i));
+	write('state', JSON.stringify({ records: ids, copies: ids, objects: { 'live/index.html': page.replace(commit, id(99)) } }));
 	write('aws', `#!/usr/bin/env python3
 import json, os, sys
 a = sys.argv[1:]
@@ -45,6 +45,8 @@ if a[1] == 'list-objects-v2':
     assert '--no-paginate' in a and int(a[a.index('--max-keys') + 1]) <= 100
     if a[5] == 'live/':
         print(json.dumps({'Contents': [{'Key': key} for key in ['live/index.html', 'live/seed.html', 'live/_astro/old.js']]}))
+    elif a[5].endswith('.json'):
+        print(json.dumps({'Contents': [{'Key': a[5]}] if a[5] in state['objects'] else []}))
     else:
         assert a[5] == 'releases/' and a[a.index('--delimiter') + 1] == '/'
         if '--continuation-token' not in a:
@@ -62,28 +64,76 @@ elif a[1] == 'rm':
     state['copies'].remove(a[2].split('/')[-2])
     json.dump(state, open('state', 'w'))
 elif a[1] == 'cp' and a[3] == '-':
+    key = a[2].split('/', 3)[3]
+    if key in state['objects']:
+        sys.stdout.write(state['objects'][key])
+        sys.exit()
     sha = a[2].split('/')[-1][:-5]
-    day = 1 if sha == os.environ['RELEASE'] else 23 - int(sha)
-    print(json.dumps(dict(commit=sha, published_at='2026-01-%02dT00:00:00Z' % day)))
+    day = 23 - int(sha)
+    print(json.dumps(dict(commit=sha, published_at='2099-01-%02dT00:00:00Z' % day)))
 elif a[1] == 'cp' and a[3].endswith('/' + os.environ['FAIL_KEY']):
     sys.exit(a[3])
+elif a[1] == 'cp':
+    key = a[3].split('/', 3)[3]
+    state['objects'][key] = body if body is not None else open(a[2]).read()
+    if key.startswith('releases/'):
+        group = 'records' if body is not None else 'copies'
+        sha = key.split('/')[1].removesuffix('.json')
+        if sha not in state[group]:
+            state[group].append(sha)
+    json.dump(state, open('state', 'w'))
 `);
 	const bucket = randomUUID();
 	const distribution = randomUUID();
-	function publish(fail) {
+	function publish(fail, sha = commit) {
+		write('sites/studio/dist/index.html', page.replace(commit, sha));
 		write('calls', '');
 		return spawnSync(process.execPath, ['--import', './fetch.mjs', resolve('scripts/publish.mjs')], {
 			cwd, encoding: 'utf8', timeout: 30000,
-			env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: commit, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution, FAIL_KEY: fail },
+			env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: sha, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution, FAIL_KEY: fail },
 		});
 	}
+	const state = () => JSON.parse(readFileSync(join(cwd, 'state'), 'utf8'));
+	if (history) return { cwd, publish, state };
 	const result = publish(fail);
 	assert.ok(!result.error);
 	for (const secret of [bucket, distribution]) assert.ok(!(result.stdout + result.stderr).includes(secret));
 	const calls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 	return { result, calls, bucket, distribution, retry: () => publish(''),
-		state: () => JSON.parse(readFileSync(join(cwd, 'state'), 'utf8')) };
+		state: () => ({ records: state().records, copies: state().copies }) };
 }
+
+test('a partial first publish can retry, but a stale rerun cannot replace its successor', (t) => {
+	const { cwd, publish, state } = run(t, '', true);
+	const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+	git('init', '-q');
+	function revision(name) {
+		git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '--allow-empty', '-qm', name);
+		return git('rev-parse', 'HEAD');
+	}
+	const a = revision('A');
+	const b = revision('B');
+	assert.equal(publish(`releases/${a}/index.html`, a).status, 1);
+	assert.deepEqual(state().records, []);
+	assert.deepEqual(state().copies, [a]);
+	for (const sha of [a, b, b]) {
+		const result = publish('', sha);
+		assert.equal(result.status, 0, result.stderr);
+		const { objects } = state();
+		assert.equal(objects['live/index.html'], page.replace(commit, sha));
+		assert.equal(JSON.parse(objects[`releases/${sha}.json`]).commit, sha);
+		const prefix = `releases/${sha}/`;
+		assert.deepEqual(Object.keys(objects).filter((key) => key.startsWith(prefix)).sort(),
+			Object.keys(files).map((file) => prefix + file).sort());
+	}
+	const before = state();
+	const stale = publish('', a);
+	assert.equal(stale.status, 1);
+	assert.match(stale.stderr, /Refusing to replace/);
+	assert.deepEqual(state(), before);
+	const calls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
+	assert.ok(calls.every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
+});
 
 test('only studio is copied, recorded, made live, invalidated and pruned', (t) => {
 	const { result, calls, bucket, distribution } = run(t);

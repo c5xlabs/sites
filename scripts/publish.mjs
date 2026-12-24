@@ -49,7 +49,7 @@ function storage(bucket) {
 			aws(['s3', 'cp', '-', uri(`releases/${commit}.json`), '--cache-control', revalidate,
 				'--content-type', 'application/json'], JSON.stringify({ commit, published_at: new Date().toISOString() }));
 		},
-		read(key) { return JSON.parse(aws(['s3', 'cp', uri(key), '-'])); },
+		read(key) { return aws(['s3', 'cp', uri(key), '-']); },
 		remove(key) { aws(['s3api', 'delete-object', '--bucket', bucket, '--key', key]); },
 		removeTree(prefix) { aws(['s3', 'rm', uri(prefix), '--recursive', '--only-show-errors']); },
 	};
@@ -58,7 +58,7 @@ function storage(bucket) {
 function prune(store, live) {
 	const { keys, prefixes } = store.list('releases/', true);
 	const releases = keys.filter((key) => /^releases\/[a-f0-9]{40}\.json$/.test(key)).map((key) => {
-		const { commit, published_at } = store.read(key);
+		const { commit, published_at } = JSON.parse(store.read(key));
 		const time = Date.parse(published_at);
 		if (key !== `releases/${commit}.json` || !Number.isFinite(time)) throw new Error('Invalid release record');
 		return { key, commit, time };
@@ -75,7 +75,18 @@ function prune(store, live) {
 	}
 }
 
-const matches = (html, commit) => /<meta\s+name="release"\s+content="([^"]+)"/.exec(html)?.[1] === commit;
+const releaseOf = (html) => /<meta\s+name="release"\s+content="([^"]+)"/.exec(html)?.[1];
+const matches = (html, commit) => releaseOf(html) === commit;
+
+// Reruns keep the original SHA. Check the origin, not a possibly cached public page.
+function checkForward(store, commit) {
+	const deployed = releaseOf(store.read('live/index.html'));
+	if (deployed === commit || !/^[a-f0-9]{40}$/.test(deployed)) return;
+	const record = `releases/${deployed}.json`;
+	if (!store.list(record).keys.includes(record)) return; // Hand-seeded page.
+	const ancestry = spawnSync('git', ['merge-base', '--is-ancestor', deployed, commit]);
+	if (ancestry.status !== 0) throw new Error('Refusing to replace a newer or unrelated studio release');
+}
 
 export async function waitForRelease(commit, request = fetch, sleep = delay, now = () => performance.now()) {
 	const deadline = now() + 300000;
@@ -102,10 +113,11 @@ async function publish() {
 	const files = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
 		.map((entry) => join(entry.parentPath, entry.name).slice(dist.length + 1));
 	const store = storage(bucket);
+	const stale = new Set(store.list('live/').keys);
+	if (stale.has('live/index.html')) checkForward(store, commit);
 	for (const file of files) store.upload(`releases/${commit}/`, file);
 	store.record(commit);
 
-	const stale = new Set(store.list('live/').keys);
 	for (const file of files.sort((a, b) => phase(a) - phase(b))) {
 		store.upload('live/', file);
 		stale.delete(`live/${file}`);

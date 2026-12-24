@@ -21,8 +21,12 @@ A push to `master` or a manual run of [Publish studio](.github/workflows/publish
 sites and publishes only the studio from `production`. Until the repository variable `HOSTING` is `ready`, the workflow
 ends with a notice. Once hosting is ready, the owner can start the first run by hand.
 
-The workflow waits up to five minutes for the front page to name the published commit. After the first run, the owner
-checks that <https://c5xlabs.com/> serves that commit within ten minutes of the push or manual start.
+Before enabling hosting, confirm that the `production` environment allows deployments only from `master`. Retrying the
+current release is safe. If a newer release is already live, an older run stops before uploading.
+
+The workflow waits up to five minutes for the front page to name the published commit. For the first run, the owner
+records the trigger time and run SHA, confirms the run succeeded, and checks that the `release` tag at
+<https://c5xlabs.com/> names that SHA within ten minutes of the push or manual start.
 
 ## Commit messages
 

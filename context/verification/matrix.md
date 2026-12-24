@@ -28,7 +28,9 @@ Run from the repository root, after `npm install`.
 - The publish test requires Python 3 for a stand-in `aws` command. It checks that only studio files are uploaded, in
   order and with the right headers, that a failed upload stops before deletion, and that cleanup keeps the newest 20
   recorded releases and the live one even when the next publish must finish an interrupted deletion. It checks that the
-  front page request follows cleanup and exercises retries and the timeout without contacting the site.
+  front page request follows cleanup and exercises retries and the timeout without contacting the site. In a local Git
+  history it retries a partial publish, publishes a successor and verifies that rerunning the older commit cannot
+  overwrite it. See [Publishing](../../CONTRIBUTING.md#publishing) for the owner's live check.
 - The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
   test removes one from a copy of the build and checks the diagnostic. With `tool:chromium` it opens pages under
   `/winter-docs/` with scripts on and off, checking direct destinations, query and section with scripts, and the
