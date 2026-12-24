@@ -12,6 +12,7 @@
     "forward-docs": "node scripts/forward-docs.mjs",
     "test:forwarding": "node --test scripts/forwarding.test.mjs",
     "check:links": "node scripts/check-links.mjs sites/studio/dist https://c5xlabs.com && node scripts/check-links.mjs sites/winter/dist https://winter.c5xlabs.com",
+    "test:publish": "node --test scripts/publish.test.mjs",
     "sync": "npm run sync --workspace @c5xlabs/winter"
   },
   "engines": {

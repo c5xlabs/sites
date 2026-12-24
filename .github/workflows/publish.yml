@@ -1,0 +1,61 @@
+name: Publish studio
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-${{ github.ref }}
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  hosting:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    steps:
+      - if: vars.HOSTING != 'ready'
+        run: echo '::notice::Hosting is not ready. Nothing was published.'
+      - if: vars.HOSTING == 'ready'
+        run: echo '::notice::Winter will be built and checked but not published.'
+
+  checks:
+    needs: hosting
+    if: vars.HOSTING == 'ready'
+    uses: ./.github/workflows/ci.yml
+    with:
+      stage-studio: true
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio
+          path: sites/studio/dist
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+      - run: node scripts/publish.mjs
+        env:
+          RELEASE: ${{ github.sha }}
+          STUDIO_BUCKET: ${{ secrets.STUDIO_BUCKET }}
+          STUDIO_DISTRIBUTION_ID: ${{ secrets.STUDIO_DISTRIBUTION_ID }}

@@ -1,6 +1,10 @@
 name: CI
 
 on:
+  workflow_call:
+    inputs:
+      stage-studio:
+        type: boolean
   push:
     branches: ["**"]
   pull_request:
@@ -32,6 +36,7 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci --no-audit --no-fund
+      - run: npm run test:publish
       - name: Build
         run: npm run build
       - name: Check links
@@ -49,6 +54,14 @@ jobs:
         run: npm run check:links
         env:
           RELEASE: ${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: inputs.stage-studio
+        with:
+          name: studio
+          path: sites/studio/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
   imported:
     name: Imported pages

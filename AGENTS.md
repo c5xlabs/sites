@@ -5,6 +5,8 @@ The C5X Labs websites: one npm workspace holding two static Astro sites and the 
 - Read [context/index.md](./context/index.md) before planning, building, or reviewing a change.
 - This repository is public. Keep AWS account ids, bucket names, and anything from a private repository out of files,
   commits, and pull requests.
+- CI builds and checks both sites on every push. With hosting ready, `master` also
+  [publishes only the studio](./CONTRIBUTING.md#publishing).
 - Do not add a way to publish the documentation, or a GitHub Pages workflow. It has one public address, in another
   repository, until it moves here.
 

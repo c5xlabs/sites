@@ -11,10 +11,11 @@ Run from the repository root, after `npm install`.
 | `sites:markdown-format` | `npx --yes dprint@0.55.2 check`                                         |
 | `sites:markdown-lint`   | `uvx rumdl@0.2.54 check .`                                              |
 | `sites:links`           | `npm run build && npm run check:links`                                  |
+| `sites:publish-test`    | `npm run test:publish`                                                  |
 | `sites:forwarding-test` | `npm run build && npm run test:forwarding`                              |
 | `sites:imported-pages`  | `npm run sync && git add --all && git diff --cached --exit-code --stat` |
 
-[CI](../../.github/workflows/ci.yml) runs all five on every push and pull request. Change a tool version in both files.
+[CI](../../.github/workflows/ci.yml) runs all six on every push and pull request. Change a tool version in both files.
 
 - The markdown checks cover every `.md` file written here, and skip the generated pages and `.mdx`, which the formatter
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
@@ -24,6 +25,12 @@ Run from the repository root, after `npm install`.
   to another site. It also fails when a page's `release` tag differs from `RELEASE`, or `development` without it, and
   when a page lacks a title, a description, its own canonical address on its site's domain, or a preview picture that is
   a file of its own site. Run both commands with the same `RELEASE` to check a given commit.
+- The publish test requires Python 3 for a stand-in `aws` command. It checks that only studio files are uploaded, in
+  order and with the right headers, that a failed upload stops before deletion, and that cleanup keeps the newest 20
+  recorded releases and the live one even when the next publish must finish an interrupted deletion. It checks that the
+  front page request follows cleanup and exercises retries and the timeout without contacting the site. In a local Git
+  history it retries a partial publish, publishes a successor and verifies that rerunning the older commit cannot
+  overwrite it. A changed build must never mix old and new assets or rewrite a recorded copy.
 - The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
   test removes one from a copy of the build and checks the diagnostic. With `tool:chromium` it opens pages under
   `/winter-docs/` with scripts on and off, checking direct destinations, query and section with scripts, and the
@@ -32,6 +39,10 @@ Run from the repository root, after `npm install`.
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 
 ## Manual testing
+
+### First studio publish (`sites-infra:manual`)
+
+The owner follows [Publishing](../../CONTRIBUTING.md#publishing) to verify the public release tag and elapsed time.
 
 ### Old addresses (`sites:manual`)
 
