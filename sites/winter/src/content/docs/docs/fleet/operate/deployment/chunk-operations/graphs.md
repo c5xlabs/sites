@@ -1,6 +1,6 @@
 ---
 title: "Retiring and re-enabling graphs"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/chunk-operations/graphs.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/chunk-operations/graphs.md"
 ---
 
 Retiring brakes which graph a name resolves to; it stops no work. A graph carries no chunk, claim, or live worker, and a

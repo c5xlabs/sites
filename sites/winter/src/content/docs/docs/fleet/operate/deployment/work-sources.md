@@ -1,6 +1,6 @@
 ---
 title: "Work sources"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/work-sources.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/work-sources.md"
 ---
 
 See [settings resolution](/fleet/operate/deployment/settings-resolution/) for precedence and the tuning inventory.
@@ -25,7 +25,7 @@ records, and [install.md](/fleet/operate/deployment/install/#work-sources-and-fo
 ```bash
 printf '%s' "$TOKEN" | winter hub secret create gh-token
 winter hub credential create gh-token --forge github --binding github.token --secret gh-token --variant classic
-winter hub source create blizzard --provider github --locator paul-gross/blizzard --forge github \
+winter hub source create blizzard --provider github --locator c5xlabs/winter-fleet --forge github \
   --credential gh-token --annotate
 winter hub source list
 winter hub source get blizzard

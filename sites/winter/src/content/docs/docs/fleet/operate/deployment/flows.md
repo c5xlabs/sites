@@ -1,6 +1,6 @@
 ---
 title: "Flows"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/flows.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/flows.md"
 ---
 
 A **flow** is one repository branch that work lands on — the chunk's effective branch for the repository

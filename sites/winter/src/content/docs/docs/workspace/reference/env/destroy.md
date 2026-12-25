@@ -1,18 +1,18 @@
 ---
 title: "winter workspace env destroy"
 description: "Tear down feature environments"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/env/destroy.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/env/destroy.md"
 sidebar:
   label: "env destroy"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace env destroy <PATTERNS>...` runs the `destroy` of the data handlers and then of the resource handlers
+`%program% env destroy <PATTERNS>...` runs the `destroy` of the data handlers and then of the resource handlers
 that the workspace declares under `[provision]` for each feature environment the patterns select, stops its services,
 runs eligible adopted extensions' `on_env_destroy` hooks, then removes its worktrees, its directory when nothing else is in
-it, its block in the workspace exclude file, and its port-offset index. It is destructive: read what it keeps before
-you run it.
+it, its block in the workspace exclude file when the directory went, and its port-offset index. It is destructive: read
+what it keeps before you run it.
 
 ## Selection
 
@@ -55,25 +55,25 @@ input exits 1 with `aborted` and nothing done. One literal name never asks.
 ## Nested workspaces
 
 Before anything is removed, the status of every nested workspace in the environment (a worktree of a project declared
-`nested = true`) is read with `winter-workspace status --json` in it, using the `winter-workspace` found on `PATH`. Without `--force`, work that the removal would delete
-keeps the environment. A child environment with uncommitted work is listed among the dirty worktrees as
-`<repo> (nested: <envs>)`. A second refusal, `<repo> (nested: <where>)`, names the unpushed work of the child's
-environments, and what the child's source checkouts and standalones hold: uncommitted changes, which are not in the
-dirty list, commits ahead of `origin` or local only, stashes, and any of these whose state the child does not report.
-To keep such work, commit and push it, or move it out of the worktree.
+`nested = true`) is read with `%program% status --json` in it, run by this executable through its absolute path. Without
+`--force`, work that the removal would delete keeps the environment. A child environment with uncommitted work is listed
+among the dirty worktrees as `<repo> (nested: <envs>)`. A second refusal, `<repo> (nested: <where>)`, names the unpushed
+work of the child's environments, and what the child's source checkouts and standalones hold: uncommitted changes, which
+are not in the dirty list, commits ahead of `origin` or local only, stashes, and any of these whose state the child does
+not report. To keep such work, commit and push it, or move it out of the worktree.
 
 A nested workspace that cannot be read keeps the environment, with `--force` too. Its error says why; the others are
 still read.
 
 After the refusals, and before anything is removed, each nested workspace is retired, one command at a time. Each of its
-environments is destroyed by its own `winter-workspace env destroy <env>`, which is given `--force`, `--strict`, and
-`--no-provision-teardown` when the parent's destroy was, and every one is attempted. When all of them succeed, `winter-workspace service down workspace` runs in each nested workspace that binds a service
-provider: one that holds `.winter/config/service-<backend>/config.toml`, or its old
-`.winter/config/winter-service-<backend>/config.toml`, for `docker`, `process-compose`, or `tmux`. When none of these is
-found and one cannot be looked at, as under a directory that cannot be searched, the stop counts as failed, and so does
-the preview of `--dry-run`.
-A failure of either keeps the environment, its exclude block, and its index, with `--force` too. What a nested workspace
-has already destroyed or stopped stays so.
+environments is destroyed by its own `%program% env destroy <env>`, which is given `--force`, `--strict`, and
+`--no-provision-teardown` when the parent's destroy was, and every one is attempted. When all of them succeed,
+`%program% service down workspace` runs in each nested workspace that binds a service provider: one that holds
+`.winter/config/service-<backend>/config.toml`, or its old `.winter/config/winter-service-<backend>/config.toml`, for
+`docker`, `process-compose`, or `tmux`. When none of these is found and one cannot be looked at, as under a directory
+that cannot be searched, the stop counts as failed, and so does the preview of `--dry-run`. A failure of either keeps
+the environment, its exclude block, and its index, with `--force` too. What a nested workspace has already destroyed or
+stopped stays so.
 
 ## Provision teardown
 
@@ -91,7 +91,7 @@ of too, and its providers are called without an index or a port base. An interru
 with `aborted`, before any provider state or worktree of that environment is removed.
 
 An environment whose directory is already gone has no service stopped, and its index is released all the same. Run
-`winter-workspace service down <env>` before this command to stop what it still runs.
+`%program% service down <env>` before this command to stop what it still runs.
 
 The state a provider holds for the environment is removed when every stop of that provider succeeded, and then
 `<env>/.winter` when nothing is left in it. A provider that failed keeps its state, so that its logs remain. State that
@@ -105,7 +105,7 @@ directory, or that a symbolic link below it leads to, as when `<env>/.winter` is
 After the services are stopped and before any worktree is removed, each eligible adopted extension's `on_env_destroy` hook runs,
 one at a time in extension order, in `<root>/<env>` while its worktrees still exist. It gets `WINTER_ENV`,
 `WINTER_ENV_INDEX`, and `WINTER_PORT_BASE`. The index is the one the registry records for the environment, or else the
-one `winter-workspace env index <env>` suggests. A hook that fails to start or exits non-zero fails that environment,
+one `%program% env index <env>` suggests. A hook that fails to start or exits non-zero fails that environment,
 whose exit is then 1, and stops no other hook. Without `--strict`, the teardown continues, and the worktrees, the
 directory, the exclude block, and the index go as they would have. With `--strict`, they stay.
 
@@ -128,6 +128,14 @@ clones, and worktrees of anything else. The branch `<env>` of each source checko
 environments, `projects/`, and standalones are not changed. When a worktree cannot be removed, the directory, the
 exclude block, and the index stay.
 
+A directory that stays keeps its `winter-dir/<env>` block in the workspace exclude file, so that what it still holds
+stays out of `git status`; `--dry-run` names the block's removal only when the directory would go. Delete what is left
+and run the command again with the environment's literal name to remove the directory and the block.
+
+Docker volumes stay, as with `%program% service down <env>`, since they may hold data you want. List those of the
+environment with `docker volume ls --filter label=com.docker.compose.project=<project>`, where `<project>` is the
+environment's compose project, `<prefix>-<env>`, and remove one with `docker volume rm <volume>`.
+
 ## Exit codes and recovery
 
 Environments are torn down one at a time, and each is attempted whatever an earlier one reported. The exit code is 0
@@ -142,10 +150,10 @@ The index is released also when the exclude block could not be stripped. If the 
 unknown: remove its `winter-dir/<env>` block from the workspace exclude file by hand.
 
 A directory removed by anything but git leaves its worktree registered, and this command does not drop that record, so
-a later `winter-workspace env create <env>` fails with `missing but already registered worktree`. Run `git worktree prune`
+a later `%program% env create <env>` fails with `missing but already registered worktree`. Run `git worktree prune`
 in each source checkout under `projects/` first.
 
-Read [`winter-workspace context env/create`](/workspace/reference/env/create/) to create an environment, and [`winter-workspace context safety`](/workspace/reference/safety/) before you run
+Read `%program% context env/create` to create an environment, and `%program% context safety` before you run
 a destructive command.
 
 ## Help
@@ -153,7 +161,7 @@ a destructive command.
 ```text
 Tear down each feature environment the patterns select
 
-Usage: winter-workspace env destroy [OPTIONS] <PATTERNS>...
+Usage: winter workspace env destroy [OPTIONS] <PATTERNS>...
 
 Arguments:
   <PATTERNS>...  Feature environment names or globs

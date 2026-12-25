@@ -1,14 +1,14 @@
 ---
 title: "winter workspace diff"
 description: "Diff the worktrees"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/diff.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/diff.md"
 sidebar:
   label: "diff"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace diff [PATTERNS]...` prints one unified diff across the matched worktrees. It only reads: nothing is
+`%program% diff [PATTERNS]...` prints one unified diff across the matched worktrees. It only reads: nothing is
 fetched, and no file of a repository is written, its index included.
 
 ## Patterns
@@ -52,7 +52,7 @@ The first git failure exits 1 and nothing is printed on stdout, so `--branch` fa
 ```text
 Show changes across selected worktrees
 
-Usage: winter-workspace diff [OPTIONS] [PATTERNS]...
+Usage: winter workspace diff [OPTIONS] [PATTERNS]...
 
 Arguments:
   [PATTERNS]...  <env>/<repo> patterns; every worktree when none is given

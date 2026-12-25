@@ -1,7 +1,7 @@
 ---
 title: "Connection"
 description: "Before your first fleet call, or when the target, sign-in or installed client is unclear"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/connection.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/connection.md"
 sidebar:
   label: "Connection"
 ---

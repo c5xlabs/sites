@@ -1,6 +1,6 @@
 ---
 title: "Credentials"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/credentials.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/credentials.md"
 ---
 
 A credential is what a [repository](/fleet/operate/deployment/repositories/) or a [work source](/fleet/operate/deployment/work-sources/) acts with when the hub
@@ -14,7 +14,7 @@ printf '%s' "$TOKEN" | winter hub secret create gh-token
 winter hub credential create gh-token --forge github --binding github.token --secret gh-token --variant classic
 winter hub repo create blizzard --forge github --owner paul-gross --repo blizzard \
   --base-branch master --credential gh-token
-winter hub source create blizzard --provider github --locator paul-gross/blizzard --forge github \
+winter hub source create blizzard --provider github --locator c5xlabs/winter-fleet --forge github \
   --credential gh-token --annotate
 winter hub credential get gh-token
 ```

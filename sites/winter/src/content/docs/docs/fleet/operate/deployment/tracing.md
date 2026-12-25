@@ -1,6 +1,6 @@
 ---
 title: "Tracing"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/tracing.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/tracing.md"
 ---
 
 Every chunk is told as two traces. The **work trace** holds what the chunk did: a `chunk work` span on top, a root span
@@ -9,7 +9,7 @@ to the one before. The **lifetime trace** holds the chunk's life at a glance: a 
 one span for each step, and the waits no step owns. A runner tells the lease it ran into the work trace, under the step
 root (see [Runner spans](#runner-spans)). This page describes the shape of both traces, so a backend can be built
 against them and an operator can read one. The shape is a versioned contract —
-[`contracts/traces/`](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/traces/README.md) pins it, and
+[`contracts/traces/`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/traces/README.md) pins it, and
 [`docs/versioning.md`](/fleet/operate/versioning/#the-trace-contract) owns what may change.
 
 ## The shape of a trace
@@ -126,7 +126,7 @@ Every child span carries the root's dimensions, so a backend can filter a wait b
 back to the root. Measures — tokens, cost and the wait totals — ride the root only among the work trace's spans; a
 lifetime step span repeats the token and cost totals and the wait totals. The invocation attributes ride the
 `invocation` event on the root and the runner's `invoke_agent` spans, and the link reason rides the link. Each attribute
-names the roles it rides in [`dictionary.json`](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/traces/dictionary.json). Attributes marked optional are
+names the roles it rides in [`dictionary.json`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/traces/dictionary.json). Attributes marked optional are
 absent rather than empty when there is nothing to say.
 
 | Attribute                                  | Type       | Meaning                                                                                                                                                                                                        |
@@ -262,7 +262,7 @@ gate.
 For chunk `ch_1`, the work trace id is `1b74f66284990c6da69e0005db74f243` and the work root's id is `3df6797481a5fac6`;
 the root of its attempt `ch_1/1` is `88d23b1ca9cc34d2`. Its lifetime trace id is `f09d101be501667a643be80a461de251` and
 the lifetime root's id is `2217fceaa579bb76`. The full set of worked vectors is in
-[`dictionary.json`](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/traces/dictionary.json).
+[`dictionary.json`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/traces/dictionary.json).
 
 ## What never leaves
 
@@ -283,7 +283,7 @@ the same instant.
 
 ## Fanning one stream to two backends
 
-[`packaging/otel-collector/collector.yaml`](https://github.com/paul-gross/blizzard/blob/v0.7.0/packaging/otel-collector/collector.yaml) is an example OpenTelemetry
+[`packaging/otel-collector/collector.yaml`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/packaging/otel-collector/collector.yaml) is an example OpenTelemetry
 Collector configuration that receives OTLP over HTTP and sends every trace to two backends. It is validated against
 `otelcol-contrib` 0.162.0 by `mise run collector-config-check`. It also carries `metrics` and `logs` pipelines to the
 hosted exporter, for the signals a runner with [harness telemetry](#harness-telemetry) sends; that exporter
@@ -539,7 +539,7 @@ alongside `platform = true`, a Claude Code worker exports its metrics, logs and 
   signal-specific endpoint beats a settings generic one, and managed settings win per signal family (read from
   `claude`'s code, not run). The record of what was measured and what inferred, and when to measure again, is in
   blizzard-context's
-  [`blizzard:manual-claude-code-harness-telemetry`](https://github.com/paul-gross/blizzard-context/blob/master/verification/blizzard/manual.md).
+  [`blizzard:manual-claude-code-harness-telemetry`](https://github.com/c5xlabs/winter-fleet-context/blob/master/verification/blizzard/manual.md).
 - **Accepted overrides.** A generic endpoint, or an exporter with no endpoint, set only in the user's own Claude
   settings is invisible to the runner, which captures that signal anyway. Where your endpoint wins but you set no
   headers, the lease token goes to it as `X-Winter-Lease-Token`. A per-signal `OTEL_EXPORTER_OTLP_<SIGNAL>_HEADERS` or
@@ -587,7 +587,7 @@ endpoint the operator configures, with no daemon in between.
   `OTEL_EXPORTER_OTLP_HEADERS`, as comma-separated `key=value` pairs with percent-decoded values.
 - **JSON only.** The span is sent as OTLP/JSON, so `OTEL_EXPORTER_OTLP_PROTOCOL` is not consulted. A backend that
   accepts only protobuf needs a collector in front;
-  [`packaging/otel-collector/collector.yaml`](https://github.com/paul-gross/blizzard/blob/v0.7.0/packaging/otel-collector/collector.yaml) is one, and a local
+  [`packaging/otel-collector/collector.yaml`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/packaging/otel-collector/collector.yaml) is one, and a local
   collector is the recommended receiver.
 - **The send.** It happens once, as the command ends, and takes at most 500 ms in total, whatever the outcome. A failed
   send is silent and never changes the command's output or exit code; set `WH_TRACE_DEBUG` / `WR_TRACE_DEBUG` to see it

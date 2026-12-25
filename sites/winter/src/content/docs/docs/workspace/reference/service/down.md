@@ -1,14 +1,14 @@
 ---
 title: "winter workspace service down"
 description: "Stop services"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/service/down.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/service/down.md"
 sidebar:
   label: "service down"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace service down PATTERNS...` stops the services the patterns select. `service stop` is the same command.
+`%program% service down PATTERNS...` stops the services the patterns select. `service stop` is the same command.
 
 ## Patterns
 
@@ -24,6 +24,9 @@ provider's own code, or 1 for a scope's variables. Patterns that select nothing 
 
 An environment with no recorded index is still stopped, after one warning.
 
+With tmux, `down` of a whole scope also ends a `service up` of that scope that is waiting for a `depends_on` service
+to become ready: that `up` launches nothing more and exits 1, and the next `up` of the scope starts at once.
+
 An interrupt while the stop calls run lets the running call return, makes no later one, and exits 1; one at any other
 time also exits 1, at once. With no active provider it exits 1 and names the configuration files that would activate
 one. A configuration under the old `winter-service-<backend>/` directory alone also exits 1, naming where to move it.
@@ -37,7 +40,7 @@ root activates one.
 ```text
 Stop services in the matched scopes [aliases: stop]
 
-Usage: winter-workspace service down <PATTERNS>...
+Usage: winter workspace service down <PATTERNS>...
 
 Arguments:
   <PATTERNS>...  The services to stop, as <scope>/<service> patterns

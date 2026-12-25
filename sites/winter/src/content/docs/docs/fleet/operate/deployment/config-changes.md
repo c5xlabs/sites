@@ -1,6 +1,6 @@
 ---
 title: "Configuration changes"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/config-changes.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/config-changes.md"
 ---
 
 Every committed write to a stored forge, work source, repository, secret, credential, project, project link, scope,

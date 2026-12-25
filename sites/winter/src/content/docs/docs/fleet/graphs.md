@@ -137,5 +137,5 @@ Long sessions cost more and drift. `rotate` replaces one after a number of uses 
 Edit the file and mint it again. The new version takes effect for new chunks, and chunks under way keep the old one.
 
 To see how the packaged graphs are written, read
-[their source](https://github.com/paul-gross/blizzard/tree/v0.7.0/src/winter_fleet/hub/graphs).
+[their source](https://github.com/c5xlabs/winter-fleet/tree/v0.7.1/src/winter_fleet/hub/graphs).
 [Graph node keys](/fleet/operate/deployment/graph-node-keys/) covers individual keys in depth.

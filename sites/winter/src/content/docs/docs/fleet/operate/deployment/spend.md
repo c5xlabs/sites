@@ -1,6 +1,6 @@
 ---
 title: "Spend"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/spend.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/spend.md"
 ---
 
 An unattended fleet spends against the operator's harness billing with no ceiling by default; two optional caps live in

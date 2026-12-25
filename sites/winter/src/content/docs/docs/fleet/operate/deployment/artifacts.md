@@ -1,6 +1,6 @@
 ---
 title: "Artifacts"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/artifacts.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/artifacts.md"
 ---
 
 ## Graph-scope artifacts
@@ -86,7 +86,7 @@ verdict (the hub unreachable or slow, an older hub, an auth refusal, a malformed
 unchecked. A local save is not hub acceptance — delivery re-checks it all the same.
 
 The artifact verbs are pure clients of the runner's local API, authorized by the spawn-injected lease identity;
-[openapi/runner.openapi.json](https://github.com/paul-gross/blizzard/blob/v0.7.0/openapi/runner.openapi.json) owns the endpoint shapes.
+[openapi/runner.openapi.json](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/openapi/runner.openapi.json) owns the endpoint shapes.
 
 An artifact name is alphanumerics with internal `-`, `_`, or `.` separators — no leading, trailing, or doubled
 separator, and no slash, since it is percent-encoded into a URL path segment.

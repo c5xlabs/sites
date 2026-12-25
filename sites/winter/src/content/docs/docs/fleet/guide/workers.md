@@ -1,7 +1,7 @@
 ---
 title: "Workers"
 description: "When a session works a leased node-step, or you need to tell a fleet worker from an interactive session"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/workers.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/workers.md"
 sidebar:
   label: "Workers"
 ---

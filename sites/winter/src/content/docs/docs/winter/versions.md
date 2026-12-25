@@ -15,7 +15,7 @@ All three files use the same table, and a version is always exact:
 
 ```toml
 [versions]
-workspace = "0.1.0-rc.1"
+workspace = "0.1.0"
 ```
 
 ## See what would run
@@ -30,7 +30,7 @@ works offline and changes nothing. `winter which workspace` prints the path of t
 ## Set your default
 
 ```sh
-winter use workspace 0.1.0-rc.1   # an exact version
+winter use workspace 0.1.0   # an exact version
 winter use workspace latest       # the latest stable release, saved as its exact version
 winter use workspace --clear      # no default
 ```
@@ -56,7 +56,7 @@ winter update            # install them and move your defaults
 ## Try a version once
 
 ```sh
-winter run workspace 0.1.0-rc.1 -- status
+winter run workspace 0.1.0 -- status
 ```
 
 This runs exactly that release, whatever is selected, and saves nothing. Everything after `--` goes to the component.

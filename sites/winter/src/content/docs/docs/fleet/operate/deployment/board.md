@@ -1,6 +1,6 @@
 ---
 title: "The board"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/board.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/board.md"
 ---
 
 The hub's board lays a tenant's chunks out by lane and names each chunk by the work it carries. The project lens that

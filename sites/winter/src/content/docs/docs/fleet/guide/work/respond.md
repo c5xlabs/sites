@@ -1,7 +1,7 @@
 ---
 title: "Respond to work"
 description: "When a worker question or a human decision is holding work open"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/work/respond.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/work/respond.md"
 sidebar:
   label: "Respond to work"
 ---

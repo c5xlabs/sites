@@ -27,7 +27,7 @@ An environment's ports start at `base_port` plus its index times `ports_per_env`
 
 ```toml
 [versions]
-workspace = "0.1.0-rc.1"
+workspace = "0.1.0"
 ```
 
 The version of Winter Workspace that `winter` runs here. Select `hub` and `runner` in a `.winterrc` instead. See

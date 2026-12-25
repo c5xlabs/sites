@@ -1,14 +1,14 @@
 ---
 title: "winter workspace reset"
 description: "Move worktree branches to a ref"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/reset.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/reset.md"
 sidebar:
   label: "reset"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace reset <PATTERNS>... <REF>` runs `git reset` to `REF` in each worktree the patterns select. It is
+`%program% reset <PATTERNS>... <REF>` runs `git reset` to `REF` in each worktree the patterns select. It is
 destructive under `--hard`: read what it loses before you run it.
 
 What a branch follows is kept, and a detached `HEAD` stays detached. Unlike `checkout`, it adopts no branch and
@@ -22,7 +22,7 @@ it. A matched worktree that is not there is warned about and skipped. Patterns t
 says `No worktrees matched`, and `--json` writes no `repo_reset`.
 
 In `REF`, `{main}`, `{master}`, and `{default}` each stand for the main branch of that repository, as in
-`origin/{main}`. Nothing is fetched: run `winter-workspace fetch` first to reset to a remote's latest.
+`origin/{main}`. Nothing is fetched: run `%program% fetch` first to reset to a remote's latest.
 
 ## Modes
 
@@ -81,16 +81,16 @@ second time. After an interrupted run, check where each `HEAD` is before running
 The exit code is 0 when every worktree was reset, or would be, and 1 on a refusal, a failure, or a declined question;
 unsupported arguments exit 2.
 
-Read [`winter-workspace context safety`](/workspace/reference/safety/) before you run a destructive command.
+Read `%program% context safety` before you run a destructive command.
 To reset a whole feature environment to its configured main baselines and disconnect it, see
-[`winter-workspace context env/reset`](/workspace/reference/env/reset/).
+`%program% context env/reset`.
 
 ## Help
 
 ```text
 Reset worktrees to a ref without changing upstream tracking
 
-Usage: winter-workspace reset [OPTIONS] <TARGET>... <REF>
+Usage: winter workspace reset [OPTIONS] <TARGET>... <REF>
 
 Arguments:
   <TARGET>...  Environment names or <env>/<repo> patterns, then a ref such as 'origin/{main}'
@@ -104,6 +104,6 @@ Options:
       --json     Print each event as one line of JSON
   -h, --help     Print help
 
-Preview: winter-workspace reset beta 'origin/{main}' --hard --dry-run
+Preview: winter workspace reset beta 'origin/{main}' --hard --dry-run
 To also disconnect an entire environment, see 'help env reset'.
 ```

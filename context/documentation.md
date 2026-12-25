@@ -4,19 +4,9 @@ The documentation is in `sites/winter/src/content/docs/docs/`, and served under 
 
 ## Where it is edited
 
-What a page says is changed in [winter-docs](https://github.com/paul-gross/winter-docs), which publishes the
-documentation until it moves to `winter.c5xlabs.com/docs/`. Here, change only its structure and look. Its changes arrive
-by merging that repository, whose history this one continues:
-
-```sh
-git remote add winter-docs https://github.com/paul-gross/winter-docs.git   # once
-git fetch winter-docs
-git -c merge.directoryRenames=true merge winter-docs/master
-```
-
-Git follows the pages into their folder here, and new ones too, except a new top-level folder, which lands in a `src/`
-at the root: move it by hand, since the build would leave it out. Keep this repository's version of a conflicting file
-at the root, and keep `.github/workflows/deploy.yml` deleted. Land the result as a merge commit.
+The documentation is edited here, both what a page says and its structure and look. This repository continues the
+history of [winter-docs](https://github.com/paul-gross/winter-docs), which is closed to changes and only forwards its
+old addresses here.
 
 ## Imported pages
 

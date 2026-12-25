@@ -1,19 +1,19 @@
 ---
 title: "winter workspace env clean"
 description: "Remove untracked files from worktrees"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/env/clean.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/env/clean.md"
 sidebar:
   label: "env clean"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace env clean <PATTERNS>...` removes the untracked files and directories of each worktree the patterns
+`%program% env clean <PATTERNS>...` removes the untracked files and directories of each worktree the patterns
 select, as `git clean -fd` does. It is destructive and cannot be undone: nothing it removes can be brought back, so run
 it with `--dry-run` first.
 
 Ignored files stay, and so does a repository nested inside a worktree. Changes to tracked files are not touched.
-See [`winter-workspace context provision/clean`](/workspace/reference/provision/clean/) for configured provisioning cleanup.
+See `%program% context provision/clean` for configured provisioning cleanup.
 
 ## Selection
 
@@ -59,14 +59,14 @@ again.
 The exit code is 0 when every worktree was cleaned, or listed, and 1 on a failure or a declined question; unsupported
 arguments exit 2.
 
-Read [`winter-workspace context safety`](/workspace/reference/safety/) before you run a destructive command.
+Read `%program% context safety` before you run a destructive command.
 
 ## Help
 
 ```text
 Remove untracked files and directories from matched worktrees
 
-Usage: winter-workspace env clean [OPTIONS] <PATTERNS>...
+Usage: winter workspace env clean [OPTIONS] <PATTERNS>...
 
 Arguments:
   <PATTERNS>...  One or more <env>/<repo> patterns

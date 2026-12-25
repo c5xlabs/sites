@@ -1,7 +1,7 @@
 ---
 title: "Log records and their threshold"
 description: "Log records and their threshold"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/logging.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/logging.md"
 sidebar:
   label: "Log records and their threshold"
 ---

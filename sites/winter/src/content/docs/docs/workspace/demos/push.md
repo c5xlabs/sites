@@ -1,9 +1,9 @@
 ---
 title: "Pushing a fix from two of eleven repositories"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/push.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/push.md"
 ---
 
-[![A terminal: winter-workspace push beta pushes the checkout and payments APIs, and reports the other nine repositories up to date.](../../../../../assets/demos/push.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/push.md)
+[![A terminal: winter-workspace push beta pushes the checkout and payments APIs, and reports the other nine repositories up to date.](../../../../../assets/demos/push.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/push.md)
 
 The picture links to the demo on GitHub, which plays its video.
 

@@ -1,7 +1,7 @@
 ---
 title: "Inspect work"
 description: "When you need a chunk's progress, history or evidence before deciding anything"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/work/inspect.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/work/inspect.md"
 sidebar:
   label: "Inspect work"
 ---

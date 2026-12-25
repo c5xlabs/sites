@@ -1,11 +1,11 @@
 ---
 title: "Findings and garden proposals"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/findings-and-proposals.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/findings-and-proposals.md"
 ---
 
 A **finding** is one observation a routine's run recorded; a **garden proposal** is a proposed response to the findings
 behind it — it may name none at all. Both are hub-stored records, and both now carry closing verbs of their own.
-[`domain/findings-and-proposals.md`](https://github.com/paul-gross/blizzard-context/blob/master/domain/findings-and-proposals.md)
+[`domain/findings-and-proposals.md`](https://github.com/c5xlabs/winter-fleet-context/blob/master/domain/findings-and-proposals.md)
 owns the concept; this covers the verbs only.
 
 Both belong to a project. The listing verbs take `--project <id|slug>` to show one project's records;
@@ -29,7 +29,7 @@ scopes: every finding not yet exited, in any of them, each row carrying its `sco
 that check can happen. It is exactly what the run's delivery may cite: a proposal may name any finding in it, while
 `observed` and `gone` ops stay within the run's own scope. It is a pure client of the runner's local API, authorized by
 the spawn-injected lease identity, the same shape the `winter runner artifact` verbs take (see
-[artifacts.md](/fleet/operate/deployment/artifacts/)); [openapi/runner.openapi.json](https://github.com/paul-gross/blizzard/blob/v0.7.0/openapi/runner.openapi.json) owns the endpoint
+[artifacts.md](/fleet/operate/deployment/artifacts/)); [openapi/runner.openapi.json](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/openapi/runner.openapi.json) owns the endpoint
 shape.
 
 A worker whose own chunk an accepted garden-proposal accept minted reads a different bucket the same way:
@@ -102,7 +102,7 @@ environment, the same shape the other `winter runner` reads on this page take.
 `winter hub garden-proposal list [--origin routine-run|operator]` and `get <proposal_id>` read every proposal, or one by
 id, each naming its `origin` — a **routine's run** or an **operator** — the findings it answers (whether it must name
 any is
-[`blizzard-context/domain/findings-and-proposals.md`](https://github.com/paul-gross/blizzard-context/blob/master/domain/findings-and-proposals.md#a-proposals-findings-are-optional)'s
+[`blizzard-context/domain/findings-and-proposals.md`](https://github.com/c5xlabs/winter-fleet-context/blob/master/domain/findings-and-proposals.md#a-proposals-findings-are-optional)'s
 to say), and the closure it carries once one exists. Every row renders `origin=`; `routine=` appears only when the
 proposal names a routine, and `created_by=` only on an operator-authored row. `list --origin` narrows to one origin.
 
@@ -149,7 +149,7 @@ chunk, so a worker cannot point this read at another routine's docket. `--state`
 closed proposal exactly as before; `closed` and `all` each carry every returned proposal's closure and pass reason,
 letting a reconcile step compare a new idea against what the routine has already had declined. It needs no hub
 credential in its child environment either, the same shape `winter runner garden findings` above takes;
-[openapi/runner.openapi.json](https://github.com/paul-gross/blizzard/blob/v0.7.0/openapi/runner.openapi.json) owns the endpoint shape.
+[openapi/runner.openapi.json](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/openapi/runner.openapi.json) owns the endpoint shape.
 
 **The hub board's Gardening tab renders a docket sheet on its own Proposals sub-tab, over the same reads: every
 proposal, filtered by waiting state and by class, each body shown as its plain text beside its findings — read live, one

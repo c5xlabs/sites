@@ -1,6 +1,6 @@
 ---
 title: "Chunk control verbs"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/control-verbs.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/control-verbs.md"
 ---
 
 The chunk-level control verbs split by what they do to the claim: `chunk pause` and `chunk restart` keep it, `detach`

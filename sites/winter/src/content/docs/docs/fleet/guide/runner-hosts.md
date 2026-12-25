@@ -1,7 +1,7 @@
 ---
 title: "Runner hosts"
 description: "When checking whether runners are available, or administering the machine that runs them"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/runner-hosts.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/runner-hosts.md"
 sidebar:
   label: "Runner hosts"
 ---

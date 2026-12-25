@@ -1,14 +1,14 @@
 ---
 title: "winter workspace inspect dependencies"
 description: "Print the module dependency graph"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/inspect/dependencies.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/inspect/dependencies.md"
 sidebar:
   label: "inspect dependencies"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace inspect dependencies` prints the module dependency graph: each extension of the workspace that declares a
+`%program% inspect dependencies` prints the module dependency graph: each extension of the workspace that declares a
 `winter-ext.toml`, with the module names its `requires` lists. It reads the workspace and writes nothing.
 
 Modules are sorted by name, bytewise. Each line is `<name> → <requires>`, the requires joined by `, ` as the manifest
@@ -32,7 +32,7 @@ exits 1 and writes nothing to stdout.
 ```text
 Print the module dependency graph of the workspace
 
-Usage: winter-workspace inspect dependencies [OPTIONS]
+Usage: winter workspace inspect dependencies [OPTIONS]
 
 Options:
       --json  Print the graph as one JSON object of each module to the modules it requires

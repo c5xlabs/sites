@@ -1,14 +1,14 @@
 ---
 title: "winter workspace provision"
 description: "Provision feature envs"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/provision.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/provision.md"
 sidebar:
   label: "provision"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace provision <PATTERNS>...` installs the dependencies, creates the resources, and loads the data of
+`%program% provision <PATTERNS>...` installs the dependencies, creates the resources, and loads the data of
 each feature env the patterns select, with the commands the `[provision]` table of the workspace configuration
 declares. A pattern is a feature env name or a glob, and holds no `/`. Provision a feature env before you run it.
 
@@ -60,19 +60,19 @@ also stops what comes after. Nothing a handler did is undone. Ctrl-C waits for t
 reports what was not attempted, and ends with the notice `aborted`, exit code 1. Under `--dry-run` it ends the command
 at once.
 
-To provision a feature environment named `clean`, use `winter-workspace provision -- clean`. The `--` passes `clean`
+To provision a feature environment named `clean`, use `%program% provision -- clean`. The `--` passes `clean`
 as an environment name rather than selecting the cleanup subcommand.
 
-Read [`winter-workspace context provision/clean`](/workspace/reference/provision/clean/) for running handlers' declared clean commands, and
-[`winter-workspace context safety`](/workspace/reference/safety/) before you use `--destroy` or `--reset`.
+Read `%program% context provision/clean` for running handlers' declared clean commands, and
+`%program% context safety` before you use `--destroy` or `--reset`.
 
 ## Help
 
 ```text
 Install dependencies, create resources and load data
 
-Usage: winter-workspace provision [OPTIONS] <PATTERNS>...
-       winter-workspace provision <COMMAND>
+Usage: winter workspace provision [OPTIONS] <PATTERNS>...
+       winter workspace provision <COMMAND>
 
 Commands:
   clean  Run the configured provisioning cleanup handlers
@@ -91,5 +91,5 @@ Options:
       --json               Print each event as one line of JSON
   -h, --help               Print help
 
-Use 'winter-workspace provision -- clean' to provision an environment named 'clean'.
+Use 'winter workspace provision -- clean' to provision an environment named 'clean'.
 ```

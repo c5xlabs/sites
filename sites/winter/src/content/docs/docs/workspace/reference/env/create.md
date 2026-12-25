@@ -1,16 +1,19 @@
 ---
 title: "winter workspace env create"
 description: "Create or reconcile one feature environment"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/env/create.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/env/create.md"
 sidebar:
   label: "env create"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-Run `winter-workspace env create alpha` to create or reconcile the feature environment `alpha`. The name identifies
+Run `%program% env create alpha` to create or reconcile the feature environment `alpha`. The name identifies
 the environment, its directory `<root>/<env>`, and its branch. It is one path component that does not start with `.`
 and is a valid Git branch name, other than `workspace`, `projects`, and the first directory of a declared standalone.
+The reserved names are compared ignoring case. A name that matches an existing environment only when case is
+ignored, such as `Beta` beside `beta`, is refused, naming the existing one; the exact name of an existing environment
+reconciles it.
 The command loads configuration, checks the name, and reads `.winter/state.toml` before any Git call or write.
 `--json` prints one event per line as it happens.
 
@@ -20,7 +23,7 @@ The command loads configuration, checks the name, and reads `.winter/state.toml`
    its position moves back, reported before the file changes. When no index can be allocated, nothing is created.
 2. Create `<root>/<env>` and its `winter-dir/<env>` block in the workspace exclude file.
 3. Check each declared project's source checkout under `projects/`. A missing one fails that project; run
-   `winter-workspace setup` first.
+   `%program% setup` first.
 4. Infer an upstream from the existing unpinned worktrees, if they agree on exactly one. New worktrees do not count.
 5. For each project, at most four at once: add its worktree on branch `<env>` (reuse an existing local branch or
    start a new one at the main branch), or verify the existing location is a worktree of the source checkout. Apply
@@ -36,16 +39,17 @@ new or tracks nothing. A detached worktree or one on another branch is reported 
 failure does not stop another, and no step is rolled back. A repeat runs configured commands and hooks again; make
 them safe to repeat.
 
-After creation, run `winter-workspace provision alpha`, then `winter-workspace service up alpha` if you need the
+After creation, run `%program% provision alpha`, then `%program% service up alpha` if you need the
 services. Creation alone does not provision the environment. For workspace reconciliation or reconciliation of all
-existing environments, read [`winter-workspace context setup`](/workspace/reference/setup/).
+existing environments, read `%program% context setup`.
 
 ## A nested project
 
-The worktree of a project that declares `nested` is a workspace of its own. A nested workspace is driven by the
-`winter-workspace` found on `PATH`, through its `status --json`, `setup`, and `env destroy`:
+The worktree of a project that declares `nested` is a workspace of its own. A nested workspace is driven by this running
+executable, named by its absolute path, through its `status --json`, `setup`, and `env destroy`. The parent's version
+drives the child, whatever version the child pins:
 
-1. Verify it: `winter-workspace status --json`, run there, must report that directory as its workspace root.
+1. Verify it: `%program% status --json`, run there, must report that directory as its workspace root.
 2. Write its `.winter/config.local.toml` in one locked update:
    - `base_port`: split the environment's port band into equal slices, one for the parent and one for each nested
      project in configuration order. Use the start of the project's own slice.
@@ -56,7 +60,7 @@ The worktree of a project that declares `nested` is a workspace of its own. A ne
 
    Every other key and comment is kept, and a key no longer delegated or inherited stays. A changed `base_port` is
    reported before the file is written.
-3. Run `winter-workspace setup` there, without a target, streaming its output. It creates no nested feature environment.
+3. Run `%program% setup` there, without a target, streaming its output. It creates no nested feature environment.
 
 The child configuration is not written and the delegated setup does not run when verification fails, configuration
 is not TOML, the nested workspace needs more ports than its slice holds (`(envs_per_workspace + 1) x ports_per_env`),
@@ -67,7 +71,7 @@ or a value is outside the range of an integer. The project fails and the others 
 ```text
 Create or reconcile one feature environment
 
-Usage: winter-workspace env create [OPTIONS] <NAME>
+Usage: winter workspace env create [OPTIONS] <NAME>
 
 Arguments:
   <NAME>  The feature environment to create or reconcile

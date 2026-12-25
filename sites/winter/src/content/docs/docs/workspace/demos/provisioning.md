@@ -1,9 +1,9 @@
 ---
 title: "Creating an environment with its own database"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/provisioning.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/provisioning.md"
 ---
 
-[![A terminal: the feature-returns services are running, and its new database already holds three sample orders.](../../../../../assets/demos/provisioning.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/provisioning.md)
+[![A terminal: the feature-returns services are running, and its new database already holds three sample orders.](../../../../../assets/demos/provisioning.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/provisioning.md)
 
 The picture links to the demo on GitHub, which plays its video.
 

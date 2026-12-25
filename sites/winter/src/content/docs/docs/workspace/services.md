@@ -14,10 +14,11 @@ A service provider runs your application's processes. Winter has three built in,
 Creating the file turns the provider on. The [quick start](/workspace/quick-start/#5-run-a-service) has a working Docker
 example.
 
-:::caution[process-compose and tmux in 0.1.0-rc.1]
+:::caution[process-compose and tmux on Linux only]
 
-In this version, these two providers start services with a command from the older Python CLI, which `winter` refuses in
-a new workspace. Services under process-compose then fail to start, and tmux makes the same call. Use Docker for now.
+In this version, services run through process-compose or tmux are supported on Linux only. On macOS, `service down` and
+`service restart` can't stop tmux services, and a crashed process-compose daemon isn't recovered. Docker has no such
+limit.
 
 :::
 

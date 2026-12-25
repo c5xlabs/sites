@@ -1,7 +1,7 @@
 ---
 title: "What a command sends to a trace collector"
 description: "What a command sends to a trace collector"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/tracing.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/tracing.md"
 sidebar:
   label: "What a command sends to a trace collector"
 ---

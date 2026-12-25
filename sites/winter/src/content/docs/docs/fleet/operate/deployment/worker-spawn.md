@@ -1,6 +1,6 @@
 ---
 title: "Worker spawn"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/worker-spawn.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/worker-spawn.md"
 ---
 
 ## Harness identity
@@ -260,7 +260,7 @@ owns its values and enforcement bounds.
 The baked preamble frames the worker as operating inside the fleet, tables its worker-facing `winter runner` verbs, and
 states the turn-ending discipline of a headless session — nothing survives the turn that started it. Read the shipped
 preamble text
-([src/winter_fleet/runner/harness/prompts/blizzard_preamble.md](https://github.com/paul-gross/blizzard/blob/v0.7.0/src/winter_fleet/runner/harness/prompts/blizzard_preamble.md))
+([src/winter_fleet/runner/harness/prompts/blizzard_preamble.md](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/src/winter_fleet/runner/harness/prompts/blizzard_preamble.md))
 before authoring workspace prose, so it adds deployment-specific policy rather than re-establishing framing the worker
 already has.
 

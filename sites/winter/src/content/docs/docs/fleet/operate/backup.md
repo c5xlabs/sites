@@ -1,13 +1,13 @@
 ---
 title: "Backup"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/backup.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/backup.md"
 ---
 
 This is the durable-state inventory for the compose deployment ([`docs/install.md`](/fleet/operate/install/)) and its single owner
-— when a durable path moves, update it here first. [`packaging/docker/README.md`](https://github.com/paul-gross/blizzard/blob/v0.7.0/packaging/docker/README.md) carries
+— when a durable path moves, update it here first. [`packaging/docker/README.md`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/packaging/docker/README.md) carries
 only the one-mount summary.
 
-[`packaging/docker/compose.yaml`](https://github.com/paul-gross/blizzard/blob/v0.7.0/packaging/docker/compose.yaml) pins the compose project name (`name: blizzard`), so
+[`packaging/docker/compose.yaml`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/packaging/docker/compose.yaml) pins the compose project name (`name: blizzard`), so
 the volumes resolve to fixed names — `blizzard_hub-data`, `blizzard_postgres-data`, `blizzard_caddy-data`,
 `blizzard_caddy-config`. `-p`/`COMPOSE_PROJECT_NAME` overrides the pin; confirm with `docker volume ls` or
 `docker compose -f packaging/docker/compose.yaml config --volumes`.
@@ -32,7 +32,7 @@ supplies the key, which then belongs in your own secret management.
 create or open it. Back it up with the hub state when fixture tooling is in use. Stop fixture operations before copying
 it, so the database and any SQLite sidecars are captured consistently.
 
-[`contracts/config/hub.json`](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/config/README.md) lists these paths beside the config keys the hub reads; the
+[`contracts/config/hub.json`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/config/README.md) lists these paths beside the config keys the hub reads; the
 merge gate fails when one moves without the document.
 
 Signing keys and secret keys live on the `blizzard_hub-data` volume regardless of which store backend runs.

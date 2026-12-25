@@ -23,13 +23,15 @@ Names start with the extension's prefix, so `winter-github` provides `wg-issue` 
 ## Let agents see the context
 
 Winter lists each extension and its context in `AGENTS.winter.md`, but agents read that file only if your `AGENTS.md`
-imports it. Winter doesn't add the import, so add this line to `AGENTS.md` once:
+imports it. `setup` adds this line to the end of the safety rules it manages in `AGENTS.md`, unless the file already
+imports it elsewhere:
 
 ```md
 @AGENTS.winter.md
 ```
 
-Skills and agents work without it.
+If you removed those safety rules, add the line yourself; `winter workspace doctor` tells you when it's missing. Set
+`import_agents_winter = false` in `.winter/config.toml` to leave it out. Skills and agents work without it.
 
 [The ecosystem](/ecosystem/) lists extensions you can install.
 

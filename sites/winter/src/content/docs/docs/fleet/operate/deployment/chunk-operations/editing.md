@@ -1,6 +1,6 @@
 ---
 title: "Editing an unclaimed chunk"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/chunk-operations/editing.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/chunk-operations/editing.md"
 ---
 
 A chunk's pinned graph and its default model, effort, and harness set are editable through `PATCH /api/chunks/{id}` only

@@ -1,6 +1,6 @@
 ---
 title: "Hub settings"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/hub-settings.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/hub-settings.md"
 ---
 
 See [settings resolution](/fleet/operate/deployment/settings-resolution/) for precedence and the tuning inventory.
@@ -27,7 +27,7 @@ provenance; a hub older than this field omits `default`. Invalid values and unkn
 validate the resulting configuration together, and a no-op records no change.
 
 The supported live keys are the `pass` lifetime keys in the
-[hub configuration contract](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/config/hub.json). A request or sweep pass reads a consistent settings
+[hub configuration contract](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/config/hub.json). A request or sweep pass reads a consistent settings
 snapshot; a change takes effect on subsequent work, not midway through a pass. Only `pass` keys are stored. Boot
 settings are not exposed by this interface: edit the file, environment or flags as appropriate and restart the hub to
 apply them. Session keys are not exposed either. For live keys, the file seeds an absent entry, not an override of an

@@ -1,6 +1,6 @@
 ---
 title: "Upgrade"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/upgrade.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/upgrade.md"
 ---
 
 Upgrading the hub is restart-based — pull a new image tag, recreate the container — with no rolling, hot-swap, or
@@ -81,7 +81,7 @@ Then start the services again.
 
 The release's requirements files and the wheel carry the new name too, so a script that downloads
 `blizzard-<version>-requirements.txt` asks for `winter-fleet-<version>-requirements.txt` from here on. Change your units
-and scripts to the new command before 0.9; the [packaged units](https://github.com/paul-gross/blizzard/tree/v0.7.0/packaging/systemd/) already have it. Python code that
+and scripts to the new command before 0.9; the [packaged units](https://github.com/c5xlabs/winter-fleet/tree/v0.7.1/packaging/systemd/) already have it. Python code that
 imports `blizzard` imports `winter_fleet`.
 
 Going back to a release before 0.7.0 is the same move the other way, after any store downgrade

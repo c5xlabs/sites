@@ -1,22 +1,22 @@
 ---
 title: "winter workspace restack"
 description: "Replay a stack of dependent environments"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/restack.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/restack.md"
 sidebar:
   label: "restack"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace restack <ENV>... <BASE>` replays a chain of environment branches. List environments top of stack
+`%program% restack <ENV>... <BASE>` replays a chain of environment branches. List environments top of stack
 first and `BASE` last: each environment is replayed onto the one after it, and the last onto `BASE`. Execution starts at
 the bottom, so an upper link uses its predecessor's newly rewritten tip.
 
-For example, `winter-workspace restack feature foundation 'origin/{main}' --dry-run` plans `foundation` onto its
+For example, `%program% restack feature foundation 'origin/{main}' --dry-run` plans `foundation` onto its
 repository's main branch of `origin`, then `feature` onto `foundation`. Remove `--dry-run` to execute the plan.
 
 This rewrites history. It fetches nothing, pushes nothing, and leaves upstream tracking unchanged. Publish rewritten
-branches with git yourself. Read [`winter-workspace context safety`](/workspace/reference/safety/) before running a destructive command.
+branches with git yourself. Read `%program% context safety` before running a destructive command.
 
 ## Chain and boundaries
 
@@ -96,7 +96,7 @@ unsupported arguments exit 2.
 ```text
 Rebase a stack of dependent branches
 
-Usage: winter-workspace restack [OPTIONS] <ENV>... <BASE>
+Usage: winter workspace restack [OPTIONS] <ENV>... <BASE>
 
 Arguments:
   <ENV>...  List environment names from the top down, then the base ref. Replay starts at the bottom.

@@ -1,6 +1,6 @@
 ---
 title: "winter-fleet commands"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/cli/winter-fleet.json"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/cli/winter-fleet.json"
 sidebar:
   label: "winter-fleet"
 ---

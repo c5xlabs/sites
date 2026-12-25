@@ -1,7 +1,7 @@
 ---
 title: "winter workspace service"
 description: "Service commands"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/service.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/service.md"
 sidebar:
   label: "service"
 ---
@@ -12,25 +12,41 @@ The `service` commands act on the services of a workspace, through the service p
 provider is active when `.winter/config/service-<backend>/config.toml` exists and this version has that provider built
 in.
 
-- Read [`winter-workspace context service/status`](/workspace/reference/service/status/) to report the state of the services.
-- Read [`winter-workspace context service/up`](/workspace/reference/service/up/) to start services.
-- Read [`winter-workspace context service/down`](/workspace/reference/service/down/) to stop services.
-- Read [`winter-workspace context service/restart`](/workspace/reference/service/restart/) to restart services.
-- Read [`winter-workspace context service/logs`](/workspace/reference/service/logs/) to print or follow the logs of services.
+- Read `%program% context service/status` to report the state of the services.
+- Read `%program% context service/up` to start services.
+- Read `%program% context service/down` to stop services.
+- Read `%program% context service/restart` to restart services.
+- Read `%program% context service/logs` to print or follow the logs of services.
+
+## Supported systems
+
+Services run through the `tmux` and `process-compose` providers are supported on Linux only for now. Do not choose
+either for a workspace that is used on macOS. On any system but Linux:
+
+- `tmux`: `service down` and `service restart` exit 1 and stop nothing, and a `service up` that has to retry a start
+  fails.
+- `process-compose`: Workspace does not recover from a crashed daemon. When the daemon leaves its socket behind,
+  `service up` and `service down` exit 1 until you stop its processes and remove the socket file by hand. When the
+  socket is gone too, neither looks for processes the daemon left running.
+- `env destroy` warns when stopping an environment's own services fails and still destroys the environment, so those
+  services can keep running.
+
+The `docker` provider has no such known limit. The automated tests of Workspace run on Linux only, and no release check
+starts or stops a service on macOS, with any provider.
 
 ## Help
 
 ```text
 Start, stop and inspect services
 
-Usage: winter-workspace service [COMMAND]
+Usage: winter workspace service [COMMAND]
 
 Commands:
   down     Stop services in the matched scopes [aliases: stop]
   logs     Print the logs of matched services
   restart  Restart matched services
   status   Report the state of matched services
-  up       Start services in the matched scopes [aliases: start]
+  up       Launch services in the matched scopes [aliases: start]
 
 Options:
   -h, --help  Print help

@@ -1,6 +1,6 @@
 ---
 title: "winter-hub.toml keys"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/config/hub.json"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/config/hub.json"
 ---
 
 Every key the file may hold. [Hub settings](/fleet/operate/deployment/hub-settings/) explains what the operational ones do.

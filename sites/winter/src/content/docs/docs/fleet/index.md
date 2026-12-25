@@ -8,7 +8,7 @@ sidebar:
 Winter Fleet runs coding agents without you handing out each task. You queue work, and runners on your own machines
 carry it through a workflow you control. The code lands, or the fleet stops and tells you where it needs you and why.
 
-These pages describe Winter Fleet 0.7.0. The product was called **Blizzard**, and you'll still see that name in the
+These pages describe Winter Fleet 0.7.1. The product was called **Blizzard**, and you'll still see that name in the
 repository, in some settings, and in the container image. It's pre-1.0, so a minor release can break compatibility.
 
 ## The parts

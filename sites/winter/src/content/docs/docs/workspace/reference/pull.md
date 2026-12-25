@@ -1,14 +1,14 @@
 ---
 title: "winter workspace pull"
 description: "Pull matched worktrees and standalones"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/pull.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/pull.md"
 sidebar:
   label: "pull"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace pull [PATTERNS...]` fetches `origin` once for each project that has a matched worktree, as
+`%program% pull [PATTERNS...]` fetches `origin` once for each project that has a matched worktree, as
 `fetch` does, then integrates each matched worktree onto what it tracks. A worktree of a pinned project integrates
 `origin/<main_branch>`. A worktree that tracks nothing, or an upstream that has not been fetched, is left alone as
 `no_upstream`; that does not fail the run. It changes checkouts.
@@ -33,8 +33,8 @@ operation with raw git.
 
 ## Standalones
 
-`winter-workspace pull --standalone` pulls each standalone repository and takes no pattern;
-`winter-workspace pull --all` does both. The two options cannot be given together. A standalone with no `ref` is
+`%program% pull --standalone` pulls each standalone repository and takes no pattern;
+`%program% pull --all` does both. The two options cannot be given together. A standalone with no `ref` is
 integrated onto what its branch tracks. A standalone pinned to a tag or a commit is held where it is. One pinned to a
 branch is integrated onto `origin/<ref>`, and its lock record advances only when that was a fast-forward; with
 uncommitted changes it needs `--autostash`. On a branch pin, stashed changes that cannot be restored after the
@@ -61,7 +61,7 @@ among them, stops no other. The run exits 1 for a failed refresh, and for a chec
 ```text
 Fetch and integrate matched project worktrees
 
-Usage: winter-workspace pull [OPTIONS] [PATTERNS]...
+Usage: winter workspace pull [OPTIONS] [PATTERNS]...
 
 Arguments:
   [PATTERNS]...  The worktrees to pull, as <env>/<repo> patterns; every one when none is given

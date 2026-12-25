@@ -1,14 +1,14 @@
 ---
 title: "winter workspace dashboard"
 description: "The terminal dashboard"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/dashboard.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/dashboard.md"
 sidebar:
   label: "dashboard"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace dashboard` shows the workspace on the terminal it is run from, and refreshes it until it is quit. It
+`%program% dashboard` shows the workspace on the terminal it is run from, and refreshes it until it is quit. It
 takes no argument and no option. It needs a controlling terminal: with none it ends with `the dashboard needs a
 terminal` and exit 1. Quit ends with exit 0, and an interrupt with exit 130.
 
@@ -32,7 +32,9 @@ environment, a legend, and the services of each environment.
 - `r`: refresh now.
 - `F`: fetch project source checkouts and declared standalone repositories. It can fast-forward source checkouts on
   their main branches without moving feature worktrees.
-- `I`: initialize or reconcile the workspace and its feature environments, including configured setup.
+- `I`: initialize or reconcile the workspace and its feature environments, including configured setup. It holds the
+  workspace's setup lock: while a `setup` elsewhere holds it, the operation waits and shows only as running, stops
+  waiting when the dashboard quits, and its waiting notice is printed to the terminal after the dashboard quits.
 - `P`: pull tracked upstreams. Pinned feature worktrees use `origin/<main_branch>`; branch-pinned standalones follow
   their pin, and tag- or commit-pinned standalones stay at the locked revision.
 - `M`: immediately merge each repository's configured main branch into feature worktrees, including pinned worktrees,
@@ -50,8 +52,8 @@ counts all hidden exceptions. Press `4` for Diagnostics to find warnings and fai
 
 In older versions `M` opened Agent Matrix. Use `3` now; `M` can change repositories. Use `4` for Diagnostics.
 
-See [`winter-workspace context fetch`](/workspace/reference/fetch/), [`winter-workspace context setup`](/workspace/reference/setup/), [`winter-workspace context pull`](/workspace/reference/pull/), and
-[`winter-workspace context merge`](/workspace/reference/merge/) for the underlying commands.
+See `%program% context fetch`, `%program% context setup`, `%program% context pull`, and
+`%program% context merge` for the underlying commands.
 
 - `t`: change the grid layout, until the dashboard ends; the configuration is not written.
 - `q`: quit.
@@ -98,17 +100,18 @@ open detail starts a new follower.
 
 ### Agent view
 
-Agent Matrix reads extension manifests and agent definitions and uses the same table format as `winter-workspace inspect agents`:
+Agent Matrix reads extension manifests and agent definitions and uses the same table format as `%program% inspect agents`:
 code defaults, global overrides, and
 the effective agent matrix. It shows `[stale]` or `[missing]` beside affected copies, any overrides matching no
 installed agent, and the legend. Opening the view and `r` reread the configuration and copies without writing them.
 A load error appears in the view
 and is kept in Diagnostics; a refresh keeps the viewport where possible.
 
-`I` runs `winter-workspace setup` with no arguments against the configuration on disk. This can change the workspace
-and run setup commands. Only one run at a time is allowed per session. The run is non-interactive: the dashboard hides
-its output and gives every child empty stdin and `GIT_TERMINAL_PROMPT=0`. This does not prevent a program such as
-`ssh` from opening the terminal itself.
+`I` runs `%program% setup` with no arguments against the configuration on disk. This can change the workspace and run
+setup commands. Only one run at a time is allowed per session, and like `setup` it holds the workspace's setup lock:
+while a `setup` elsewhere holds it, the run waits and shows only as running, with no separate notice, and stops waiting
+when the dashboard quits. The run is non-interactive: the dashboard hides its output and gives every child
+empty stdin and `GIT_TERMINAL_PROMPT=0`. This does not prevent a program such as `ssh` from opening the terminal itself.
 
 You can keep navigating. After 60 seconds the dashboard warns if the run is still going. It reports the outcome once,
 keeps failures in Diagnostics, and reloads the agent view. Switching tabs leaves the run active. Quitting restores
@@ -146,6 +149,12 @@ A plugin is a directory with a `winter-plugin.toml` that declares actions. The d
 at launch, and lists them in the plugin inventory (`p` in Diagnostics). A key bound to a `background` action runs its
 program; a key bound to a `terminal` action hands the terminal to its program. See
 [Plugin action keys](#plugin-action-keys).
+
+To check a plugin without the dashboard, run `%program% inspect plugins`, which lists the same inventory with the same
+reasons, or `%program% doctor`, whose `plugins` rows fail on an `invalid` or `duplicate` declaration. To test one, run
+its observations and actions with the `plugin observe` and `plugin act` commands: they send the request the dashboard
+would send for a selection, through the same program exchange, and print the decoded result; read
+`%program% context plugin`.
 
 A personal plugin is active at the next launch in any workspace, with no edit to that workspace, unless another enabled
 source claims its id, such as a granted workspace plugin: then both are disabled as `duplicate`. A workspace or
@@ -236,10 +245,18 @@ sends the program this [request](#the-request):
 An enabled plugin's observers run on the workspace overview: on each accepted refresh, and again when you return to it
 from another screen. A return during a refresh waits for that refresh. While the overview is stale, after a failed
 refresh, nothing is observed again until a refresh is accepted. Changing the layout or moving the cursor runs nothing.
-What an observer says follows the native status of each worktree cell and environment header, in every layout, labelled
-with the plugin's id. A long line is cut short at the column's width limit; the native status never is.
+What an observer says follows the native status of each worktree cell and environment header, in every layout, as the
+plugin's own text alone; several observers' text is separated by one space. A long line is cut short at the column's
+width limit; the native status never is.
 
-- `~`: the observer has not answered yet. Dimmed text is its previous answer, while a new one is awaited.
+While plugins are observing, one spinner beside the refresh status counts them, as in `⠹ 2 plugins`; it clears once
+every batch has answered, failed or been cancelled, and never replaces the refresh countdown or the spinner of a
+running operation.
+
+An observer that has not answered yet shows nothing; dimmed text is its previous answer, while a new one is awaited.
+These marks stand in for an answer; `!` and `?` follow the plugin's id, as in `github:!`, to say which plugin they are
+about:
+
 - `!`: the observer failed here, or what it would be asked about is too large to send.
 - `?`: the observer was not asked, because what it would be asked about cannot be read.
 - `…`: the line is clipped.
@@ -247,11 +264,13 @@ with the plugin's id. A long line is cut short at the column's width limit; the 
 A failure changes only that plugin's marks. A run that fails as a whole is also recorded in Diagnostics.
 
 Environment detail observes its own environment, apart from the overview: on each refresh it accepts, and again when you
-return to it. Leaving or closing it cancels what it was asking. Its header carries the environment's marks, and a
-Contributions column beside the native status carries each worktree's. Below, a Contributions section shows the selected
-worktree's observations and then the environment's in full, wrapped, with the reason an observer gave for a failure.
-Text that does not fit ends in `…`; on a terminal too short to leave Commit History its heading and a line, the section
-is left out. Moving the cursor or changing pane runs nothing. Observers are not shown in repository detail.
+return to it. Leaving or closing it cancels what it was asking. Its header carries the environment's marks and the
+same spinner for its own observations, and a Contributions column beside the native status carries each worktree's.
+Below, a Contributions section shows the selected worktree's observations and then the environment's in full, each
+after its plugin's id, wrapped, with the reason an observer gave for a failure. Text that does not fit ends in `…`; on a
+terminal too short to leave Commit History its heading and a line, the section is left out. Moving the cursor or
+changing pane runs nothing.
+Observers are not shown in repository detail.
 
 To link an action to an observation, set `requires = "mr"` on the action, where `mr` is an observer in the same
 plugin that covers every scope of the action. The observer may return a private `target` object alongside its spans.
@@ -304,6 +323,20 @@ Refs are only valid in the request that supplied them; echo them rather than der
 An item may instead contain `empty: true` or an `error` string. Missing or duplicate results fail that item;
 unknown refs are discarded. Observers must only read the workspace and external systems: a grant permits execution,
 but does not enforce read-only behavior.
+
+Each span needs a string `tone` from this palette:
+
+| Tone | Use |
+| ---- | --- |
+| `normal` | Ordinary text |
+| `muted` | Secondary, subdued text |
+| `accent` | Emphasized text |
+| `success` | A successful or healthy state |
+| `warning` | A caution or degraded state |
+| `error` | A failure or error |
+
+A missing, non-string, or unknown tone makes the entire result for that ref malformed, not just the span; it is shown
+as a failure. Other results in the batch are still considered.
 
 When `m` is eligible on the first worktree, the action reads the normal action request with the additional top-level
 `"target": {"url": "https://gitlab.example/team/api/-/merge_requests/482"}`. The URL is private: the dashboard
@@ -363,7 +396,7 @@ The footer shows a label when the screen exposes that action as a native binding
 | `agent_matrix.refresh` | Agent view | `r` | Refresh |
 | `agent_matrix.setup` | Agent view | `I` | setup |
 
-`agent_matrix.setup` runs `winter-workspace setup`, which can change the workspace.
+`agent_matrix.setup` runs `%program% setup`, which can change the workspace.
 Keybindings whose ids start with `plugin.` bind plugin actions; see [Plugin action keys](#plugin-action-keys).
 An empty default means there is no binding until you configure one.
 
@@ -479,8 +512,7 @@ A `background` action runs when its key completes. The dashboard captures the se
 runs the declared `command` once, literally and without a shell, with the plugin directory as its working directory. The
 request is its only input, on stdin, then end of input. The program runs in a session of its own with no controlling
 terminal, with the dashboard's environment and, when tracing is on, the action's own `TRACEPARENT` (and `TRACESTATE`, or
-none). Its output is never read into a notice, Diagnostics, or a trace. It has 10 seconds; quitting the dashboard stops
-it.
+none). Its output is never read into a notice, Diagnostics, or a trace. Quitting the dashboard stops it.
 
 Moving the cursor never retargets a captured request. Before dispatch, switching or closing screens, refreshing,
 resizing, or losing sight of the full observation revokes a linked action. Once dispatched, the action receives the
@@ -507,11 +539,35 @@ dashboard itself ends the program and then the session, with exit 130.
 otherwise the action remains unbound. Reports appear as notices when a screen opens, and the plugin inventory in
 Diagnostics lists the effective keys by area and every key conflict.
 
+#### Program limits
+
+| Program | Deadline | Request | Reply or output |
+| ------- | -------- | ------- | --------------- |
+| Background action | 10 seconds from spawn | At most 1 MiB | At most 1 MiB stdout |
+| Observation batch | 10 seconds from spawn | At most 1 MiB | At most 1 MiB stdout |
+| Terminal action | No deadline | No dashboard size bound; on fd 3 | No dashboard size bound; terminal output |
+
+An observation request can carry many items: its deadline applies to the entire batch, not each item. The dashboard
+splits requests into batches that fit; a subject too large even alone is not sent and gets a `!` mark.
+An oversized background action request is refused before spawn and reported as `its request is too large` in its
+failure notice and Diagnostics. On a deadline or oversized stdout, a background action fails with `its program did not
+end in time` or `its program wrote more output than allowed`, respectively, in the notice and Diagnostics. For an
+observation batch, those failures mark its subjects `!` and are recorded in Diagnostics with the same reason.
+Stderr is drained but is not the reply and is not shown.
+
+When the dashboard stops a program, it sends SIGTERM to its process group, then SIGKILL after at most 500 ms. It may
+send SIGKILL earlier: for a background action or observation batch, once the leader ends and its output pipes close;
+for a terminal action, once the leader ends. A remaining descendant is not guaranteed the full grace period. A stream
+or process-watching error can also end the wait early. This applies to background actions and observation batches stopped
+on deadline, output overrun or cancellation, and to terminal actions when the dashboard ends them; terminal actions have
+no deadline or captured reply to overrun. When a program ends on its own, the dashboard sends SIGKILL to any remaining
+group members without a SIGTERM grace period.
+
 ## Layouts
 
 `[tui.dashboard] layout` chooses the grid's first layout: `auto`, `repos-as-rows`, `repos-as-columns`, or `list`. `auto`
 resolves to `repos-as-rows` with no environment; otherwise to `list` with one project, to `repos-as-rows` with more
-projects than environments, and to `repos-as-columns` in every other case. `winter-workspace status --json` reports
+projects than environments, and to `repos-as-columns` in every other case. `%program% status --json` reports
 the configured and the resolved layout in its `dashboard` block, without the dashboard.
 
 `[tui.dashboard] standalone_max_rows` caps the visible data rows of the standalone repository table. It defaults
@@ -554,7 +610,7 @@ These take effect only when the dashboard is started again:
 ```text
 Launch the terminal dashboard
 
-Usage: winter-workspace dashboard
+Usage: winter workspace dashboard
 
 Options:
   -h, --help  Print help

@@ -1,6 +1,6 @@
 ---
 title: "Analytics"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/analytics.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/analytics.md"
 ---
 
 The hub maintains a derived, queryable event stream over shipped transcript segments: one row per occurrence a segment's
@@ -120,7 +120,7 @@ the window's width, the same full-scan deferral the operator's own routes carry 
 lever is `counts files --limit N`, which returns only the N paths with the highest counts. A chunk that is not a routine
 run 404s, the same refusal `winter runner garden findings` gives. It needs no hub credential in its child environment
 either, is a pure client of the runner's local API authorized by the spawn-injected lease identity, and shares
-[openapi/runner.openapi.json](https://github.com/paul-gross/blizzard/blob/v0.7.0/openapi/runner.openapi.json) as its endpoint-shape home.
+[openapi/runner.openapi.json](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/openapi/runner.openapi.json) as its endpoint-shape home.
 
 The node and graph verbs also take `--by-name` (the `by_name` query param, on the operator routes too), and so does
 `winter hub analytics summary` for `counts-nodes`, `spend-nodes`, `spend-graphs`, `durations-nodes`, `durations-graphs`
@@ -137,5 +137,5 @@ older runner against a newer hub never sends it and drops the names.
 A bare 401 gets the `winter hub login` hint ([human-auth.md](/fleet/operate/deployment/human-auth/)); a bare 403 — missing `transcript:read`,
 or a runner token on an operator verb — surfaces the API's own detail unchanged.
 
-Field-by-field shapes are the committed [openapi/hub.openapi.json](https://github.com/paul-gross/blizzard/blob/v0.7.0/openapi/hub.openapi.json)'s record — its
+Field-by-field shapes are the committed [openapi/hub.openapi.json](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/openapi/hub.openapi.json)'s record — its
 generating wire models are each dataset's one prose home.

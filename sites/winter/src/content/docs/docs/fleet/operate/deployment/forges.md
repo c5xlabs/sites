@@ -1,6 +1,6 @@
 ---
 title: "Forges"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/forges.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/forges.md"
 ---
 
 See [settings resolution](/fleet/operate/deployment/settings-resolution/) for precedence and the tuning inventory.

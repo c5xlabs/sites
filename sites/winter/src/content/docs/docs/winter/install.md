@@ -31,10 +31,10 @@ To upgrade the launcher itself, run the same command again. `winter update` upgr
 
 ## Install Winter Workspace
 
-Winter Workspace has no stable release yet, so name the version:
+Install the version these pages describe:
 
 ```sh
-winter use workspace 0.1.0-rc.1
+winter use workspace 0.1.0
 winter workspace --version
 ```
 

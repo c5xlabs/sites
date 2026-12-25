@@ -1,9 +1,9 @@
 ---
 title: "Answering a question from two policy repositories"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/shared-context.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/shared-context.md"
 ---
 
-[![Claude Code answers which ID to log and how long to keep the logs, citing the observability and compliance rules from two shared repositories.](../../../../../assets/demos/shared-context.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/shared-context.md)
+[![Claude Code answers which ID to log and how long to keep the logs, citing the observability and compliance rules from two shared repositories.](../../../../../assets/demos/shared-context.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/shared-context.md)
 
 The picture links to the demo on GitHub, which plays its video.
 
