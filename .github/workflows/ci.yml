@@ -104,13 +104,19 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test the checks
         run: npm run test:pages
-      # Only the studio site is published so far.
       - name: Build the studio site
         run: npm run build --workspace @c5xlabs/studio
       - name: Check the studio pages
         run: npm run check:pages -- sites/studio/dist https://c5xlabs.com
       - name: Check the studio front page's speed
         run: npm run check:speed -- sites/studio/dist
+      # Winter's front page and not-found page; the documentation is published elsewhere for now.
+      - name: Build the Winter site
+        run: npm run build --workspace @c5xlabs/winter
+      - name: Check Winter's front page and not-found page
+        run: npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com index.html 404.html
+      - name: Check Winter's front page's speed
+        run: npm run check:speed -- sites/winter/dist
 
   imported:
     name: Imported pages
