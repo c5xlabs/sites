@@ -71,11 +71,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Build with a release
-        run: npm run build
+      - name: Build the release and prepare Chromium for link checks
         env:
           RELEASE: ${{ env.CHECK_SHA }}
-      - run: npx playwright install --with-deps chromium --only-shell
+        run: |
+          npx playwright install --with-deps chromium --only-shell &
+          browser=$!
+          npm run build
+          wait "$browser"
       - name: Check links with a release
         run: npm run check:links
         env:
