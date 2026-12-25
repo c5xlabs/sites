@@ -17,10 +17,6 @@ export const onRequest = defineRouteMiddleware((context) => {
 		add({ name: 'description', content: description });
 		add({ property: 'og:description', content: description });
 	}
-	// The not-found page answers every missing address, so it names none of its own.
-	if (/^\/404(\.html|\/)?$/.test(context.url.pathname)) {
-		route.head = route.head.filter(({ tag, attrs }) => !(tag === 'link' && attrs?.rel === 'canonical') && attrs?.property !== 'og:url');
-	}
 	if (!context.site) throw new Error('set `site` in the Astro config: the preview picture needs its address');
 	add({ property: 'og:image', content: new URL(preview, context.site).href });
 	add({ name: 'release', content: release() });

@@ -4,7 +4,8 @@
 //   link preview   a title, a description, and a preview picture on the site's address that loads from the site
 //   requests       none to another host
 //   no scripts     every word and link is still there with scripts blocked
-// Usage: node scripts/pages/check-pages.mjs <dist directory> <site address>
+// Usage: node scripts/pages/check-pages.mjs <dist directory> <site address> [page ...]
+// Naming pages, as files under the directory such as `index.html` or `404.html`, checks only those.
 // Each failure is printed as `<page> at <width> px: <rule>: <detail>`.
 import AxeBuilder from '@axe-core/playwright';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -151,15 +152,20 @@ async function checkPage(browser, server, site, file, width) {
 	return { failures, head };
 }
 
-/** Checks the built site in `dist`, published at `address`. Resolves to the failures, one line each. */
-export async function checkPages(dist, address) {
+/** Checks the built site in `dist`, published at `address`, or only the files `only` names. Resolves to the failures,
+ * one line each. */
+export async function checkPages(dist, address, only = []) {
 	dist = resolve(dist);
 	const site = new URL(address).origin;
 	// A redirect page sends its reader to another address at once, so it has no content of its own; `sites:links` checks its target.
 	const pages = readdirSync(dist, { recursive: true })
 		.filter((file) => file.endsWith('.html'))
 		.filter((file) => !/<meta\b[^>]*\shttp-equiv="refresh"\s+content="0;\s*url=/i.test(readFileSync(join(dist, file), 'utf8')))
+		.filter((file) => !only.length || only.includes(file))
 		.sort();
+	for (const file of only) {
+		if (!pages.includes(file)) throw new Error(`no page ${file} in ${dist}`);
+	}
 	if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 	const server = await serve(dist);
 	const browser = await chromium.launch();
@@ -195,9 +201,9 @@ export async function checkPages(dist, address) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-	const [dist, address] = process.argv.slice(2);
+	const [dist, address, ...only] = process.argv.slice(2);
 	if (!dist || !address) throw new Error('name the directory of a built site and its address');
-	const failures = await checkPages(dist, address);
+	const failures = await checkPages(dist, address, only);
 	for (const line of failures) console.error(line);
 	console.log(`${dist}: pages checked at ${WIDTHS.join(' and ')} px, ${failures.length} failures`);
 	process.exit(failures.length ? 1 : 0);

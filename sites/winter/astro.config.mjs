@@ -54,6 +54,8 @@ const all = (label, directory) => ({ label, collapsed: true, items: [{ autogener
 
 export default defineConfig({
 	site,
+	// Starlight otherwise turns on prefetching, which puts a script on every page, the front page included.
+	prefetch: false,
 	markdown: { rehypePlugins: [[rehypeBaseLinks, { base: docs }]] },
 	redirects: Object.fromEntries(
 		Object.entries(moved).map(([from, to]) => [`${docs}/${from}`, `${docs}/${to}/`]),
@@ -61,6 +63,8 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Winter',
+			// The site's not-found page is `src/pages/404.astro`, in the look of the front page.
+			disable404Route: true,
 			// The shared look, dark only, through Starlight's own variables and components. `route-data.ts` gives every
 			// page its description, `release` tag, and preview picture.
 			customCss: ['./src/styles/docs.css'],
