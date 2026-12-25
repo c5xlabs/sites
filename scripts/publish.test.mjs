@@ -117,7 +117,7 @@ def command(a):
 
 a = sys.argv[1:]
 if a[:2] == ['s3', 'cp'] and '--recursive' in a:
-    assert a[4:8] == ['--recursive', '--only-show-errors', '--exclude', '*']
+    assert a[4:8] == ['--recursive', '--no-progress', '--exclude', '*']
     source, dest = a[2:4]
     if source.startswith('s3://'):
         prefix = source.split('/', 3)[3]
@@ -132,8 +132,11 @@ if a[:2] == ['s3', 'cp'] and '--recursive' in a:
     with open('batches', 'a') as log:
         print(json.dumps([dest, patterns]), file=log)
     for path in sorted(paths):
+        if os.environ['FAIL_KEY'] == 'skip:' + (dest+path).split('/', 3)[3]:
+            continue
         if any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns):
             command(['s3', 'cp', source+path, dest+path, *a[i:]])
+            print('copy:' if source.startswith('s3://') else 'upload:', source+path, 'to', dest+path)
 else:
     command(a)
 `);
@@ -158,6 +161,28 @@ else:
 	const calls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 	return { cwd, result, calls, bucket, distribution, retry: () => publish(''),
 		state: () => ({ records: state().records, copies: state().copies }) };
+}
+
+for (const phase of ['snapshot', 'publish', 'restore']) {
+	test(`a silently skipped ${phase} transfer stops before cleanup even over an old object`, (t) => {
+		const { cwd, publish, state, write, bucket } = run(t, '', true, 'winter');
+		if (phase === 'restore') assert.equal(publish('').status, 0);
+		const prefix = phase === 'snapshot' ? `releases/${commit}/` : 'live/';
+		const before = state();
+		before.objects[prefix + '404.html'] = 'older page';
+		before.objects['live/obsolete.html'] = 'keep until complete';
+		write('state', JSON.stringify(before));
+		const result = publish(`skip:${prefix}404.html`, commit, phase === 'restore' ? commit : '');
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /Incomplete AWS transfer batch/);
+		assert.ok(!(result.stdout + result.stderr).includes(bucket));
+		const after = state();
+		assert.equal(after.objects[prefix + '404.html'], 'older page');
+		assert.equal(after.objects['live/obsolete.html'], 'keep until complete');
+		if (phase === 'snapshot') assert.deepEqual(after.records, []);
+		const calls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map(line => JSON.parse(line)[0]);
+		assert.ok(calls.every(args => ['cp', 'list-objects-v2'].includes(args[1])));
+	});
 }
 
 test('closed Winter publishing and rollback make no AWS calls', (t) => {

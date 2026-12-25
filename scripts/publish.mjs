@@ -58,14 +58,26 @@ function storage(bucket, site) {
 		// Include only literal manifest paths. Never pass a glob or option as a filter.
 		const literals = [];
 		for (const file of files) {
-			if (/[*?\[]/.test(file) || file.startsWith('-')) single(file);
+			if (/[*?\[\r\n]/.test(file) || file.startsWith('-')) single(file);
 			else literals.push(file);
 		}
 		for (let i = 0; i < literals.length; i += 128) {
 			const batch = literals.slice(i, i + 128);
-			if (batch.length === 1) single(batch[0]);
-			else aws(['s3', 'cp', `${source}/`, uri(prefix), '--recursive', '--only-show-errors', '--exclude', '*',
+			if (batch.length === 1) {
+				single(batch[0]);
+				continue;
+			}
+			// An unmatched include succeeds, and the destination may already contain an
+			// older object. Require a completion line for every transfer in this invocation.
+			const output = aws(['s3', 'cp', `${source}/`, uri(prefix), '--recursive', '--no-progress', '--exclude', '*',
 				...batch.flatMap((file) => ['--include', file]), ...headers]);
+			const completed = new Set(output.split(/\r?\n/));
+			const action = source.startsWith('s3://') ? 'copy' : 'upload';
+			for (const file of batch) {
+				if (!completed.has(`${action}: ${source}/${file} to ${uri(prefix + file)}`)) {
+					throw new Error('Incomplete AWS transfer batch');
+				}
+			}
 		}
 	}
 	const read = (key, size) => aws(['s3', 'cp', uri(key), '-'], undefined, size);
