@@ -67,14 +67,10 @@ including Winter's documentation. Only the two front pages have a speed limit. C
 - The publish test requires Python 3 for a stand-in `aws` command. In preview mode it checks both PR folders,
   revalidation, paginated cleanup, and waiting for invalidation, including a failed wait. With hosting ready, a merge to
   `master` publishes the studio and, only when `WINTER_SITE` is `open`, Winter. The test expects no Winter calls when
-  closed. For each site it checks the destination, upload order, headers (including binary search files), removal of
-  seeded files and rollback. It checks that a failed upload stops before deletion, and that cleanup keeps the newest 20
-  recorded releases and the live one even when the next publish must finish an interrupted deletion. It checks that the
-  front page request follows cleanup and exercises retries and the timeout without contacting the site. In a local Git
-  history it retries a partial publish, publishes a successor and verifies that rerunning the older commit cannot
-  overwrite it. A changed build must never mix old and new assets or rewrite a recorded copy. Without a build, restore
-  by commit or unique prefix must preserve upload order, headers and saved copies. Unknown, incomplete and ambiguous
-  targets must fail before any write and list available releases newest first.
+  closed. For each site it checks the destination, upload order, headers (including binary search files), and removal of
+  seeded files. It checks that failed or incomplete uploads stop before deletion, existing private releases stay
+  untouched and the front page check follows invalidation. It simulates retries and the five-minute timeout. It retries
+  a partial publish and checks that older runs cannot overwrite a successor, even if the successor failed during upload.
 - The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
   test removes one from a fixture built from the address list and checks the diagnostic. It also gives both gates and
   the generator the same script and `noscript` forwarder and checks that all four generated links point directly to the
@@ -101,12 +97,6 @@ again and confirm neither the comment nor the served release changes.
 ### First publish of each site (`sites-infra:manual`)
 
 The owner follows [Publishing](../../CONTRIBUTING.md#publishing) to verify the public release tag and elapsed time.
-
-### Single-site rollback (`sites:manual`)
-
-After two successful publishes of the selected site, record the other site’s public release tag. The owner follows
-[Restoring an earlier release](../../CONTRIBUTING.md#restoring-an-earlier-release) and checks the first commit is public
-within ten minutes. Confirm the other site still serves its previous release.
 
 ### Old addresses (`sites:manual`)
 

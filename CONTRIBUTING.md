@@ -51,9 +51,8 @@ branch changes, update that rule and the workflow's push filter together.
 
 Once hosting is ready, the workflow queues runs without cancelling the active one. A normal run builds and checks both
 sites. Each merge to `master` publishes the studio from `production`. Only when the owner sets the repository variable
-`WINTER_SITE` to `open` does it also publish Winter. Otherwise the summary says Winter was not published, and a request
-to restore Winter fails without changing either site. After checks pass, the deployments run independently: if one
-fails, the other can still finish.
+`WINTER_SITE` to `open` does it also publish Winter. Otherwise the summary says Winter was not published. After checks
+pass the deployments run independently: if one fails, the other can still finish.
 
 For each site the first publish replaces any hand-seeded files without needing a record of them. After invalidation and
 cleanup, the workflow polls the public front page and fails if the `release` tag does not name the run's commit within
@@ -63,17 +62,7 @@ For the first publish, the owner can start a manual run. Record the trigger time
 and check that the `release` tag at <https://c5xlabs.com/> for the studio or <https://winter.c5xlabs.com/> for Winter
 names that SHA within ten minutes of the push or manual start.
 
-### Restoring an earlier release
-
-1. In GitHub, open **Actions → Publish sites → Run workflow**. Keep `master` selected.
-2. Choose the **site** to restore. Enter the earlier commit or a unique prefix in **commit** and choose **Run
-   workflow**. A blank field builds and publishes `master` to all enabled sites instead. To see the available commits,
-   enter `list`: the run fails without changing the site and lists releases newest first in the publish log.
-3. Check the run summary. The workflow copies the saved files without rebuilding and checks the public front page. The
-   next merge to `master` publishes as usual and replaces the rollback.
-
-To verify a rollback after two publishes, record the start time, restore the first commit and confirm that the `release`
-tag on the selected front page names it within ten minutes.
+To undo a bad change, revert it in a pull request and merge it to publish again.
 
 ### Retrying a publish
 
@@ -81,18 +70,10 @@ tag on the selected front page names it within ten minutes.
   `checked-sites`; comparison uses shard reports. Do not rerun the whole Publish workflow: the release job cannot upload
   `checked-sites` twice in a run. If the release job must run again or a required artifact has expired, start a fresh
   Publish run on `master`.
-- Retry only the failed site's deployment job. A normal retry requires the current tip of `master` and the original
-  `checked-sites` artifact (kept for one day). A restore retry uses the saved release and the same **commit**.
+- Retry only the failed site's deployment job. Use the original `checked-sites` artifact (kept for one day).
 - Keep the workflow's run numbering intact. Before changing live files, each site records its run number in its own
   private `studio-deployment-run` or `winter-deployment-run` object. Once a newer run writes that site's marker, the
-  site refuses older retries, even if the newer run has not changed a live file yet. A Winter rollback does not block a
-  Studio retry, or vice versa.
-- If a retry is no longer possible, start a new restore for the selected site and commit if that release was saved. A
-  fresh run with **commit** blank publishes `master` to **all enabled sites** and can replace the other site's rollback.
-- A recorded release can be retried only with identical files. If a rebuild differs, use the original artifact or
-  publish a new commit.
-- If a rebuild drops a path from an unfinished copy, the workflow removes that unrecorded copy and stops before
-  uploading. Retry the job to publish the clean build.
+  site refuses older retries, even if the newer run has not changed a live file yet.
 
 ## Commit messages
 
