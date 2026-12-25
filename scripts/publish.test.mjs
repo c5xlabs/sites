@@ -110,7 +110,7 @@ else:
 `);
 	const bucket = randomUUID();
 	const distribution = randomUUID();
-	function publish(fail, sha = commit, run = 1, gate = 'open') {
+	function publish(fail, sha = commit, run = 1) {
 		write(`sites/${site}/dist/index.html`, page.replace(commit, sha));
 		write('calls', '');
 		return spawnSync(process.execPath, ['--import', './fetch.mjs', resolve('scripts/publish.mjs'), site], {
@@ -118,7 +118,7 @@ else:
 			env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: sha, EXPECTED: sha, GITHUB_RUN_NUMBER: String(run),
 				EXPECTED_BUCKET: bucket, EXPECTED_DISTRIBUTION: distribution,
 				[`${site.toUpperCase()}_BUCKET`]: bucket, [`${site.toUpperCase()}_DISTRIBUTION_ID`]: distribution,
-				...(gate === null ? {} : { WINTER_SITE: gate }), FAIL_KEY: fail },
+				FAIL_KEY: fail },
 		});
 	}
 	const state = () => JSON.parse(readFileSync(join(cwd, 'state'), 'utf8'));
@@ -139,36 +139,20 @@ test('push and manual dispatch check the same build and deploy sites independent
 	const download = publish.steps.find(step => step.uses?.startsWith('actions/download-artifact@'));
 	assert.equal(download.if, undefined);
 	assert.deepEqual(download.with, { name: 'checked-sites', path: 'sites' });
-	const targets = hosting.steps.find(step => step.id === 'targets');
-	assert.equal(targets.if, "vars.HOSTING == 'ready'");
-	assert.equal(targets.env.WINTER_SITE, '${{ vars.WINTER_SITE }}');
-	assert.equal(hosting.outputs.sites, '${{ steps.targets.outputs.sites }}');
 	assert.equal(checks.if, "vars.HOSTING == 'ready'");
 	assert.equal(checks.uses, './.github/workflows/ci.yml');
 	assert.equal(checks.with['stage-sites'], true);
-	assert.deepEqual(publish.needs, ['hosting', 'checks']);
+	assert.equal(checks.needs, 'hosting');
+	assert.equal(publish.needs, 'checks');
 	assert.equal(publish.strategy['fail-fast'], false);
-	assert.equal(publish.strategy.matrix.site, '${{ fromJSON(needs.hosting.outputs.sites) }}');
+	const sites = publish.strategy.matrix.site;
+	assert.deepEqual(sites, ['studio', 'winter']);
 	const deploy = publish.steps.find(step => step.run?.startsWith('node scripts/publish.mjs'));
 	assert.equal(deploy.run, 'node scripts/publish.mjs ${{ matrix.site }}');
 	assert.equal(deploy.env.RELEASE, '${{ github.sha }}');
-	assert.equal(deploy.env.WINTER_SITE, '${{ vars.WINTER_SITE }}');
 
 	const { cwd, write, state } = run(t, '', true);
 	const read = file => readFileSync(join(cwd, file), 'utf8');
-	function select(gate) {
-		write('output', '');
-		write('summary', '');
-		execFileSync('bash', ['-e', '-c', targets.run], { cwd, timeout: 5000, env: {
-			GITHUB_OUTPUT: 'output', GITHUB_STEP_SUMMARY: 'summary', WINTER_SITE: gate,
-		} });
-		return JSON.parse(read('output').replace(/^sites=/, ''));
-	}
-	assert.deepEqual(select(''), ['studio']);
-	assert.match(read('summary'), /Winter was not published/);
-	assert.deepEqual(select('OPEN'), ['studio']);
-	const sites = select('open');
-	assert.deepEqual(sites, ['studio', 'winter']);
 	const credentials = {};
 	const initial = JSON.stringify(state());
 	for (const site of sites) {
@@ -185,7 +169,7 @@ test('push and manual dispatch check the same build and deploy sites independent
 		return promisify(execFile)(process.execPath, ['--import', './fetch.mjs', resolve('scripts/publish.mjs'), site], {
 			cwd, timeout: 30000, env: {
 				PATH: `${cwd}:/usr/bin:/bin`, ...credentials, RELEASE: commit, EXPECTED: commit,
-				GITHUB_RUN_NUMBER: '1', WINTER_SITE: 'open',
+				GITHUB_RUN_NUMBER: '1',
 				STATE_FILE: bucket, EXPECTED_BUCKET: bucket, EXPECTED_DISTRIBUTION: credentials[`${name}_DISTRIBUTION_ID`],
 				FAIL_KEY: fail,
 			},
@@ -226,16 +210,6 @@ test(`a silently skipped live transfer stops before cleanup even over an old obj
 	assert.equal(after.objects['live/obsolete.html'], 'keep until complete');
 	const calls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map(line => JSON.parse(line)[0]);
 	assert.ok(calls.every(args => ['cp', 'list-objects-v2'].includes(args[1])));
-});
-
-test('closed Winter publishing makes no AWS calls', (t) => {
-	const { publish, cwd } = run(t, '', true, 'winter');
-	for (const gate of [null, '', 'OPEN']) {
-		const result = publish('', commit, 1, gate);
-		assert.equal(result.status, 0, result.stderr);
-		assert.match(result.stdout, /not published/);
-		assert.equal(readFileSync(join(cwd, 'calls'), 'utf8'), '');
-	}
 });
 
 for (const site of ['studio', 'winter']) {

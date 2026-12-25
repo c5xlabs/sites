@@ -17,22 +17,9 @@ jobs:
   hosting:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
-    outputs:
-      sites: ${{ steps.targets.outputs.sites }}
     steps:
       - if: vars.HOSTING != 'ready'
         run: echo '::notice::Hosting is not ready. Nothing was published.'
-      - if: vars.HOSTING == 'ready'
-        id: targets
-        env:
-          WINTER_SITE: ${{ vars.WINTER_SITE }}
-        run: |
-          if [[ "$WINTER_SITE" != open ]]; then
-            echo 'Winter was not published: WINTER_SITE is not open.' >> "$GITHUB_STEP_SUMMARY"
-            echo 'sites=["studio"]' >> "$GITHUB_OUTPUT"
-          else
-            echo 'sites=["studio","winter"]' >> "$GITHUB_OUTPUT"
-          fi
 
   checks:
     needs: hosting
@@ -42,12 +29,12 @@ jobs:
       stage-sites: true
 
   publish:
-    needs: [hosting, checks]
+    needs: checks
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        site: ${{ fromJSON(needs.hosting.outputs.sites) }}
+        site: [studio, winter]
     environment: production
     permissions:
       contents: read
@@ -72,7 +59,6 @@ jobs:
       - run: node scripts/publish.mjs ${{ matrix.site }}
         env:
           RELEASE: ${{ github.sha }}
-          WINTER_SITE: ${{ vars.WINTER_SITE }}
           STUDIO_BUCKET: ${{ matrix.site == 'studio' && secrets.STUDIO_BUCKET || '' }}
           STUDIO_DISTRIBUTION_ID: ${{ matrix.site == 'studio' && secrets.STUDIO_DISTRIBUTION_ID || '' }}
           WINTER_BUCKET: ${{ matrix.site == 'winter' && secrets.WINTER_BUCKET || '' }}

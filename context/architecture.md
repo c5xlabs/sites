@@ -32,5 +32,4 @@ One npm workspace, with one lockfile. Each site builds to static files that need
 `scripts/pages/addresses.mjs` models the site and preview hosts for the local server and link checks. Keep the folder
 tests in `scripts/pages/pages.test.mjs` aligned with both hosts: extensionless folder requests get a same-host 301 with
 a trailing slash, repeated query keys grouped and empty values written without `=`. A dotted final segment without a
-slash names an object. `scripts/pages/redirects.mjs` owns forwarding classification for the page checks, link checks and
-old-address generator.
+slash names an object. `scripts/pages/redirects.mjs` owns forwarding classification for the page checks and link checks.

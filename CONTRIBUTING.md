@@ -48,9 +48,8 @@ Before enabling hosting, confirm that the `production` environment allows deploy
 branch changes, update that rule and the workflow's push filter together.
 
 Once hosting is ready, the workflow queues runs without cancelling the active one. A normal run builds and checks both
-sites. Each merge to `master` publishes the studio from `production`. Only when the owner sets the repository variable
-`WINTER_SITE` to `open` does it also publish Winter. Otherwise the summary says Winter was not published. After checks
-pass the deployments run independently: if one fails, the other can still finish.
+sites, then publishes both from `production`. After checks pass the deployments run independently: if one fails, the
+other can still finish.
 
 For each site the first publish replaces any hand-seeded files without needing a record of them. After invalidation and
 cleanup, the workflow polls the public front page and fails if the `release` tag does not name the run's commit within

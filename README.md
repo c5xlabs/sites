@@ -4,9 +4,8 @@ The source of the C5X Labs websites: the studio's own page at `c5xlabs.com`, and
 and documentation of [Winter](https://github.com/c5xlabs/winter).
 
 Every push builds and checks both sites. Once hosting is ready, merges to `master`
-[publish the studio](./CONTRIBUTING.md#publishing) to <https://c5xlabs.com/>. They also publish Winter to
-<https://winter.c5xlabs.com/> when the repository variable `WINTER_SITE` is `open`. Until then, read the documentation
-at <https://paul-gross.github.io/winter-docs/>.
+[publish](./CONTRIBUTING.md#publishing) the studio to <https://c5xlabs.com/> and Winter to
+<https://winter.c5xlabs.com/>.
 
 ## 🚀 Getting started
 

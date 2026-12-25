@@ -50,8 +50,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Check links
         run: npm run check:links
-      - name: Check old documentation addresses
-        run: npm run test:forwarding
 
   # These tests build their own fixtures and need neither site artifact.
   fixtures:
@@ -108,11 +106,6 @@ jobs:
           JS
       - name: Check links with a release
         run: npm run check:links
-        env:
-          RELEASE: ${{ env.CHECK_SHA }}
-      - name: Check forwarding on the preview release
-        if: inputs.preview-sha
-        run: npm run test:forwarding
         env:
           RELEASE: ${{ env.CHECK_SHA }}
       - uses: actions/upload-artifact@v4

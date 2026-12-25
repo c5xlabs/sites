@@ -1,6 +1,6 @@
 export const manifest = new URL('../sites/winter/old-addresses.txt', import.meta.url);
 export const winter = 'https://winter.c5xlabs.com';
-export const directory = /^\/(?:[\w-]+\/)*$/;
+const directory = /^\/(?:[\w-]+\/)*$/;
 
 // Directory paths relative to the old mount, with / for the documentation home.
 export function addresses(text) {
