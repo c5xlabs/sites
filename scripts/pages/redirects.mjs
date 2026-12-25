@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'parse5';
-import { folderAddress, hostedFile } from './serve.mjs';
+import { folderAddress, hostedFile } from './addresses.mjs';
 
 // Walk the document, not comments, script text or the separate contents of a template.
 export function refresh(html) {
 	let base;
 	let delayed;
-	function visit(node) {
+	function visit(node, fallback = false) {
 		if (node.namespaceURI === 'http://www.w3.org/1999/xhtml') {
 			const attr = (name) => node.attrs.find((item) => item.name === name)?.value;
 			if (node.tagName === 'base') base ??= attr('href');
@@ -17,20 +17,25 @@ export function refresh(html) {
 					let target = match[2].trim();
 					if (/^['"]/.test(target)) target = target.slice(1).split(target[0])[0];
 					if (Number(match[1]) === 0) {
-						return { base, target, immediate: true, fallback: node.parentNode.tagName === 'noscript' };
+						return { base, target, immediate: true, fallback };
 					}
 					delayed ??= { base, target, immediate: false };
 				}
 			}
 		}
 		for (const child of node.childNodes ?? []) {
-			const result = visit(child);
+			const result = visit(child, fallback || node.tagName === 'noscript');
 			if (result) return result;
 		}
 	}
 	// In a script forwarder the refresh belongs to the no-script document. Chromium must also
 	// confirm navigation with scripts on before the page can pass as a forwarder.
 	return visit(parse(html, { scriptingEnabled: false })) ?? delayed;
+}
+
+// A no-script destination alone says nothing about what readers with scripts enabled see.
+export function isStaticRedirect(link) {
+	return link?.immediate && !link.fallback;
 }
 
 // Only a folder address resolves to an index. The next relative refresh uses the canonical address.
@@ -60,7 +65,7 @@ export function checkRedirects(dist, site, pages, files) {
 	for (const file of files) {
 		let link = targetOf(file);
 		if (!link) continue;
-		if (link.immediate) redirects.push(file);
+		if (isStaticRedirect(link)) redirects.push(file);
 		if (link.fallback) fallbacks.add(file);
 		const seen = new Set([file]);
 		let url = new URL(file.replace(/(^|\/)index\.html$/, '$1'), site);

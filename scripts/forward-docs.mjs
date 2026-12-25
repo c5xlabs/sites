@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { refresh } from './pages/redirects.mjs';
-import { folderAddress } from './pages/serve.mjs';
+import { isStaticRedirect, refresh } from './pages/redirects.mjs';
+import { folderAddress } from './pages/addresses.mjs';
 import { addresses, directory, manifest, winter } from './old-addresses.mjs';
 
 const output = process.argv[2];
@@ -16,7 +16,7 @@ function destination(path) {
 		seen.add(page);
 		const html = readFileSync(join('sites/winter/dist', page, 'index.html'), 'utf8');
 		const link = refresh(html);
-		if (!link?.immediate) return winter + page;
+		if (!isStaticRedirect(link)) return winter + page;
 		const url = new URL(page, winter);
 		const next = new URL(link.target, URL.parse(link.base ?? '', url) ?? url);
 		page = folderAddress(next.pathname);

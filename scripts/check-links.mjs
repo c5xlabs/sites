@@ -7,7 +7,7 @@
 // preview picture on that domain that the site serves.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { hostedFile } from './pages/serve.mjs';
+import { hostedFile } from './pages/addresses.mjs';
 import { checkRedirects } from './pages/redirects.mjs';
 import { addresses, manifest, winter } from './old-addresses.mjs';
 

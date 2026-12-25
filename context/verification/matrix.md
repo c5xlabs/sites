@@ -28,26 +28,29 @@ including Winter's documentation. Only the two front pages have a speed limit. C
 - The markdown checks cover every `.md` file written here, and skip the generated pages and `.mdx`, which the formatter
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
   can.
-- The link check builds both sites and fails on any internal link or anchor that doesn't resolve in its own site, and on
-  any picture, video, script, style, or font a page loads from another host, naming the page. It does not follow links
-  to another site. It also fails when a page's `release` tag differs from `RELEASE`, or `development` without it, and
-  when a page lacks a title, a description, its own canonical address on its site's domain, or a preview picture that is
-  a file of its own site. Run both commands with the same `RELEASE` to check a given commit.
+- `sites:links` builds both sites and checks internal links statically, including whether a fragment names an anchor in
+  the destination HTML. It fails on any unresolved link or anchor and on any picture, video, script, style, or font a
+  page loads from another host, naming the page. It does not follow links to another site. It also fails when a page's
+  `release` tag differs from `RELEASE`, or `development` without it, and when a page lacks a title, a description, its
+  own canonical address on its site's domain, or a preview picture that is a file of its own site. Run both commands
+  with the same `RELEASE` to check a given commit.
 - The page, speed, and page-test checks need `tool:chromium`. Each check takes the site to check: its built directory,
   and for `sites:pages` its address, then optionally the pages to check, as files of the directory.
 - `sites:pages` reports the number checked, which must equal the number of HTML files built for a full run. An immediate
-  redirect counts once. Chromium checks the forwarding link with scripts enabled and blocked. The chain must reach a
-  built page without a loop. A non-redirect fails if it tries to navigate away during inspection. The destination gets
-  its own viewport checks in the full run. CI splits the Winter release build by file, then checks that the reports
-  cover every non-redirect once at each width and compares both document and Open Graph titles and descriptions across
-  the whole site separately at each width with scripts enabled and blocked. Missing Open Graph text falls back to the
-  document text. The check opens each non-redirect in Chromium, dark, at 390 pixels wide on a dense phone screen and at
-  1440, and fails on any WCAG 2.2 A or AA violation axe finds; a missing title or description, or one another page has;
-  a preview picture that is not on the site's address or does not load from the site; a request to another host during
-  load and scrolling with scripts on or blocked, or during three more seconds with scripts on; and a word or link that
-  is hidden, transparent, or missing with scripts blocked but seen with them. It does not see a request made later or as
-  the page closes, or words a script moves on screen. Each failure names the page, the rule and, for a viewport check,
-  the width.
+  redirect counts once. With scripts enabled and blocked, Chromium follows main-frame navigation to the exact arrival
+  URL and checks that the destination stays there through load and three more seconds. A loop, a missing page or another
+  navigation during that window fails the check. Reaching a URL with a fragment does not verify the anchor; run
+  `sites:links` for that. A non-redirect fails if it tries to navigate its main frame away during inspection. The
+  destination gets its own viewport checks in the full run. CI splits the Winter release build by file, then checks that
+  the reports cover every non-redirect once at each width and compares both document and Open Graph titles and
+  descriptions across the whole site separately at each width with scripts enabled and blocked. Missing Open Graph text
+  falls back to the document text. The check opens each non-redirect in Chromium, dark, at 390 pixels wide on a dense
+  phone screen and at 1440, and fails on any WCAG 2.2 A or AA violation axe finds; a missing title or description, or
+  one another page has; a preview picture that is not on the site's address or does not load from the site; a request to
+  another host during load and scrolling with scripts on or blocked, or during three more seconds with scripts on; and a
+  word or link that is hidden, transparent, or missing with scripts blocked but seen with them. It does not see a
+  request made later or as the page closes, or words a script moves on screen. Each failure names the page, the rule
+  and, for a viewport check, the width.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
 - `sites:pages-test` exercises representative faults including contrast, missing alt text, duplicate previews, off-site

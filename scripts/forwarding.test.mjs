@@ -35,11 +35,13 @@ test('the old-address generator follows immediate refreshes but preserves delaye
 	cpSync('sites/winter/dist/docs', docs, { recursive: true });
 	writeFileSync(join(docs, 'index.html'), `<meta content="0.0;url='start'" http-equiv="refresh">`);
 	writeFileSync(join(docs, 'start/index.html'), '<meta http-equiv="refresh" content="60;url=/docs/">');
+	writeFileSync(join(docs, 'workspace/index.html'), '<noscript><meta http-equiv="refresh" content="0;url=/docs/start/"></noscript><h1>Workspace</h1>');
 	const output = join(cwd, 'old');
 	execFileSync(process.execPath, [join(process.cwd(), 'scripts/forward-docs.mjs'), output], {
 		cwd, env: {}, timeout: 30000, maxBuffer: 16384,
 	});
 	assert.ok(text(join(output, 'index.html')).includes(`content="0;url=${origin}/docs/start/"`));
+	assert.ok(text(join(output, 'workspace/index.html')).includes(`location.replace("${origin}/docs/workspace/"`));
 });
 
 test('forwarding pages served under /winter-docs/', async (t) => {

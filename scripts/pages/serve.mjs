@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
 import { extname, join, normalize } from 'node:path';
+import { folderAddress, hostedFile } from './addresses.mjs';
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -27,18 +28,6 @@ const TYPES = {
 	'.xml': 'application/xml',
 };
 
-// Hosting adds a slash only to extensionless final segments. A dotted name without a slash is an object.
-export function folderAddress(pathname) {
-	const last = pathname.slice(pathname.lastIndexOf('/') + 1);
-	return last && !last.includes('.') ? `${pathname}/` : pathname;
-}
-
-// The object key after the host canonicalizes a folder address.
-export function hostedFile(pathname) {
-	const canonical = folderAddress(pathname);
-	return decodeURIComponent(canonical.slice(1)) + (canonical.endsWith('/') ? 'index.html' : '');
-}
-
 // Match the published protocol without writing a certificate or installing a trusted root.
 function listener(secure) {
 	if (!secure) return createServer();
@@ -56,10 +45,11 @@ export async function serve(dist, { delays = {}, secure = false } = {}) {
 		let path;
 		let file;
 		try {
-			const url = new URL(request.url, 'http://site');
+			const origin = `${secure ? 'https' : 'http'}://${request.headers.host}`;
+			const url = new URL(request.url, origin);
 			const canonical = folderAddress(url.pathname);
 			if (canonical !== url.pathname) {
-				response.writeHead(301, { location: canonical + url.search }).end();
+				response.writeHead(301, { location: origin + canonical + url.search }).end();
 				return;
 			}
 			path = decodeURIComponent(url.pathname);

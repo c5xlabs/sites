@@ -69,6 +69,22 @@ ${body}
 
 const rules = (failures) => failures.map((line) => line.replace(/^.*? px: /, ''));
 
+async function combineFailure(dist) {
+	const reports = join(dist, 'reports');
+	mkdirSync(reports);
+	// Keep browser ownership in the test process. Only the report reader needs a real exit status.
+	for (const index of ['0', '1']) {
+		assert.equal(await runPages([dist, ADDRESS, '--shard', index, '2', join(reports, `${index}.json`)]), 0);
+	}
+	const cli = fileURLToPath(new URL('./check-pages.mjs', import.meta.url));
+	const result = spawnSync(process.execPath, [cli, '--combine', reports], {
+		cwd: dist, env: {}, encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL', maxBuffer: 16384,
+	});
+	assert.ifError(result.error);
+	assert.equal(result.status, 1, result.stderr);
+	return result;
+}
+
 describe('sites:pages', () => {
 	test('passes a page without faults', async () => {
 		assert.deepEqual(await checkPages(site(), ADDRESS), []);
@@ -199,6 +215,9 @@ describe('sites:pages', () => {
 		assert.deepEqual(await checkPages(dist, ADDRESS, ['bad.html', 'good.html']), ['bad.html: redirect: invalid target /docs/v1.0']);
 		const server = await serve(dist);
 		try {
+			const folder = await fetch(`${server.origin}/docs?from=old`, { redirect: 'manual' });
+			assert.equal(folder.status, 301);
+			assert.equal(folder.headers.get('location'), `${server.origin}/docs/?from=old`);
 			assert.equal((await fetch(`${server.origin}/docs/v1.0`)).status, 404);
 			assert.equal((await fetch(`${server.origin}/docs/v1.0/`)).status, 200);
 		} finally {
@@ -206,9 +225,11 @@ describe('sites:pages', () => {
 		}
 	});
 
-	test('the link checker requires release metadata on inert and delayed refresh pages', () => {
+	test('the link checker requires metadata on inert, fallback and delayed refresh pages', () => {
 		const dist = site({ files: {
 			'inert.html': '<template><meta http-equiv="refresh" content="0;url=/absent/"></template>',
+			'nested.html': '<body><noscript><div><meta http-equiv="refresh" content="0;url=/"></div></noscript>',
+			'ordinary.html': '<noscript><meta http-equiv="refresh" content="0;url=/"></noscript><h1>Content</h1>',
 			'later.html': '<meta http-equiv="refresh" content="10;url=/missing/">',
 			'old.html': '<base href="/absent/"><meta http-equiv="refresh" content="0;url=index.html">',
 		} });
@@ -219,6 +240,9 @@ describe('sites:pages', () => {
 		assert.ifError(result.error);
 		assert.equal(result.status, 1);
 		assert.match(result.stderr, /inert.html: release says/);
+		assert.match(result.stderr, /ordinary.html: release says/);
+		assert.match(result.stderr, /nested.html: release says/);
+		assert.match(result.stderr, /ordinary.html: canonical address/);
 		assert.doesNotMatch(result.stderr, /inert.html: .*absent/);
 		assert.match(result.stderr, /later.html: release says/);
 		assert.ok(result.stderr.includes('later.html: /missing/'));
@@ -254,18 +278,7 @@ describe('sites:pages', () => {
 				location.replace('/missing/');
 			}
 		</script><meta http-equiv="refresh" content="0;url=/">`);
-		const reports = join(dist, 'reports');
-		mkdirSync(reports);
-		// Keep browser ownership in the test process. Only the report reader needs a real exit status.
-		for (const index of ['0', '1']) {
-			assert.equal(await runPages([dist, ADDRESS, '--shard', index, '2', join(reports, `${index}.json`)]), 0);
-		}
-		const cli = fileURLToPath(new URL('./check-pages.mjs', import.meta.url));
-		const result = spawnSync(process.execPath, [cli, '--combine', reports], {
-			cwd: dist, env: {}, encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL', maxBuffer: 16384,
-		});
-		assert.ifError(result.error);
-		assert.equal(result.status, 1, result.stderr);
+		const result = await combineFailure(dist);
 		assert.match(result.stdout, /7 pages checked .* 4 redirects/);
 		assert.doesNotMatch(result.stderr, /docs\/paired\.html|docs\/guide\/index\.html/);
 		assert.match(result.stderr, /start\.html: redirect: .*missing\/ \(404\).*scripts enabled/);
@@ -280,6 +293,30 @@ describe('sites:pages', () => {
 			}
 		}
 		assert.match(result.stderr, /^other.html at 1440 px: link preview: same og:title as index.html$/m);
+	});
+
+	test('the combined CLI catches departures after the final commit in each script mode', async () => {
+		const dist = site({
+			head: `<script>
+				if (location.search === '?from=old' && location.hash === '#intro') {
+					addEventListener('load', () => setTimeout(() => location.replace('/missing/'), 100));
+				}
+			</script>`,
+			files: {
+				'old.html': '<meta http-equiv="refresh" content="0;url=/?from=old#intro">',
+				'plain.html': '<meta http-equiv="refresh" content="0;url=/destination.html">',
+			},
+		});
+		const html = readFileSync(join(dist, 'index.html'), 'utf8');
+		writeFileSync(join(dist, 'destination.html'), html
+			.replace('A fixture page', 'Destination')
+			.replace('A page that passes every check.', 'Another page.')
+			.replace('</head>', '<noscript><meta http-equiv="refresh" content="2;url=/missing-plain/"></noscript></head>'));
+		const { stderr } = await combineFailure(dist);
+		assert.match(stderr, /old\.html: redirect: .*\?from=old#intro .*missing\/ \(404\) \(scripts enabled\)/);
+		assert.doesNotMatch(stderr, /old\.html: redirect: .*scripts blocked/);
+		assert.match(stderr, /plain\.html: redirect: .*missing-plain\/ \(404\) \(scripts blocked\)/);
+		assert.doesNotMatch(stderr, /plain\.html: redirect: .*scripts enabled/);
 	});
 
 	test('checks only the pages it is given', async () => {

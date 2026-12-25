@@ -196,10 +196,22 @@ async function checkNavigation(browser, site, file, chain, javaScriptEnabled) {
 	let index = 0;
 	let status;
 	let problem;
+	let departure;
+	const arrival = chain.at(-1);
 	try {
 		await page.route('**/*', (route) => new URL(route.request().url()).origin === site ? route.continue() : route.abort());
+		// Keep observing the arrival document: a script may forward only when the incoming
+		// address has a particular query or fragment. Record even a failed navigation request.
+		page.on('request', (request) => {
+			if (index === chain.length && request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+				departure ??= request.url();
+			}
+		});
 		page.on('response', (response) => {
-			if (response.request().isNavigationRequest() && response.frame() === page.mainFrame()) status = response.status();
+			if (response.request().isNavigationRequest() && response.frame() === page.mainFrame()) {
+				status = response.status();
+				if (index === chain.length) problem ??= failure(`left ${arrival} for ${response.url()} (${status})`);
+			}
 		});
 		const finished = page.waitForEvent('framenavigated', {
 			timeout: 5000,
@@ -213,12 +225,30 @@ async function checkNavigation(browser, site, file, chain, javaScriptEnabled) {
 			},
 		});
 		await Promise.all([finished, page.goto(chain[0], { waitUntil: 'commit' })]);
-		return problem;
+		if (problem) return problem;
+		await page.waitForLoadState('load', { timeout: 10000 });
+		await page.waitForTimeout(LINGER_MS);
+		if (problem) return problem;
+		if (departure || page.url() !== arrival) return failure(`left ${arrival} for ${departure ?? page.url()}`);
 	} catch (error) {
-		return failure(`could not confirm ${chain[index]}: ${error.message.split('\n')[0]}`);
+		return problem ?? failure(`could not confirm ${chain[index] ?? arrival}: ${error.message.split('\n')[0]}`);
 	} finally {
 		await page.close();
 	}
+}
+
+// Bound the number of open tabs while keeping diagnostics in manifest order.
+async function runJobs(jobs, run) {
+	const results = [];
+	let next = 0;
+	const worker = async () => {
+		while (next < jobs.length) {
+			const index = next++;
+			results[index] = await run(jobs[index]);
+		}
+	};
+	await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+	return results;
 }
 
 export async function scan(dist, address, only = [], index = 0, count = 1) {
@@ -236,7 +266,7 @@ export async function scan(dist, address, only = [], index = 0, count = 1) {
 	}
 	if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 	const files = pages.filter((_, i) => i % count === index);
-	const { redirects: candidates, chains, fallbacks, failures } = checkRedirects(dist, site, pagesOnDisk, files);
+	const { redirects, chains, fallbacks, failures } = checkRedirects(dist, site, pagesOnDisk, files);
 	// Keep the real document origin and let Chromium handle HTTP redirects. Only this browser
 	// maps the declared host to the local build. All other DNS lookups fail closed.
 	const { hostname, protocol } = new URL(site);
@@ -248,36 +278,27 @@ export async function scan(dist, address, only = [], index = 0, count = 1) {
 		await server.close();
 		throw error;
 	});
-	const redirects = [];
-	const results = [];
 	try {
-		for (const file of candidates) {
-			const chain = chains.get(file);
-			const before = failures.length;
-			if (chain) {
-				for (const enabled of [true, false]) {
-					const failure = await checkNavigation(browser, site, file, chain, enabled);
-					if (failure) failures.push(failure);
-				}
-			}
-			// A noscript refresh alone doesn't establish that the scripted page only forwards.
-			if (!fallbacks.has(file) || (chain && failures.length === before)) redirects.push(file);
+		const probes = [...chains].flatMap(([file, chain]) => [true, false].map((enabled) => ({ file, chain, enabled })));
+		const diagnostics = await runJobs(probes, ({ file, chain, enabled }) => checkNavigation(browser, site, file, chain, enabled));
+		const confirmed = new Set(fallbacks);
+		for (const [index, failure] of diagnostics.entries()) {
+			if (!failure) continue;
+			failures.push(failure);
+			confirmed.delete(probes[index].file);
+		}
+		for (const file of confirmed) {
+			if (chains.has(file)) redirects.push(file);
 		}
 		const jobs = files.filter((file) => !redirects.includes(file)).flatMap((file) => WIDTHS.map((width) => ({ file, width })));
-		let next = 0;
-		const worker = async () => {
-			while (next < jobs.length) {
-				const index = next++;
-				const { file, width } = jobs[index];
-				results[index] = { file, width, ...(await checkPage(browser, server, site, file, width)) };
-			}
-		};
-		await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+		const results = await runJobs(jobs, async ({ file, width }) => ({
+			file, width, ...(await checkPage(browser, server, site, file, width)),
+		}));
+		return { pages, redirects, results, failures };
 	} finally {
 		await browser.close();
 		await server.close();
 	}
-	return { pages, redirects, results, failures };
 }
 
 // Check coverage and preview uniqueness across all workers, including pages in different CI jobs.

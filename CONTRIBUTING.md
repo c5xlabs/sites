@@ -69,9 +69,12 @@ tag at <https://c5xlabs.com/> names it within ten minutes.
 
 ### Retrying a publish
 
-- For failed checks, follow the [CI retry guidance](#delivery): the browser jobs use `checked-sites` and the comparison
-  uses shard reports. For a failed deployment, retry the deployment job while its `studio` artifact is available (one
-  day). After expiry, start a fresh run on `master`.
+- For failed checks, retry the affected job and its dependents as described in [Delivery](#delivery). Browser jobs use
+  `checked-sites`; comparison uses shard reports. Do not rerun the whole Publish workflow: the release job cannot upload
+  `studio` twice in a run. If the release job must run again or a required artifact has expired, start a fresh Publish
+  run on `master`.
+- For a failed deployment, retry the deployment job with its original `studio` artifact (kept for one day). After
+  expiry, start a fresh run on `master`.
 - Retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish runs even at that tip.
   To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
 - Keep the publish workflow's run numbering intact. Before changing live files, every publish or restore records its run
