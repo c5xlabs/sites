@@ -7,6 +7,7 @@
 // preview picture on that domain that the site serves.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { hostedFile } from './pages/serve.mjs';
 import { checkRedirects } from './pages/redirects.mjs';
 import { addresses, manifest, winter } from './old-addresses.mjs';
 
@@ -91,10 +92,8 @@ for (const page of pages) {
 		const target = new URL(decode(raw), url);
 		if (target.host !== 'site') continue;
 		checked += 1;
-		const path = decodeURIComponent(target.pathname);
-		let file = join(dist, path);
-		if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-		if (!existsSync(file)) {
+		const file = join(dist, hostedFile(target.pathname));
+		if (!existsSync(file) || !statSync(file).isFile()) {
 			broken.push(`${page}: ${raw}`);
 		} else if (target.hash && file.endsWith('.html')) {
 			const id = decodeURIComponent(target.hash.slice(1));
@@ -107,10 +106,6 @@ for (const page of pages) {
 const tag = (source, pattern) => source.match(pattern)?.[1];
 const meta = (source, key) =>
 	tag(source, new RegExp(`<meta\\s+(?:name|property)="${key}"\\s+content="([^"]*)"`));
-const fileOf = (path) => {
-	const file = join(dist, decodeURIComponent(path));
-	return existsSync(file) && statSync(file).isDirectory() ? join(file, 'index.html') : file;
-};
 let heads = 0;
 for (const page of pages) {
 	const source = html.get(page);
@@ -130,7 +125,7 @@ for (const page of pages) {
 	} else {
 		const picture = new URL(decode(image));
 		if (picture.origin !== origin) broken.push(`${page}: preview picture ${image} is not on ${origin}`);
-		else if (!existsSync(fileOf(picture.pathname)) || picture.pathname.endsWith('/')) {
+		else if (!statSync(join(dist, hostedFile(picture.pathname)), { throwIfNoEntry: false })?.isFile() || picture.pathname.endsWith('/')) {
 			broken.push(`${page}: preview picture ${image} is no file of the site`);
 		}
 	}

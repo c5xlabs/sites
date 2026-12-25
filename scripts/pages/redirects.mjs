@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'parse5';
+import { folderAddress, hostedFile } from './serve.mjs';
 
 // Walk the document, not comments, script text or the separate contents of a template.
 function refresh(html) {
@@ -28,18 +29,16 @@ function refresh(html) {
 	return visit(parse(html)) ?? delayed;
 }
 
-// Resolve the same directory indexes as the local static server, with or without a trailing slash.
+// Only a folder address resolves to an index. The next relative refresh uses the canonical address.
 function destination(url, site, pages) {
 	if (url?.origin !== site) return;
-	let path;
 	try {
-		path = decodeURIComponent(url.pathname.slice(1));
+		const file = hostedFile(url.pathname);
+		if (pages.has(file)) return file;
 	} catch {
+		// A malformed escape cannot name a built page.
 		return;
 	}
-	if (pages.has(path)) return path;
-	const index = join(path, 'index.html');
-	if (pages.has(index)) return index;
 }
 
 // A chain may leave the shard. Resolve against all built files, tracking their names rather than URL aliases.
@@ -76,6 +75,8 @@ export function checkRedirects(dist, site, pages, files) {
 				break;
 			}
 			if (seen.size === 1) targets.set(file, url);
+			url = new URL(url);
+			url.pathname = folderAddress(url.pathname);
 			seen.add(next);
 			link = targetOf(next);
 		}

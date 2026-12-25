@@ -16,10 +16,12 @@
 - **Required checks**: `Markdown`, `Build`, `Pages`, and `Imported pages`, enforced on pull requests. No approval is
   required.
 
-`Pages` combines Winter shard reports. Rerunning only `Pages` retries the download and comparison, not the browser
-checks. For a transient browser failure, rerun the affected Winter shard and its dependent jobs while the build is
-available (one day). If the build or any required report (30 days) has expired, rerun all jobs. For a page fault, fix
-the source and push a new commit.
+In the standalone `CI` workflow, `Pages` combines Winter shard reports only after its prerequisite jobs succeed. Retry a
+failed prerequisite first. For a transient browser failure recorded in a successful shard, rerun that shard and its
+dependent jobs using the release build (kept for one day). Rerun only `Pages` to retry report download or comparison;
+that needs just the reports (kept for 30 days). If a required artifact has expired, rerun all jobs. For a page fault,
+fix the source and push a new commit. To refresh a pull request preview, follow
+[Previewing a pull request](#previewing-a-pull-request) instead.
 
 ### Previewing a pull request
 

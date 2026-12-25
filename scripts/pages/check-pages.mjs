@@ -44,7 +44,7 @@ const content = (page) =>
 	});
 
 /** Opens `path` in a fresh context; every request to another host is recorded and refused. */
-async function open(browser, origin, path, width, javaScriptEnabled) {
+async function open(browser, origin, path, width, javaScriptEnabled, fail) {
 	const context = await browser.newContext({
 		viewport: { width, height: 900 },
 		deviceScaleFactor: DENSITY[width],
@@ -52,15 +52,25 @@ async function open(browser, origin, path, width, javaScriptEnabled) {
 		javaScriptEnabled,
 	});
 	const foreign = [];
+	const page = await context.newPage();
+	let requested = false;
 	await context.route('**/*', (route) => {
-		const url = route.request().url();
+		const request = route.request();
+		const url = request.url();
+		// Never let a refresh or script substitute a different document for the one being audited.
+		if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+			if (requested) {
+				fail('unexpected navigation', url);
+				return route.fulfill({ status: 204 });
+			}
+			requested = true;
+		}
 		if (/^https?:/.test(url) && new URL(url).origin !== origin) {
 			foreign.push(url);
 			return route.abort();
 		}
 		return route.continue();
 	});
-	const page = await context.newPage();
 	// A WebSocket passes no route, so it is recorded as it opens.
 	page.on('websocket', (socket) => {
 		const url = new URL(socket.url());
@@ -118,7 +128,7 @@ async function checkPage(browser, server, site, file, width) {
 	let head = {};
 	let plainHead = {};
 	try {
-		const { context, page, foreign } = await open(browser, server.origin, path, width, true);
+		const { context, page, foreign } = await open(browser, server.origin, path, width, true, fail);
 		try {
 			for (const url of new Set(foreign)) fail('request to another host', url);
 			// A hint opens a connection to its host before any request, which tells that host of the reader too.
@@ -137,7 +147,7 @@ async function checkPage(browser, server, site, file, width) {
 
 			head = await preview(page, context, server.origin, site, fail);
 			const scripted = await content(page);
-			const plain = await open(browser, server.origin, path, width, false);
+			const plain = await open(browser, server.origin, path, width, false, fail);
 			try {
 				for (const url of new Set(plain.foreign)) {
 					if (!foreign.includes(url)) fail('request to another host', `${url} (with scripts blocked)`);
@@ -175,23 +185,33 @@ export async function checkPages(dist, address, only = []) {
 	return summarize([await scan(dist, address, only)]).failures;
 }
 
-// Confirm the browser takes the predicted first hop before granting a viewport exemption.
-// Serve only the forwarding file and stop at the next navigation, even if the target is another redirect.
-async function checkNavigation(browser, dist, site, file, target) {
-	const page = await browser.newPage({ javaScriptEnabled: false });
+// Use the published origin for relative and absolute links, but answer every request from the built site.
+// Inspect the first navigation response before any further redirect can hide a wrong hop.
+async function checkNavigation(browser, server, site, file, target, javaScriptEnabled) {
+	const page = await browser.newPage({ javaScriptEnabled, serviceWorkers: 'block' });
+	const mode = javaScriptEnabled ? 'enabled' : 'blocked';
+	const failure = (detail) => `${file}: redirect: ${detail} (scripts ${mode})`;
 	try {
 		const start = new URL(file.replace(/(^|\/)index\.html$/, '$1'), site);
-		await page.route('**/*', (route) => {
-			const request = route.request();
-			if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return route.abort();
-			if (request.url() === start.href) return route.fulfill({ path: join(dist, file) });
-			return route.fulfill({ contentType: 'text/html', body: '' });
+		await page.route('**/*', async (route) => {
+			const url = new URL(route.request().url());
+			if (url.origin !== site) return route.abort();
+			const response = await page.request.get(server.origin + url.pathname + url.search);
+			await route.fulfill({ response });
 		});
-		await page.goto(start.href, { waitUntil: 'commit' });
+		const [response] = await Promise.all([
+			page.waitForResponse((res) => res.request().isNavigationRequest() && res.frame() === page.mainFrame()
+				&& res.url() !== start.href, { timeout: 5000 }),
+			page.goto(start.href, { waitUntil: 'commit' }),
+		]);
+		if (response.url() !== target.href.split('#')[0]) {
+			return failure(`reached ${response.url()} (${response.status()}) instead of ${target.href}`);
+		}
+		if (!response.ok()) return failure(`${response.url()} returned ${response.status()}`);
 		await page.waitForURL((url) => url.href !== start.href, { timeout: 5000, waitUntil: 'commit' });
-		if (page.url() !== target.href) return `${file}: redirect: reached ${page.url()} instead of ${target.href}`;
+		if (page.url() !== target.href) return failure(`reached ${page.url()} instead of ${target.href}`);
 	} catch (error) {
-		return `${file}: redirect: could not confirm ${target.href}: ${error.message.split('\n')[0]}`;
+		return failure(`could not confirm ${target.href}: ${error.message.split('\n')[0]}`);
 	} finally {
 		await page.close();
 	}
@@ -221,8 +241,10 @@ export async function scan(dist, address, only = [], index = 0, count = 1) {
 		for (const file of redirects) {
 			const target = targets.get(file);
 			if (!target) continue;
-			const failure = await checkNavigation(browser, dist, site, file, target);
-			if (failure) failures.push(failure);
+			for (const enabled of [true, false]) {
+				const failure = await checkNavigation(browser, server, site, file, target, enabled);
+				if (failure) failures.push(failure);
+			}
 		}
 		let next = 0;
 		const worker = async () => {

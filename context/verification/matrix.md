@@ -32,21 +32,24 @@ including Winter's documentation. Only the two front pages have a speed limit. C
 - The page, speed, and page-test checks need `tool:chromium`. Each check takes the site to check: its built directory,
   and for `sites:pages` its address, then optionally the pages to check, as files of the directory.
 - `sites:pages` reports the number checked, which must equal the number of HTML files built for a full run. An immediate
-  redirect counts once. The check follows its link until it reaches a built page, failing on a missing target or loop.
-  The destination gets its own viewport checks in the full run. CI splits the Winter release build by file, then checks
-  that the reports cover every non-redirect once at each width and compares both document and Open Graph titles and
-  descriptions across the whole site separately at each width with scripts enabled and blocked. Missing Open Graph text
-  falls back to the document text. The check opens each non-redirect in Chromium, dark, at 390 pixels wide on a dense
-  phone screen and at 1440, and fails on any WCAG 2.2 A or AA violation axe finds; a missing title or description, or
-  one another page has; a preview picture that is not on the site's address or does not load from the site; a request to
-  another host during load and scrolling with scripts on or blocked, or during three more seconds with scripts on; and a
-  word or link that is hidden, transparent, or missing with scripts blocked but seen with them. It does not see a
-  request made later or as the page closes, or words a script moves on screen. Each failure names the page, the rule
-  and, for a viewport check, the width.
+  redirect counts once. Chromium checks the forwarding link with scripts enabled and blocked. The chain must reach a
+  built page without a loop. A non-redirect fails if it tries to navigate away during inspection. The destination gets
+  its own viewport checks in the full run. CI splits the Winter release build by file, then checks that the reports
+  cover every non-redirect once at each width and compares both document and Open Graph titles and descriptions across
+  the whole site separately at each width with scripts enabled and blocked. Missing Open Graph text falls back to the
+  document text. The check opens each non-redirect in Chromium, dark, at 390 pixels wide on a dense phone screen and at
+  1440, and fails on any WCAG 2.2 A or AA violation axe finds; a missing title or description, or one another page has;
+  a preview picture that is not on the site's address or does not load from the site; a request to another host during
+  load and scrolling with scripts on or blocked, or during three more seconds with scripts on; and a word or link that
+  is hidden, transparent, or missing with scripts blocked but seen with them. It does not see a request made later or as
+  the page closes, or words a script moves on screen. Each failure names the page, the rule and, for a viewport check,
+  the width.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
-- `sites:pages-test` gives `sites:pages` a page for each fault it must catch, including a nested documentation page with
-  no description, and `sites:speed` a page whose main picture is delayed by three seconds.
+- `sites:pages-test` exercises representative faults including contrast, missing alt text, duplicate previews, off-site
+  requests, script-only words and broken forwarding links. It checks that a nested documentation page with no
+  description is named with its rule at both widths, and that the combined CLI reports a delayed navigation and the
+  original page's missing alt text. It also tests front-page speed with and without a three-second picture delay.
 - The publish test requires Python 3 for a stand-in `aws` command. In preview mode it checks both PR folders,
   revalidation, paginated cleanup, and waiting for invalidation, including a failed wait. In production it checks that
   only studio files are uploaded, in order and with the right headers, that a failed upload stops before deletion, and

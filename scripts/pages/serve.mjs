@@ -25,20 +25,38 @@ const TYPES = {
 	'.xml': 'application/xml',
 };
 
+// Hosting adds a slash only to extensionless final segments. A dotted name without a slash is an object.
+export function folderAddress(pathname) {
+	const last = pathname.slice(pathname.lastIndexOf('/') + 1);
+	return last && !last.includes('.') ? `${pathname}/` : pathname;
+}
+
+// The object key after the host canonicalizes a folder address.
+export function hostedFile(pathname) {
+	const canonical = folderAddress(pathname);
+	return decodeURIComponent(canonical.slice(1)) + (canonical.endsWith('/') ? 'index.html' : '');
+}
+
 /** Starts the server. Resolves to its `origin` and a `close` function. */
 export async function serve(dist, { delays = {} } = {}) {
 	const server = createServer((request, response) => {
 		let path;
+		let file;
 		try {
-			path = decodeURIComponent(new URL(request.url, 'http://site').pathname);
+			const url = new URL(request.url, 'http://site');
+			const canonical = folderAddress(url.pathname);
+			if (canonical !== url.pathname) {
+				response.writeHead(301, { location: canonical + url.search }).end();
+				return;
+			}
+			path = decodeURIComponent(url.pathname);
+			file = join(dist, normalize('/' + hostedFile(url.pathname)));
 		} catch {
 			response.writeHead(400).end();
 			return;
 		}
-		let file = join(dist, normalize(path));
-		if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
 		let status = 200;
-		if (!file.startsWith(dist) || !existsSync(file)) {
+		if (!file.startsWith(dist) || !existsSync(file) || !statSync(file).isFile()) {
 			file = join(dist, '404.html');
 			status = 404;
 		}

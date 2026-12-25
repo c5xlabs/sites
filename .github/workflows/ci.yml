@@ -52,8 +52,10 @@ jobs:
         run: npm run check:links
       - name: Check old documentation addresses
         run: |
-          npx playwright install --with-deps chromium --only-shell
+          npx playwright install --with-deps chromium
           npm run test:forwarding
+      - name: Test the page checks
+        run: npm run test:pages
 
   # Start the shards as soon as the release is ready, independently of the development build and its fixtures.
   release:
@@ -103,7 +105,8 @@ jobs:
           retention-days: 1
 
   front-pages:
-    name: Studio, speed and page fixtures
+    name: Studio and front page speed
+    needs: release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -117,16 +120,14 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Test the checks
-        run: npm run test:pages
-      - name: Build the studio site
-        run: npm run build --workspace @c5xlabs/studio
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.preview-sha && 'preview' || 'checked-sites' }}
+          path: sites
       - name: Check the studio pages
         run: npm run check:pages -- sites/studio/dist https://c5xlabs.com
       - name: Check the studio front page's speed
         run: npm run check:speed -- sites/studio/dist
-      - name: Build the Winter site
-        run: npm run build --workspace @c5xlabs/winter
       - name: Check Winter's front page's speed
         run: npm run check:speed -- sites/winter/dist
 
@@ -137,7 +138,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        index: [0, 1, 2, 3, 4, 5, 6, 7]
+        index: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -165,11 +166,11 @@ jobs:
 
   pages:
     name: Pages
-    needs: [front-pages, winter-pages]
+    needs: [build, front-pages, winter-pages]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - if: needs.front-pages.result != 'success' || needs.winter-pages.result != 'success'
+      - if: needs.build.result != 'success' || needs.front-pages.result != 'success' || needs.winter-pages.result != 'success'
         run: exit 1
       - uses: actions/checkout@v4
         with:

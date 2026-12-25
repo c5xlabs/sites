@@ -1,4 +1,4 @@
-// `sites:pages-test`: the page and speed checks fail a page for each fault the spec names, and pass one without it.
+// `sites:pages-test`: representative page and speed faults, plus passing controls.
 // Run with `node --test scripts/pages/pages.test.mjs`.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -163,6 +163,23 @@ describe('sites:pages', () => {
 		}
 	});
 
+	test('slashless dotted names are objects, while folder addresses serve the index', async () => {
+		const dist = site({ files: {
+			'bad.html': '<meta http-equiv="refresh" content="0;url=/docs/v1.0">',
+			'good.html': '<meta http-equiv="refresh" content="0;url=/docs/v1.0/">',
+		} });
+		mkdirSync(join(dist, 'docs/v1.0'), { recursive: true });
+		copyFileSync(join(dist, 'index.html'), join(dist, 'docs/v1.0/index.html'));
+		assert.deepEqual(await checkPages(dist, ADDRESS, ['bad.html', 'good.html']), ['bad.html: redirect: invalid target /docs/v1.0']);
+		const server = await serve(dist);
+		try {
+			assert.equal((await fetch(`${server.origin}/docs/v1.0`)).status, 404);
+			assert.equal((await fetch(`${server.origin}/docs/v1.0/`)).status, 200);
+		} finally {
+			await server.close();
+		}
+	});
+
 	test('the link checker requires release metadata on inert and delayed refresh pages', () => {
 		const dist = site({ files: {
 			'inert.html': '<template><meta http-equiv="refresh" content="0;url=/absent/"></template>',
@@ -192,6 +209,16 @@ describe('sites:pages', () => {
 			document.querySelector('meta[property="og:description"]').content = 'Other preview';
 			if (innerWidth === 1440) document.querySelector('meta[property="og:title"]').content = 'First';
 		</script></head>`));
+		mkdirSync(join(dist, 'docs/old'), { recursive: true });
+		writeFileSync(join(dist, 'docs/old/index.html'), `<script>location.replace('/missing/')</script>
+			<meta http-equiv="refresh" content="0;url=/">`);
+		writeFileSync(join(dist, 'docs/delayed.html'), html
+			.replace('A fixture page', 'Delayed')
+			.replace('A page that passes every check.', 'Delayed description')
+			.replace('content="First"', 'content="Delayed"')
+			.replace('content="Shared"', 'content="Delayed preview"')
+			.replace('</head>', '<meta http-equiv="refresh" content="2;url=/?from=docs"></head>')
+			.replace('</main>', '<img src="/preview.png"></main>'));
 		const reports = join(dist, 'reports');
 		mkdirSync(reports);
 		// Keep browser ownership in the test process. Only the report reader needs a real exit status.
@@ -204,8 +231,12 @@ describe('sites:pages', () => {
 		});
 		assert.ifError(result.error);
 		assert.equal(result.status, 1, result.stderr);
-		assert.match(result.stdout, /2 pages checked .* 7 failures/);
+		assert.match(result.stdout, /4 pages checked .* 1 redirects/);
+		assert.match(result.stderr, /docs\/old\/index.html: redirect: .*missing\/ \(404\).*scripts enabled/);
+		assert.doesNotMatch(result.stderr, /docs\/old\/index.html: redirect: .*scripts blocked/);
 		for (const width of [390, 1440]) {
+			assert.ok(result.stderr.includes(`docs/delayed.html at ${width} px: unexpected navigation:`), result.stderr);
+			assert.ok(result.stderr.includes(`docs/delayed.html at ${width} px: accessibility image-alt:`), result.stderr);
 			for (const key of ['title', 'description', 'og:description']) {
 				assert.ok(result.stderr.includes(`other.html at ${width} px: link preview: same ${key} as index.html (with scripts blocked)`), result.stderr);
 			}
