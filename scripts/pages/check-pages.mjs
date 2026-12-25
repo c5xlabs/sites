@@ -43,16 +43,30 @@ const content = (page) =>
 		return { words, links };
 	});
 
-/** Opens `path` in a fresh context; every request to another host is recorded and refused. */
-async function open(browser, origin, path, width, javaScriptEnabled, fail) {
-	const context = await browser.newContext({
+// Forwarding and content audits must see the same media queries and script settings.
+function reader(width, javaScriptEnabled) {
+	return {
 		viewport: { width, height: 900 },
 		deviceScaleFactor: DENSITY[width],
 		colorScheme: 'dark',
 		ignoreHTTPSErrors: true,
 		serviceWorkers: 'block',
 		javaScriptEnabled,
-	});
+	};
+}
+
+/** Transfer ownership to the caller only after the page has opened successfully. */
+async function open(browser, origin, path, width, javaScriptEnabled, fail) {
+	const context = await browser.newContext(reader(width, javaScriptEnabled));
+	try {
+		return await load(context, origin, path, javaScriptEnabled, fail);
+	} catch (error) {
+		await context.close().catch(() => {});
+		throw error;
+	}
+}
+
+async function load(context, origin, path, javaScriptEnabled, fail) {
 	const foreign = [];
 	const page = await context.newPage();
 	let requested = false;
@@ -92,6 +106,20 @@ async function open(browser, origin, path, width, javaScriptEnabled, fail) {
 	return { context, page, foreign };
 }
 
+// An image content type can come from the filename alone. Ask the browser to decode the resource.
+function decodes(page, src) {
+	return page.evaluate(async (url) => {
+		const image = new Image();
+		image.src = url;
+		try {
+			await image.decode();
+			return image.naturalWidth > 0 && image.naturalHeight > 0;
+		} catch {
+			return false;
+		}
+	}, src);
+}
+
 async function preview(page, context, origin, site, fail) {
 	const head = await page.evaluate(() => ({
 		title: document.title.trim(),
@@ -117,6 +145,8 @@ async function preview(page, context, origin, site, fail) {
 		const type = response.headers()['content-type'] ?? '';
 		if (!response.ok() || !type.startsWith('image/')) {
 			fail('link preview', `preview picture ${head.image} does not load (${response.status()} ${type})`);
+		} else if (!await decodes(page, head.image)) {
+			fail('link preview', `preview picture ${head.image} cannot be decoded`);
 		}
 	}
 	return head;
@@ -189,10 +219,10 @@ export async function checkPages(dist, address, only = []) {
 
 // Follow the whole chain in one tab. HTTP folder redirects happen before document commit;
 // each committed document must match its canonical address, including the query and fragment.
-async function checkNavigation(browser, site, file, chain, javaScriptEnabled) {
-	const page = await browser.newPage({ javaScriptEnabled, ignoreHTTPSErrors: true, serviceWorkers: 'block' });
+async function checkNavigation(browser, site, file, chain, width, javaScriptEnabled) {
+	const page = await browser.newPage(reader(width, javaScriptEnabled));
 	const mode = javaScriptEnabled ? 'enabled' : 'blocked';
-	const failure = (detail) => `${file}: redirect: ${detail} (scripts ${mode})`;
+	const failure = (detail) => `${file}: redirect: at ${width} px: ${detail} (scripts ${mode})`;
 	let index = 0;
 	let status;
 	let problem;
@@ -212,6 +242,10 @@ async function checkNavigation(browser, site, file, chain, javaScriptEnabled) {
 				status = response.status();
 				if (index === chain.length) problem ??= failure(`left ${arrival} for ${response.url()} (${status})`);
 			}
+		});
+		// Fragment changes can come and go without a network request.
+		page.on('framenavigated', (frame) => {
+			if (index === chain.length && frame === page.mainFrame() && frame.url() !== arrival) departure ??= frame.url();
 		});
 		const finished = page.waitForEvent('framenavigated', {
 			timeout: 5000,
@@ -279,8 +313,10 @@ export async function scan(dist, address, only = [], index = 0, count = 1) {
 		throw error;
 	});
 	try {
-		const probes = [...chains].flatMap(([file, chain]) => [true, false].map((enabled) => ({ file, chain, enabled })));
-		const diagnostics = await runJobs(probes, ({ file, chain, enabled }) => checkNavigation(browser, site, file, chain, enabled));
+		const probes = [...chains].flatMap(([file, chain]) => WIDTHS.flatMap((width) =>
+			[true, false].map((enabled) => ({ file, chain, width, enabled }))));
+		const diagnostics = await runJobs(probes, ({ file, chain, width, enabled }) =>
+			checkNavigation(browser, site, file, chain, width, enabled));
 		const confirmed = new Set(fallbacks);
 		for (const [index, failure] of diagnostics.entries()) {
 			if (!failure) continue;

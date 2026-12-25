@@ -7,6 +7,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
+import { describe as description } from '../../sites/winter/src/plugins/describe.mjs';
 import { chromium } from 'playwright';
 import { serve } from './serve.mjs';
 import { checkPages, runPages, scan, summarize } from './check-pages.mjs';
@@ -86,6 +87,24 @@ async function combineFailure(dist) {
 }
 
 describe('sites:pages', { concurrency: 2 }, () => {
+	test('descriptions skip standalone references but retain an explanation in the same paragraph', () => {
+		const reference = 'See [settings resolution](/settings/) for precedence and the tuning inventory.';
+		assert.equal(description(`${reference}\n\nA forge hosts repositories.`), 'A forge hosts repositories.');
+		assert.equal(description(`${reference} These keys belong to the graph.`),
+			'See settings resolution for precedence and the tuning inventory. These keys belong to the graph.');
+	});
+
+	test('the combined CLI audits phone content behind a desktop-only forwarder', async () => {
+		const dist = site({ files: {
+			'conditional.html': `<script>if (innerWidth >= 1000) location.replace('/')</script>
+				<noscript><meta http-equiv="refresh" content="0;url=/"></noscript><img src="/preview.png">`,
+		} });
+		const { stderr } = await combineFailure(dist);
+		assert.match(stderr, /conditional\.html at 390 px: accessibility image-alt:/);
+		assert.match(stderr, /conditional\.html: redirect: at 390 px: .*scripts enabled/);
+		assert.doesNotMatch(stderr, /conditional\.html: redirect: at 1440 px/);
+	});
+
 	test('passes a page without faults', async () => {
 		assert.deepEqual(await checkPages(site(), ADDRESS), []);
 	});
@@ -108,6 +127,7 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		['too little contrast', { body: '<p style="color: #2a2236">Words nobody can read.</p>' }, /accessibility color-contrast/],
 		['a picture without a text equivalent', { body: '<img src="/preview.png" width="40" height="40">' }, /accessibility image-alt/],
 		['no description', { description: '' }, /link preview: no description/],
+		['a corrupt PNG', { files: { 'preview.png': 'not an image' } }, /link preview: preview picture .* cannot be decoded/],
 		['a preview picture that is missing', { writePreview: false }, /link preview: preview picture .* does not load \(404/],
 		['a request to another host', { head: '<link rel="stylesheet" href="https://elsewhere.test/style.css">' }, /request to another host: https:\/\/elsewhere\.test\/style\.css/],
 		['a request to another host with scripts blocked', { body: '<noscript><img src="https://elsewhere.test/t.gif" alt=""></noscript>' }, /request to another host: https:\/\/elsewhere\.test\/t\.gif \(with scripts blocked\)/],
@@ -292,18 +312,21 @@ describe('sites:pages', { concurrency: 2 }, () => {
 				assert.ok(result.stderr.includes(`other.html at ${width} px: link preview: same ${key} as index.html (with scripts blocked)`), result.stderr);
 			}
 		}
+		assert.doesNotMatch(result.stderr, /^other\.html at 390 px: link preview: same og:title as index\.html$/m);
 		assert.match(result.stderr, /^other.html at 1440 px: link preview: same og:title as index.html$/m);
 	});
 
 	test('the combined CLI catches departures after the final commit in each script mode', async () => {
 		const dist = site({
 			head: `<script>
+				if (location.search === '?fragment') { location.hash = 'temporary'; history.replaceState(null, '', '?fragment'); }
 				if (location.search === '?from=old' && location.hash === '#intro') {
 					addEventListener('load', () => setTimeout(() => location.replace('/missing/'), 100));
 				}
 			</script>`,
 			files: {
 				'old.html': '<meta http-equiv="refresh" content="0;url=/?from=old#intro">',
+				'fragment.html': '<meta http-equiv="refresh" content="0;url=/?fragment">',
 				'plain.html': '<meta http-equiv="refresh" content="0;url=/destination.html">',
 			},
 		});
@@ -313,6 +336,7 @@ describe('sites:pages', { concurrency: 2 }, () => {
 			.replace('A page that passes every check.', 'Another page.')
 			.replace('</head>', '<noscript><meta http-equiv="refresh" content="2;url=/missing-plain/"></noscript></head>'));
 		const { stderr } = await combineFailure(dist);
+		assert.match(stderr, /fragment\.html: redirect: .*#temporary .*scripts enabled/);
 		assert.match(stderr, /old\.html: redirect: .*\?from=old#intro .*missing\/ \(404\) \(scripts enabled\)/);
 		assert.doesNotMatch(stderr, /old\.html: redirect: .*scripts blocked/);
 		assert.match(stderr, /plain\.html: redirect: .*missing-plain\/ \(404\) \(scripts blocked\)/);

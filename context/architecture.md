@@ -21,7 +21,9 @@ One npm workspace, with one lockfile. Each site builds to static files that need
   `development` without it.
 - The documentation takes the look through Starlight, dark only: `src/styles/docs.css` sets Starlight's variables from
   `look`'s `tokens.css`, and `src/components/` overrides its site title and theme components. `src/route-data.ts` gives
-  each page the `release` tag, the preview picture, and a description made from its first paragraph where it has none. A
-  page file is never edited for its look or its head.
+  each page the `release` tag, the preview picture, and a description from its first prose paragraph if none is
+  supplied. The fallback skips a single-sentence paragraph starting with `See [link](…)`, including any explanation in
+  that sentence. It keeps the reference when another sentence follows in the same paragraph. A page file is never edited
+  for its look or its head.
 - The second `docs` in `src/content/docs/docs/` is the address: Starlight serves its content folder from the root of the
   site, so the folder inside it puts every documentation page under `/docs/`.
