@@ -38,10 +38,32 @@ test('the old-address generator follows immediate refreshes but preserves delaye
 	writeFileSync(join(docs, 'workspace/index.html'), '<noscript><meta http-equiv="refresh" content="0;url=/docs/start/"></noscript><h1>Workspace</h1>');
 	const output = join(cwd, 'old');
 	execFileSync(process.execPath, [join(process.cwd(), 'scripts/forward-docs.mjs'), output], {
-		cwd, env: {}, timeout: 30000, maxBuffer: 16384,
+		cwd, env: { TMPDIR: tmpdir() }, timeout: 30000, maxBuffer: 16384,
 	});
 	assert.ok(text(join(output, 'index.html')).includes(`content="0;url=${origin}/docs/start/"`));
 	assert.ok(text(join(output, 'workspace/index.html')).includes(`location.replace("${origin}/docs/workspace/"`));
+});
+
+test('both gates and the old-address generator agree on a script and noscript forwarder', (t) => {
+	const cwd = scratch(t);
+	const dist = join(cwd, 'sites/winter/dist');
+	cpSync('sites/winter/dist', dist, { recursive: true });
+	const file = 'docs/getting-started/index.html';
+	writeFileSync(join(dist, file), `<script>location.replace('/docs/start/' + location.search + location.hash)</script>
+		<noscript><meta http-equiv="refresh" content="0;url=/docs/start/"></noscript>`);
+	const run = (script, ...args) => execFileSync(process.execPath, [join(process.cwd(), 'scripts', script), ...args], {
+		cwd, encoding: 'utf8', timeout: 60000, maxBuffer: 65536,
+	});
+	assert.match(run('check-links.mjs', dist, origin), /0 broken/);
+	assert.match(run('pages/check-pages.mjs', dist, origin, file), /1 redirects\), 0 failures/);
+	const output = join(cwd, 'old');
+	run('forward-docs.mjs', output);
+	const html = text(join(output, 'getting-started/index.html'));
+	const target = `${origin}/docs/start/`;
+	assert.ok(html.includes(`location.replace("${target}" + location.search + location.hash)`));
+	assert.ok(html.includes(`content="0;url=${target}"`));
+	assert.ok(html.includes(`<link rel="canonical" href="${target}">`));
+	assert.ok(html.includes(`<a href="${target}">`));
 });
 
 test('forwarding pages served under /winter-docs/', async (t) => {

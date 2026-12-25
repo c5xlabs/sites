@@ -330,11 +330,13 @@ async function verifyChains(browser, site, { chains, fallbacks, redirects, failu
 }
 
 // A noscript refresh needs browser evidence before either gate can exempt it from content checks.
-export async function verifyFallbacks(dist, site, links) {
+export async function classifyRedirects(dist, site, pages) {
+	const links = checkRedirects(dist, site, pages, pages);
 	const chains = new Map([...links.chains].filter(([file]) => links.fallbacks.has(file)));
 	if (chains.size) {
 		await withBrowser(resolve(dist), site, (browser) => verifyChains(browser, site, { ...links, chains }));
 	}
+	return links;
 }
 
 export async function scan(dist, address, only = [], index = 0, count = 1) {

@@ -72,9 +72,10 @@ including Winter's documentation. Only the two front pages have a speed limit. C
   recorded copy. Without a build, restore by commit or unique prefix must preserve upload order, headers and saved
   copies. Unknown, incomplete and ambiguous targets must fail before any write and list available releases newest first.
 - The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
-  test removes one from a copy of the build and checks the diagnostic. With `tool:chromium` it opens pages under
-  `/winter-docs/` with scripts on and off, checking direct destinations, query and section with scripts, and the
-  not-found link. It answers destination requests locally.
+  test removes one from a copy of the build and checks the diagnostic. It also gives both gates and the generator the
+  same script and `noscript` forwarder and checks that all four generated links point directly to the final page. With
+  `tool:chromium` it opens pages under `/winter-docs/` with scripts on and off, checking direct destinations, query and
+  section with scripts, and the not-found link. It answers destination requests locally.
 - The imported-pages check stages the working tree, so run it on a clean one. It needs network access and `winter` on
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 

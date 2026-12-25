@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'parse5';
 import { hostedFile } from './pages/addresses.mjs';
-import { checkRedirects } from './pages/redirects.mjs';
+import { classifyRedirects } from './pages/check-pages.mjs';
 import { addresses, manifest, winter } from './old-addresses.mjs';
 
 const [dist, address] = process.argv.slice(2);
@@ -21,12 +21,7 @@ const pages = files.filter((file) => file.endsWith('.html'));
 if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 const decode = (text) => text.replaceAll('&amp;', '&').replaceAll('&#38;', '&');
 const html = new Map(pages.map((page) => [page, readFileSync(join(dist, page), 'utf8')]));
-const forwarding = checkRedirects(dist, origin, new Set(pages), pages);
-if (forwarding.fallbacks.size) {
-	const { verifyFallbacks } = await import('./pages/check-pages.mjs');
-	await verifyFallbacks(dist, origin, forwarding);
-}
-const { redirects, targets, failures } = forwarding;
+const { redirects, targets, failures } = await classifyRedirects(dist, origin, new Set(pages));
 const ids = new Map();
 const idsOf = (page) => {
 	if (!ids.has(page)) {

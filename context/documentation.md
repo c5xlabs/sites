@@ -55,5 +55,7 @@ with the sorted page paths of a clean build of the old documentation. `/` is its
 list. `npm run check:links` requires a built page under `/docs/` for every entry.
 
 After `npm run build`, run `npm run forward-docs -- /path/to/empty-folder` to write the old site's forwarding pages,
-`404.html`, and three `llms` files. The script follows redirects in `sites/winter/dist` to find the final addresses. It
-writes local files only.
+`404.html`, and three `llms` files. The script follows redirects in `sites/winter/dist` to find the final addresses. For
+a refresh inside `noscript`, it uses the same Chromium checks as `sites:links` to decide whether to skip that page.
+Install Chromium with `npx playwright install chromium` and put `openssl` on the path. A page that does not forward at
+both widths with scripts on and off keeps its own address. The command writes local files only.

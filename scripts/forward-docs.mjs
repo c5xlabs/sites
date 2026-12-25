@@ -1,25 +1,26 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isStaticRedirect, refresh } from './pages/redirects.mjs';
-import { folderAddress } from './pages/addresses.mjs';
+import { classifyRedirects } from './pages/check-pages.mjs';
 import { addresses, directory, manifest, winter } from './old-addresses.mjs';
 
 const output = process.argv[2];
 if (!output) throw new Error('name a directory for the forwarding pages');
 
-// Follow Astro's static redirects here so the browser makes only one hop.
+const dist = 'sites/winter/dist';
+const pages = new Set(readdirSync(dist, { recursive: true }).filter((file) => file.endsWith('.html')));
+const { redirects, chains } = await classifyRedirects(dist, winter, pages);
+
+// Follow only confirmed hops. A static redirect can lead to ordinary content with a noscript fallback.
 function destination(path) {
-	const seen = new Set();
 	let page = `/docs${path}`;
 	while (true) {
-		if (seen.has(page)) throw new Error(`redirect cycle at ${page}`);
-		seen.add(page);
-		const html = readFileSync(join('sites/winter/dist', page, 'index.html'), 'utf8');
-		const link = refresh(html);
-		if (!isStaticRedirect(link)) return winter + page;
-		const url = new URL(page, winter);
-		const next = new URL(link.target, URL.parse(link.base ?? '', url) ?? url);
-		page = folderAddress(next.pathname);
+		const file = `${page.slice(1)}index.html`;
+		if (!pages.has(file)) throw new Error(`missing documentation page ${page}`);
+		if (!redirects.includes(file)) return winter + page;
+		const hop = chains.get(file)?.[1];
+		if (!hop) throw new Error(`invalid redirect chain at ${page}`);
+		const next = new URL(hop);
+		page = next.pathname;
 		if (next.origin !== winter || next.search || next.hash || !page.startsWith('/docs/') || !directory.test(page)) {
 			throw new Error(`unexpected redirect to ${next.href}`);
 		}
