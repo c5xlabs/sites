@@ -1,6 +1,7 @@
 ---
 // Winter's front page, built from its approved design in `design/winter/`. With WebGL 2 and no wish for reduced motion,
-// a live scene plays behind it; otherwise it is the still form that design shows. Its "Copy" buttons wait, hidden, for a script to give them work.
+// a live scene plays behind it; otherwise it is the still form that design shows. Its "Copy" buttons wait, hidden, for
+// the script at its end.
 import Header from '@c5xlabs/look/Header.astro';
 import by from '@c5xlabs/look/marks/horizontal-on-dark.svg?url';
 import Page from '@c5xlabs/look/Page.astro';
@@ -148,7 +149,7 @@ winter workspace service up alpha<i>     # running services</i></code></pre><but
 curl -fsSL https://github.com/c5xlabs/winter/releases/latest/download/winter-x86_64-unknown-linux-musl.tar.xz |
   tar -xJ -C ~/.local/bin --strip-components=1 winter-x86_64-unknown-linux-musl/winter
 winter --version</code></pre><button type="button" hidden data-copy="c-ins">Copy</button></div></li>
-<li><div><h3>Give your agents a workspace</h3><p>Install a <a href="https://github.com/c5xlabs/winter-workspace/releases">Workspace release</a>, then run these from an empty directory. Or let your agent do it: ask it to “use the <code>winter workspace</code> CLI to set up a Winter workspace for my project”.</p><p><a href="/docs/workspace/quick-start/">Workspace quick start</a></p></div>
+<li><div><h3>Give your agents a workspace</h3><p>Install a <a href="https://github.com/c5xlabs/winter-workspace/releases/latest">Workspace release</a>, then run these from an empty directory. Or let your agent do it: ask it to “use the <code>winter workspace</code> CLI to set up a Winter workspace for my project”.</p><p><a href="/docs/workspace/quick-start/">Workspace quick start</a></p></div>
 <div class="code"><pre id="c-ws" tabindex="0" aria-label="Workspace quick start commands"><code>winter workspace init
 winter workspace repo add git@github.com:example/api.git --main-branch main
 winter workspace setup
@@ -175,6 +176,36 @@ winter-fleet runner host runner<i>  # pulls work until you stop it</i></code></p
 		import '../scene/boot.js';
 	</script>
 </Page>
+
+<script>
+	// Each "Copy" button appears only here, copies its block's commands, and says what it did, also to a screen reader.
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+		const block = document.getElementById(button.dataset.copy ?? '');
+		if (!block) continue;
+		const said = document.createElement('span');
+		said.className = 'said';
+		said.setAttribute('role', 'status');
+		button.after(said);
+		let timer = 0;
+		button.addEventListener('click', async () => {
+			let result = 'Copied';
+			try {
+				await navigator.clipboard.writeText(block.innerText);
+			} catch {
+				getSelection()?.selectAllChildren(block);
+				result = 'Selected';
+			}
+			button.textContent = result;
+			said.textContent = result === 'Copied' ? 'Commands copied' : 'Commands selected; copy them from your keyboard';
+			clearTimeout(timer);
+			timer = window.setTimeout(() => {
+				button.textContent = 'Copy';
+				said.textContent = '';
+			}, 1600);
+		});
+		button.hidden = false;
+	}
+</script>
 
 <style>
 	/* The opening's picture size and height, shared with the studio page: see design/README.md. */
@@ -227,6 +258,13 @@ winter-fleet runner host runner<i>  # pulls work until you stop it</i></code></p
 	.code { position: relative; }
 	pre { font: 400 14.5px / 1.75 var(--mono); background: #030a12b8; border: 1px solid var(--line); border-top-color: #cfe9fa5c; border-radius: 6px; padding: 20px 22px; overflow-x: auto; color: #e3eff7; tab-size: 2; }
 	pre i { font-style: normal; color: #8fafc4; }
+	.code button { position: absolute; top: 10px; right: 10px; font: 500 13px / 1 Sora, sans-serif; color: var(--ice); background: #0a1826; border: 1px solid #9cc9e659; border-radius: 4px; padding: 7px 10px; cursor: pointer; opacity: 0; transition: opacity 0.15s; }
+	.code:hover button, .code:focus-within button { opacity: 1; }
+	.code :global(.said) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	@media (hover: none) {
+		.code button { opacity: 1; }
+		.code:has(button:not([hidden])) pre { padding-top: 48px; }
+	}
 	.moves, .decide, .parts, .start, .name { padding-top: clamp(120px, 13vw, 180px); }
 
 	/* The workflow diagram, still: the route, its steps, and their names. */
