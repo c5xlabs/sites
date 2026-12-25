@@ -37,8 +37,27 @@ globalThis.fetch = async (url) => {
 	const ids = history ? [] : Array.from({ length: 21 }, (_, i) => id(21 - i));
 	write('state', JSON.stringify({ records: ids, copies: ids, objects: { 'live/index.html': page.replace(commit, id(99)) } }));
 	write('aws', `#!/usr/bin/env python3
-import json, os, sys
+import json, os, sys, subprocess, fnmatch
 a = sys.argv[1:]
+if a[:2] == ['s3', 'cp'] and '--recursive' in a:
+    assert a[4:8] == ['--recursive', '--only-show-errors', '--exclude', '*']
+    source, dest = a[2:4]
+    if source.startswith('s3://'):
+        prefix = source.split('/', 3)[3]
+        paths = [k[len(prefix):] for k in json.load(open('state'))['objects'] if k.startswith(prefix)]
+    else:
+        paths = [os.path.relpath(os.path.join(d, f), source) for d, _, files in os.walk(source) for f in files]
+    i = 8
+    patterns = []
+    while a[i] == '--include':
+        patterns.append(a[i+1])
+        i += 2
+    with open('batches', 'a') as log:
+        print(json.dumps([dest, patterns]), file=log)
+    for path in sorted(paths):
+        if any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns):
+            subprocess.run([sys.executable, sys.argv[0], 's3', 'cp', source+path, dest+path, *a[i:]], check=True)
+    sys.exit()
 body = sys.stdin.read() if a[2] == '-' else None
 with open('calls', 'a') as log:
     print(json.dumps([a, body]), file=log)
@@ -132,7 +151,7 @@ elif a[1] == 'cp':
 	assert.ok(!result.error);
 	for (const secret of [bucket, distribution]) assert.ok(!(result.stdout + result.stderr).includes(secret));
 	const calls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
-	return { result, calls, bucket, distribution, retry: () => publish(''),
+	return { cwd, result, calls, bucket, distribution, retry: () => publish(''),
 		state: () => ({ records: state().records, copies: state().copies }) };
 }
 
@@ -212,10 +231,14 @@ for (const site of ['studio', 'winter']) {
 	});
 
 	test(`only ${site} is copied, recorded, made live, invalidated and pruned`, (t) => {
-		const { result, calls, bucket, distribution } = run(t, '', false, site);
+		const { cwd, result, calls, bucket, distribution } = run(t, '', false, site);
 		assert.equal(result.status, 0, result.stderr);
 		const writes = calls.filter(([args]) => args[1] !== 'list-objects-v2' && args[3] !== '-');
 		const uri = `s3://${bucket}/`;
+		const batches = readFileSync(join(cwd, 'batches'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+		for (const prefix of [`releases/${commit}/`, 'live/']) {
+			assert.ok(batches.some(([dest, paths]) => dest === uri + prefix && paths.includes('index.html') && paths.includes('404.html')));
+		}
 		const record = `releases/${commit}.json`;
 		const uploads = Object.keys(files).map((file) => `releases/${commit}/${file}`).sort();
 		assert.deepEqual(writes.splice(uploads.length + 1, 1), [

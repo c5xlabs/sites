@@ -15,7 +15,7 @@ function snapshot(store, commit, files) {
 		store.discardCopy(commit);
 		throw new Error('Removed an incompatible unfinished copy. Retry the publish to upload this build.');
 	}
-	for (const file of files) store.saveFile(commit, file);
+	store.saveFiles(commit, files);
 	store.record(commit, files);
 }
 
@@ -43,7 +43,7 @@ export async function publish(commit, files, { store, isAncestor, invalidate, wa
 		throw new Error('Refusing to replace a newer or unrelated release');
 	}
 	snapshot(store, commit, files);
-	deploy(run, files, stale, store, (file) => store.publishFile(file));
+	deploy(run, files, stale, store, store.publishFiles);
 	invalidate();
 	prune(store, commit);
 	await wait(commit);
@@ -86,16 +86,17 @@ export async function rollback(prefix, { store, invalidate, wait, run }) {
 	}
 	const { commit } = target;
 	checkFreshness(store, run);
-	deploy(run, files, new Set(store.liveFiles()), store, (file) => store.restoreFile(commit, file));
+	deploy(run, files, new Set(store.liveFiles()), store, (batch) => store.restoreFiles(commit, batch));
 	invalidate();
 	await wait(commit);
 }
 
 function deploy(run, files, stale, store, write) {
 	store.markDeployment(run);
-	for (const file of files.toSorted((a, b) => phase(a) - phase(b))) {
-		write(file);
-		stale.delete(file);
+	for (const group of [0, 1, 2]) {
+		const batch = files.filter((file) => phase(file) === group);
+		write(batch);
+		for (const file of batch) stale.delete(file);
 	}
 	for (const file of stale) store.removeLive(file);
 }

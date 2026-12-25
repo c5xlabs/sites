@@ -42,11 +42,31 @@ function storage(bucket, site) {
 		} while (token);
 		return { keys, prefixes };
 	}
-	function upload(prefix, file, source = join(dist, file), cache = file.startsWith('_astro/') ? immutable : revalidate) {
-		aws(['s3', 'cp', source, uri(prefix + file),
-			...(source.startsWith('s3://') ? ['--metadata-directive', 'REPLACE'] : []),
-			'--cache-control', cache,
-			'--content-type', types[extname(file)] ?? 'application/octet-stream']);
+	// Within one phase, each recursive CLI transfer shares one pair of headers.
+	function upload(prefix, files, source = dist, preview = false) {
+		const cacheFor = (file) => !preview && file.startsWith('_astro/') ? immutable : revalidate;
+		const typeFor = (file) => types[extname(file)] ?? 'application/octet-stream';
+		for (const [cache, paths] of Object.entries(Object.groupBy(files, cacheFor))) {
+			for (const [type, group] of Object.entries(Object.groupBy(paths, typeFor))) {
+				copyGroup(source, prefix, group, ['--cache-control', cache, '--content-type', type]);
+			}
+		}
+	}
+	function copyGroup(source, prefix, files, headers) {
+		if (source.startsWith('s3://')) headers.unshift('--metadata-directive', 'REPLACE');
+		const single = (file) => aws(['s3', 'cp', `${source}/${file}`, uri(prefix + file), ...headers]);
+		// Include only literal manifest paths. Never pass a glob or option as a filter.
+		const literals = [];
+		for (const file of files) {
+			if (/[*?\[]/.test(file) || file.startsWith('-')) single(file);
+			else literals.push(file);
+		}
+		for (let i = 0; i < literals.length; i += 128) {
+			const batch = literals.slice(i, i + 128);
+			if (batch.length === 1) single(batch[0]);
+			else aws(['s3', 'cp', `${source}/`, uri(prefix), '--recursive', '--only-show-errors', '--exclude', '*',
+				...batch.flatMap((file) => ['--include', file]), ...headers]);
+		}
 	}
 	const read = (key, size) => aws(['s3', 'cp', uri(key), '-'], undefined, size);
 	const remove = (key) => aws(['s3api', 'delete-object', '--bucket', bucket, '--key', key]);
@@ -63,7 +83,7 @@ function storage(bucket, site) {
 		markDeployment(run) {
 			aws(['s3', 'cp', '-', uri(deploymentKey), '--content-type', 'text/plain'], String(run));
 		},
-		uploadPreview: (prefix, source, file) => upload(prefix, file, join(source, file), revalidate),
+		uploadPreview: (prefix, source, file) => upload(prefix, [file], source, true),
 		cleanPreview(prefix, current) {
 			for (const file of files(prefix)) {
 				if (!current.has(file)) remove(prefix + file);
@@ -74,8 +94,8 @@ function storage(bucket, site) {
 			const sha = releaseOf(read('live/index.html'));
 			return /^[a-f0-9]{40}$/.test(sha) ? sha : undefined;
 		},
-		publishFile: (file) => upload('live/', file),
-		restoreFile: (commit, file) => upload('live/', file, uri(`releases/${commit}/${file}`)),
+		publishFiles: (files) => upload('live/', files),
+		restoreFiles: (commit, files) => upload('live/', files, uri(`releases/${commit}`)),
 		validSnapshot(commit) {
 			return matches(read(`releases/${commit}/index.html`), commit);
 		},
@@ -86,7 +106,7 @@ function storage(bucket, site) {
 			const local = readFileSync(join(dist, file));
 			return local.equals(read(`releases/${commit}/${file}`, local.length));
 		},
-		saveFile: (commit, file) => upload(`releases/${commit}/`, file),
+		saveFiles: (commit, files) => upload(`releases/${commit}/`, files),
 		record(commit, files) {
 			aws(['s3', 'cp', '-', uri(recordKey(commit)), '--cache-control', revalidate,
 				'--content-type', 'application/json'], JSON.stringify({ commit, published_at: new Date().toISOString(), files }));
