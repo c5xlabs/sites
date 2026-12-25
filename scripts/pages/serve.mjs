@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
 import { extname, join, normalize } from 'node:path';
-import { folderAddress, hostedFile } from './addresses.mjs';
+import { folderRedirect, hostedFile } from './addresses.mjs';
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -47,9 +47,9 @@ export async function serve(dist, { delays = {}, secure = false } = {}) {
 		try {
 			const origin = `${secure ? 'https' : 'http'}://${request.headers.host}`;
 			const url = new URL(request.url, origin);
-			const canonical = folderAddress(url.pathname);
-			if (canonical !== url.pathname) {
-				response.writeHead(301, { location: origin + canonical + url.search }).end();
+			const canonical = folderRedirect(url);
+			if (canonical !== url) {
+				response.writeHead(301, { location: origin + canonical.pathname + canonical.search }).end();
 				return;
 			}
 			path = decodeURIComponent(url.pathname);

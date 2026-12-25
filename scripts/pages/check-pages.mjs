@@ -72,6 +72,11 @@ async function open(browser, origin, path, width, javaScriptEnabled, fail) {
 async function load(context, origin, path, javaScriptEnabled, fail) {
 	const foreign = [];
 	const page = await context.newPage();
+	// History and fragment changes can move the reader without making a request.
+	const expected = new URL(origin + path).href;
+	page.on('framenavigated', (frame) => {
+		if (frame === page.mainFrame() && frame.url() !== expected) fail('unexpected navigation', frame.url());
+	});
 	let requested = false;
 	await context.route('**/*', (route) => {
 		const request = route.request();

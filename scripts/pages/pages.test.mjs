@@ -127,6 +127,7 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		['too little contrast', { body: '<p style="color: #2a2236">Words nobody can read.</p>' }, /accessibility color-contrast/],
 		['a picture without a text equivalent', { body: '<img src="/preview.png" width="40" height="40">' }, /accessibility image-alt/],
 		['no description', { description: '' }, /link preview: no description/],
+		['a startup history change', { head: `<script>history.replaceState(null, '', '/other.html')</script>` }, /unexpected navigation: https:\/\/example.test\/other.html/],
 		['a corrupt PNG', { files: { 'preview.png': 'not an image' } }, /link preview: preview picture .* cannot be decoded/],
 		['a preview picture that is missing', { writePreview: false }, /link preview: preview picture .* does not load \(404/],
 		['a request to another host', { head: '<link rel="stylesheet" href="https://elsewhere.test/style.css">' }, /request to another host: https:\/\/elsewhere\.test\/style\.css/],
@@ -240,6 +241,8 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		assert.deepEqual(await checkPages(dist, ADDRESS, ['bad.html', 'good.html']), ['bad.html: redirect: invalid target /docs/v1.0']);
 		const server = await serve(dist);
 		try {
+			const empty = await fetch(`${server.origin}/docs?from=&x=1&from=next`, { redirect: 'manual' });
+			assert.equal(empty.headers.get('location'), `${server.origin}/docs/?from&from=next&x=1`);
 			const folder = await fetch(`${server.origin}/docs?from=old`, { redirect: 'manual' });
 			assert.equal(folder.status, 301);
 			assert.equal(folder.headers.get('location'), `${server.origin}/docs/?from=old`);
@@ -247,6 +250,34 @@ describe('sites:pages', { concurrency: 2 }, () => {
 			assert.equal((await fetch(`${server.origin}/docs/v1.0/`)).status, 200);
 		} finally {
 			await server.close();
+		}
+	});
+
+	test('refresh chains check the terminal fragment on the terminal document', async () => {
+		const dist = site({
+			head: `<meta name="release" content="development"><link rel="canonical" href="${ADDRESS}/">`,
+			body: '<h2 id="intro">Introduction</h2><a href="#intro">Jump</a>',
+		});
+		for (const [folder, target] of [['old', '/middle?from=#intro'], ['middle', '/#intro']]) {
+			mkdirSync(join(dist, folder));
+			writeFileSync(join(dist, folder, 'index.html'), `<meta http-equiv="refresh" content="0;url=${target}">`);
+		}
+		const cli = fileURLToPath(new URL('../check-links.mjs', import.meta.url));
+		const links = () => spawnSync(process.execPath, [cli, dist, ADDRESS], {
+			cwd: dist, env: {}, encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL', maxBuffer: 16384,
+		});
+		const valid = links();
+		assert.equal(valid.status, 0, valid.stderr);
+		assert.deepEqual(await checkPages(dist, ADDRESS, ['old/index.html', 'middle/index.html']), []);
+		const page = join(dist, 'index.html');
+		writeFileSync(page, readFileSync(page, 'utf8').replace('id="intro"', 'id="other"'));
+		writeFileSync(join(dist, 'later.html'), '<meta http-equiv="refresh" content="60;url=/#intro">');
+		const missing = links();
+		assert.equal(missing.status, 1);
+		assert.ok(missing.stderr.includes('index.html: #intro (no such anchor)'));
+		assert.ok(missing.stderr.includes('later.html: /#intro (no such anchor)'));
+		for (const folder of ['old', 'middle']) {
+			assert.ok(missing.stderr.includes(`${folder}/index.html: /#intro (no such anchor)`), missing.stderr);
 		}
 	});
 

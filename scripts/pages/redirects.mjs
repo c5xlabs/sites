@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'parse5';
-import { folderAddress, hostedFile } from './addresses.mjs';
+import { folderRedirect, hostedFile } from './addresses.mjs';
 
 // Walk the document, not comments, script text or the separate contents of a template.
 export function refresh(html) {
@@ -87,14 +87,16 @@ export function checkRedirects(dist, site, pages, files) {
 				failures.push(`${file}: redirect: cycle at ${next}`);
 				break;
 			}
-			if (seen.size === 1) targets.set(file, url);
-			url = new URL(url);
-			url.pathname = folderAddress(url.pathname);
+			url = folderRedirect(url);
 			chain.push(url.href);
 			seen.add(next);
 			link = targetOf(next);
 		}
-		if (chain.length > 1 && !link?.immediate) chains.set(file, chain);
+		if (chain.length > 1 && !link?.immediate) {
+			chains.set(file, chain);
+			// Anchors belong to the document readers reach, not an intermediate forwarder.
+			targets.set(file, new URL(chain.at(-1)));
+		}
 	}
 	return { redirects, targets, chains, fallbacks, failures };
 }

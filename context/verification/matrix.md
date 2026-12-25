@@ -29,11 +29,12 @@ including Winter's documentation. Only the two front pages have a speed limit. C
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
   can.
 - `sites:links` builds both sites and checks internal links statically, including whether a fragment names an anchor in
-  the destination HTML. It fails on any unresolved link or anchor and on any picture, video, script, style, or font a
-  page loads from another host, naming the page. It does not follow links to another site. It also fails when a page's
-  `release` tag differs from `RELEASE`, or `development` without it, and when a page lacks a title, a description, its
-  own canonical address on its site's domain, or a preview picture that is a file of its own site. Run both commands
-  with the same `RELEASE` to check a given commit.
+  the destination HTML. For immediate refresh chains, it checks the final URL’s fragment against the final page. It
+  fails on any unresolved link or anchor and on any picture, video, script, style, or font a page loads from another
+  host, naming the page. It does not follow links to another site. It also fails when a page's `release` tag differs
+  from `RELEASE`, or `development` without it, and when a page lacks a title, a description, its own canonical address
+  on its site's domain, or a preview picture that is a file of its own site. Run both commands with the same `RELEASE`
+  to check a given commit.
 - The page, speed, and page-test checks need `tool:chromium`. Each check takes the site to check: its built directory,
   and for `sites:pages` its address, then optionally the pages to check, as files of the directory.
 - `sites:pages` reports the number checked, which must equal the number of HTML files built for a full run. An immediate
