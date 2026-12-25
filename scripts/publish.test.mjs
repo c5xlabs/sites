@@ -12,20 +12,22 @@ const page = `<meta name="release" content="${commit}">`;
 const files = {
 	'_astro/a.woff2': 'font/woff2', '_astro/b.avif': 'image/avif', '_astro/c.mjs': 'text/javascript',
 	'a.webp': 'image/webp', 'robots.txt': 'text/plain', 'map.xml': 'application/xml',
+	'pagefind/en.pf_meta': 'application/octet-stream', 'pagefind/chunk.pf_fragment': 'application/octet-stream',
+	'pagefind/wasm.en.pagefind': 'application/octet-stream',
 	'pagefind/data.pf_index': 'application/octet-stream', 'index.html': 'text/html', '404.html': 'text/html',
 };
 const id = (n) => String(n).padStart(40, '0');
 
-function run(t, fail = '', history = false) {
-	const cwd = mkdtempSync(join(tmpdir(), 'studio-'));
+function run(t, fail = '', history = false, site = 'studio') {
+	const cwd = mkdtempSync(join(tmpdir(), `${site}-`));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
 	function write(file, body) {
 		const path = join(cwd, file);
 		mkdirSync(dirname(path), { recursive: true });
 		writeFileSync(path, body, { mode: 0o700 });
 	}
-	for (const file of Object.keys(files)) write(`sites/studio/dist/${file}`, file === 'index.html' ? page : file);
-	write('sites/winter/dist/index.html', 'Winter');
+	for (const file of Object.keys(files)) write(`sites/${site}/dist/${file}`, file === 'index.html' ? page : file);
+	write(`sites/${site === 'studio' ? 'winter' : 'studio'}/dist/index.html`, 'wrong site');
 	write('fetch.mjs', `import { appendFileSync } from 'node:fs';
 globalThis.fetch = async (url) => {
 	appendFileSync('calls', JSON.stringify([['fetch', url]]) + '\\n');
@@ -40,6 +42,12 @@ a = sys.argv[1:]
 body = sys.stdin.read() if a[2] == '-' else None
 with open('calls', 'a') as log:
     print(json.dumps([a, body]), file=log)
+if 'EXPECTED_BUCKET' in os.environ:
+    bucket = os.environ['EXPECTED_BUCKET']
+    if a[0] == 's3api': assert a[3] == bucket
+    if a[0] == 'cloudfront': assert a[3] == os.environ['EXPECTED_DISTRIBUTION']
+    for arg in a:
+        if arg.startswith('s3://'): assert arg.split('/')[2] == bucket
 state = json.load(open('state'))
 if a[1] == 'create-invalidation':
     print(json.dumps({'Invalidation': {'Id': 'pending', 'Status': 'InProgress'}}))
@@ -107,13 +115,15 @@ elif a[1] == 'cp':
 `);
 	const bucket = randomUUID();
 	const distribution = randomUUID();
-	function publish(fail, sha = commit, rollback = '', expected = sha, run = 1) {
-		if (!rollback) write('sites/studio/dist/index.html', page.replace(commit, sha));
+	function publish(fail, sha = commit, rollback = '', expected = sha, run = 1, gate = 'open') {
+		if (!rollback) write(`sites/${site}/dist/index.html`, page.replace(commit, sha));
 		write('calls', '');
-		return spawnSync(process.execPath, ['--import', './fetch.mjs', resolve('scripts/publish.mjs')], {
+		return spawnSync(process.execPath, ['--import', './fetch.mjs', resolve('scripts/publish.mjs'), site], {
 			cwd, encoding: 'utf8', timeout: 30000,
 			env: { PATH: `${cwd}:/usr/bin:/bin`, RELEASE: sha, ROLLBACK: rollback, EXPECTED: expected, GITHUB_RUN_NUMBER: String(run),
-				STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution, FAIL_KEY: fail },
+				EXPECTED_BUCKET: bucket, EXPECTED_DISTRIBUTION: distribution,
+				[`${site.toUpperCase()}_BUCKET`]: bucket, [`${site.toUpperCase()}_DISTRIBUTION_ID`]: distribution,
+				...(gate === null ? {} : { WINTER_SITE: gate }), FAIL_KEY: fail },
 		});
 	}
 	const state = () => JSON.parse(readFileSync(join(cwd, 'state'), 'utf8'));
@@ -126,66 +136,127 @@ elif a[1] == 'cp':
 		state: () => ({ records: state().records, copies: state().copies }) };
 }
 
-test('rollback validates the archive before writing and restores without a build or cleanup', (t) => {
-	const { cwd, publish, state, write, bucket } = run(t, '', true);
-	assert.equal(publish('').status, 0);
-	rmSync(join(cwd, 'sites/studio/dist'), { recursive: true });
-	const archive = state();
-	const older = 'ffa'.padEnd(40, '0');
-	const broken = 'ffa1'.padEnd(40, '0');
-	const orphan = id(2);
-	const absent = id(3);
-	const malformed = id(4);
-	archive.records.unshift(older, broken, absent, malformed);
-	archive.copies.push(older, broken, orphan, malformed);
-	archive.objects[`releases/${malformed}.json`] = '{';
-	archive.objects[`releases/${older}/404.html`] = 'Not found';
-	for (const sha of [older, broken, orphan, absent]) {
-		if (sha !== absent) archive.objects[`releases/${sha}/index.html`] = page.replace(commit, sha);
-		if (sha !== orphan) archive.objects[`releases/${sha}.json`] = JSON.stringify({
-			commit: sha, published_at: '2001-01-01T00:00:00Z',
-			files: sha === broken ? ['index.html', 'missing.css'] : ['index.html', '404.html'],
+test('closed Winter publishing and rollback make no AWS calls', (t) => {
+	const { publish, cwd } = run(t, '', true, 'winter');
+	for (const gate of [null, '', 'OPEN']) {
+		for (const target of ['', commit]) {
+			const result = publish('', commit, target, commit, 1, gate);
+			assert.equal(result.status, 0, result.stderr);
+			assert.match(result.stdout, /not published/);
+			assert.equal(readFileSync(join(cwd, 'calls'), 'utf8'), '');
+		}
+	}
+});
+
+for (const site of ['studio', 'winter']) {
+	const home = site === 'studio' ? 'https://c5xlabs.com/' : 'https://winter.c5xlabs.com/';
+	test(`${site} validates the archive before writing and restores without a build or cleanup`, (t) => {
+		const { cwd, publish, state, write, bucket } = run(t, '', true, site);
+		assert.equal(publish('').status, 0);
+		rmSync(join(cwd, `sites/${site}/dist`), { recursive: true });
+		const archive = state();
+		const older = 'ffa'.padEnd(40, '0');
+		const broken = 'ffa1'.padEnd(40, '0');
+		const orphan = id(2);
+		const absent = id(3);
+		const malformed = id(4);
+		archive.records.unshift(older, broken, absent, malformed);
+		archive.copies.push(older, broken, orphan, malformed);
+		archive.objects[`releases/${malformed}.json`] = '{';
+		archive.objects[`releases/${older}/404.html`] = 'Not found';
+		for (const sha of [older, broken, orphan, absent]) {
+			if (sha !== absent) archive.objects[`releases/${sha}/index.html`] = page.replace(commit, sha);
+			if (sha !== orphan) archive.objects[`releases/${sha}.json`] = JSON.stringify({
+				commit: sha, published_at: '2001-01-01T00:00:00Z',
+				files: sha === broken ? ['index.html', 'missing.css'] : ['index.html', '404.html'],
+			});
+		}
+		archive.objects['live/index.html'] = 'wrong';
+		archive.objects['live/stale'] = 'stale';
+		write('state', JSON.stringify(archive));
+		const calls = () => readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
+		for (const target of ['deadbeef', 'ff', 'ffa', broken, orphan, absent, malformed]) {
+			const result = publish('', older, target);
+			assert.equal(result.status, 1);
+			assert.match(result.stderr, new RegExp(`newest first\\):\\n${commit} .*\\n${older} `));
+			for (const invalid of [broken, orphan, absent, malformed]) assert.ok(!result.stderr.includes(invalid));
+			assert.deepEqual(state(), archive);
+			assert.ok(calls().every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
+		}
+		const result = publish('', older, 'fff', commit);
+		assert.equal(result.status, 0, result.stderr);
+		const writes = calls().filter((args) => args[1] !== 'list-objects-v2' && args[3] !== '-');
+		const root = `s3://${bucket}/`;
+		assert.deepEqual(writes.shift(), ['s3', 'cp', '-', `${root}${site}-deployment-run`, '--content-type', 'text/plain']);
+		archive.objects[`${site}-deployment-run`] = '1';
+		assert.ok(!calls().some((args) => args[2]?.includes(`${older}.json`)));
+		const restored = [];
+		for (const args of writes.splice(0, Object.keys(files).length)) {
+			const file = args[3].slice(`${root}live/`.length);
+			restored.push(file);
+			assert.deepEqual(args, ['s3', 'cp', `${root}releases/${commit}/${file}`, `${root}live/${file}`,
+				'--metadata-directive', 'REPLACE', '--cache-control', file.startsWith('_astro/') ?
+					'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate', '--content-type', files[file]]);
+			archive.objects[`live/${file}`] = archive.objects[`releases/${commit}/${file}`];
+		}
+		const phase = (file) => file.startsWith('_astro/') ? 0 : file.endsWith('.html') ? 2 : 1;
+		assert.deepEqual(restored.map(phase), Object.keys(files).map(phase));
+		assert.deepEqual(restored.sort(), Object.keys(files).sort());
+		delete archive.objects['live/stale'];
+		assert.deepEqual(state(), archive);
+		assert.deepEqual(writes.map((args) => args[1]), ['delete-object', 'delete-object', 'delete-object',
+			'create-invalidation', home]);
+		const exact = publish('', commit, older, older);
+		assert.equal(exact.status, 0, exact.stderr);
+		assert.equal(state().objects['live/index.html'], page.replace(commit, older));
+	});
+
+	test(`only ${site} is copied, recorded, made live, invalidated and pruned`, (t) => {
+		const { result, calls, bucket, distribution } = run(t, '', false, site);
+		assert.equal(result.status, 0, result.stderr);
+		const writes = calls.filter(([args]) => args[1] !== 'list-objects-v2' && args[3] !== '-');
+		const uri = `s3://${bucket}/`;
+		const record = `releases/${commit}.json`;
+		const uploads = Object.keys(files).map((file) => `releases/${commit}/${file}`).sort();
+		assert.deepEqual(writes.splice(uploads.length + 1, 1), [
+			[['s3', 'cp', '-', `${uri}${site}-deployment-run`, '--content-type', 'text/plain'], '1'],
+		]);
+		uploads.push(record, ...Object.keys(files).map((file) => `live/${file}`));
+		const seen = [];
+		for (const [args, body] of writes.splice(0, uploads.length)) {
+			const key = args[3].slice(uri.length);
+			seen.push(key);
+			const file = key.replace(/^(live|releases\/[^/]+)\//, '');
+			const cache = file.startsWith('_astro/') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate';
+			assert.deepEqual(args, ['s3', 'cp', key === record ? '-' : `sites/${site}/dist/${file}`, uri + key,
+				'--cache-control', cache, '--content-type', key === record ? 'application/json' : files[file]]);
+			if (key === record) {
+				const data = JSON.parse(body);
+				assert.equal(data.commit, commit);
+				assert.deepEqual(data.files.sort(), Object.keys(files).sort());
+				assert.ok(Number.isFinite(Date.parse(data.published_at)));
+			}
+		}
+		const group = (key) => key === record ? 1 : key.startsWith('releases/') ? 0 :
+			key.startsWith('live/_astro/') ? 2 : key.endsWith('.html') ? 4 : 3;
+		assert.deepEqual(seen.map(group), uploads.map(group));
+		assert.deepEqual(seen.sort(), uploads.sort());
+		const remove = (key) => ['s3api', 'delete-object', '--bucket', bucket, '--key', key];
+		assert.deepEqual(writes.map(([args]) => args), [remove('live/seed.html'), remove('live/_astro/old.js'),
+			['cloudfront', 'create-invalidation', '--distribution-id', distribution, '--paths', '/*'],
+			remove(`releases/${id(21)}.json`), ['s3', 'rm', `${uri}releases/${id(21)}/`, '--recursive', '--only-show-errors'],
+			['fetch', home]]);
+	});
+
+	for (const key of [`releases/${commit}/index.html`, `releases/${commit}.json`, 'live/index.html']) {
+		test(`failed ${site} upload of ${key} stops before deletion`, (t) => {
+			const { result, calls } = run(t, key, false, site);
+			assert.equal(result.status, 1);
+			assert.ok(calls.at(-1)[0][3].endsWith('/' + key));
+			assert.ok(calls.every(([args]) => ['cp', 'list-objects-v2'].includes(args[1])));
 		});
 	}
-	archive.objects['live/index.html'] = 'wrong';
-	archive.objects['live/stale'] = 'stale';
-	write('state', JSON.stringify(archive));
-	const calls = () => readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
-	for (const target of ['deadbeef', 'ff', 'ffa', broken, orphan, absent, malformed]) {
-		const result = publish('', older, target);
-		assert.equal(result.status, 1);
-		assert.match(result.stderr, new RegExp(`newest first\\):\\n${commit} .*\\n${older} `));
-		for (const invalid of [broken, orphan, absent, malformed]) assert.ok(!result.stderr.includes(invalid));
-		assert.deepEqual(state(), archive);
-		assert.ok(calls().every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
-	}
-	const result = publish('', older, 'fff', commit);
-	assert.equal(result.status, 0, result.stderr);
-	const writes = calls().filter((args) => args[1] !== 'list-objects-v2' && args[3] !== '-');
-	const root = `s3://${bucket}/`;
-	assert.deepEqual(writes.shift(), ['s3', 'cp', '-', `${root}studio-deployment-run`, '--content-type', 'text/plain']);
-	archive.objects['studio-deployment-run'] = '1';
-	assert.ok(!calls().some((args) => args[2]?.includes(`${older}.json`)));
-	const restored = [];
-	for (const args of writes.splice(0, Object.keys(files).length)) {
-		const file = args[3].slice(`${root}live/`.length);
-		restored.push(file);
-		assert.deepEqual(args, ['s3', 'cp', `${root}releases/${commit}/${file}`, `${root}live/${file}`,
-			'--metadata-directive', 'REPLACE', '--cache-control', file.startsWith('_astro/') ?
-				'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate', '--content-type', files[file]]);
-		archive.objects[`live/${file}`] = archive.objects[`releases/${commit}/${file}`];
-	}
-	const phase = (file) => file.startsWith('_astro/') ? 0 : file.endsWith('.html') ? 2 : 1;
-	assert.deepEqual(restored.map(phase), Object.keys(files).map(phase));
-	assert.deepEqual(restored.sort(), Object.keys(files).sort());
-	delete archive.objects['live/stale'];
-	assert.deepEqual(state(), archive);
-	assert.deepEqual(writes.map((args) => args[1]), ['delete-object', 'delete-object', 'delete-object',
-		'create-invalidation', 'https://c5xlabs.com/']);
-	const exact = publish('', commit, older, older);
-	assert.equal(exact.status, 0, exact.stderr);
-	assert.equal(state().objects['live/index.html'], page.replace(commit, older));
-});
+}
 
 test('a legacy release missing a page or secondary asset is neither listed nor restored', (t) => {
 	const { cwd, publish, state, write } = run(t, '', true);
@@ -324,7 +395,7 @@ test('a partial first publish can retry, but a stale rerun cannot replace its su
 	assert.equal(rolledBack.objects['live/index.html'], page.replace(commit, a));
 	const retry = publish('', b);
 	assert.equal(retry.status, 1);
-	assert.match(retry.stderr, /superseded studio deployment/);
+	assert.match(retry.stderr, /superseded deployment/);
 	assert.deepEqual(state(), rolledBack);
 	const retryCalls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
 	assert.ok(retryCalls.every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
@@ -336,7 +407,7 @@ test('a partial first publish can retry, but a stale rerun cannot replace its su
 	assert.equal(merged.objects['live/index.html'], page.replace(commit, c));
 	const staleRestore = publish('', b, a, a, 3);
 	assert.equal(staleRestore.status, 1, staleRestore.stderr);
-	assert.match(staleRestore.stderr, /superseded studio deployment/);
+	assert.match(staleRestore.stderr, /superseded deployment/);
 	assert.deepEqual(state(), merged);
 	const restoreCalls = readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)[0]);
 	assert.ok(restoreCalls.every((args) => args[1] === 'list-objects-v2' || (args[1] === 'cp' && args[3] === '-')));
@@ -369,43 +440,6 @@ test('a rebuilt SHA cannot mix an abandoned asset into the snapshot or rewrite a
 	assert.deepEqual(state(), before);
 });
 
-test('only studio is copied, recorded, made live, invalidated and pruned', (t) => {
-	const { result, calls, bucket, distribution } = run(t);
-	assert.equal(result.status, 0, result.stderr);
-	const writes = calls.filter(([args]) => args[1] !== 'list-objects-v2' && args[3] !== '-');
-	const uri = `s3://${bucket}/`;
-	const record = `releases/${commit}.json`;
-	const uploads = Object.keys(files).map((file) => `releases/${commit}/${file}`).sort();
-	assert.deepEqual(writes.splice(uploads.length + 1, 1), [
-		[['s3', 'cp', '-', `${uri}studio-deployment-run`, '--content-type', 'text/plain'], '1'],
-	]);
-	uploads.push(record, ...Object.keys(files).map((file) => `live/${file}`));
-	const seen = [];
-	for (const [args, body] of writes.splice(0, uploads.length)) {
-		const key = args[3].slice(uri.length);
-		seen.push(key);
-		const file = key.replace(/^(live|releases\/[^/]+)\//, '');
-		const cache = file.startsWith('_astro/') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate';
-		assert.deepEqual(args, ['s3', 'cp', key === record ? '-' : `sites/studio/dist/${file}`, uri + key,
-			'--cache-control', cache, '--content-type', key === record ? 'application/json' : files[file]]);
-		if (key === record) {
-			const data = JSON.parse(body);
-			assert.equal(data.commit, commit);
-			assert.deepEqual(data.files.sort(), Object.keys(files).sort());
-			assert.ok(Number.isFinite(Date.parse(data.published_at)));
-		}
-	}
-	const group = (key) => key === record ? 1 : key.startsWith('releases/') ? 0 :
-		key.startsWith('live/_astro/') ? 2 : key.endsWith('.html') ? 4 : 3;
-	assert.deepEqual(seen.map(group), uploads.map(group));
-	assert.deepEqual(seen.sort(), uploads.sort());
-	const remove = (key) => ['s3api', 'delete-object', '--bucket', bucket, '--key', key];
-	assert.deepEqual(writes.map(([args]) => args), [remove('live/seed.html'), remove('live/_astro/old.js'),
-		['cloudfront', 'create-invalidation', '--distribution-id', distribution, '--paths', '/*'],
-		remove(`releases/${id(21)}.json`), ['s3', 'rm', `${uri}releases/${id(21)}/`, '--recursive', '--only-show-errors'],
-		['fetch', 'https://c5xlabs.com/']]);
-});
-
 test('another publish finishes an interrupted prune without removing protected copies', (t) => {
 	const { result, state, retry, calls } = run(t, 'prune');
 	assert.equal(result.status, 1);
@@ -416,15 +450,6 @@ test('another publish finishes an interrupted prune without removing protected c
 	assert.equal(next.status, 0, next.stderr);
 	assert.deepEqual(state(), { records: kept, copies: kept });
 });
-
-for (const key of [`releases/${commit}/index.html`, `releases/${commit}.json`, 'live/index.html']) {
-	test(`failed upload of ${key} stops before deletion`, (t) => {
-		const { result, calls } = run(t, key);
-		assert.equal(result.status, 1);
-		assert.ok(calls.at(-1)[0][3].endsWith('/' + key));
-		assert.ok(calls.every(([args]) => ['cp', 'list-objects-v2'].includes(args[1])));
-	});
-}
 
 test('a stalled request is aborted at the remaining deadline', { timeout: 2000 }, async () => {
 	let now = 0;
@@ -439,7 +464,7 @@ test('a stalled request is aborted at the remaining deadline', { timeout: 2000 }
 	const stalled = (_, { signal }) => new Promise((resolve, reject) => {
 		signal.addEventListener('abort', () => { aborted++; reject(signal.reason); });
 	});
-	await assert.rejects(waitForRelease(commit, stalled, () => { now = Math.max(now, 299750); }, () => now, timeoutSignal), /five minutes/);
+	await assert.rejects(waitForRelease('studio', commit, stalled, () => { now = Math.max(now, 299750); }, () => now, timeoutSignal), /five minutes/);
 	assert.deepEqual(limits, [10000, 250]);
 	assert.equal(aborted, 2);
 });
@@ -449,9 +474,9 @@ test('readiness retries errors and stale tags, and stops at five minutes', async
 	const sleep = (ms) => { now += ms; };
 	const responses = [null, new Response(page, { status: 503 }), new Response(page.replace(commit, 'old')), new Response(page)];
 	const urls = [];
-	await waitForRelease(commit, (url) => { urls.push(url); return responses.shift(); }, sleep, () => now);
+	await waitForRelease('studio', commit, (url) => { urls.push(url); return responses.shift(); }, sleep, () => now);
 	assert.deepEqual(urls, Array(4).fill('https://c5xlabs.com/'));
 	now = 0;
-	await assert.rejects(waitForRelease(commit, () => new Response(commit), sleep, () => now), /five minutes/);
+	await assert.rejects(waitForRelease('studio', commit, () => new Response(commit), sleep, () => now), /five minutes/);
 	assert.equal(now, 300000);
 });

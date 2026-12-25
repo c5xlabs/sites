@@ -6,14 +6,14 @@ function snapshot(store, commit, files) {
 	const unexpected = existing.some((file) => !wanted.has(file));
 	if (store.recorded(commit)) {
 		if (unexpected || existing.length !== files.length || !files.every((file) => store.identical(commit, file))) {
-			throw new Error('Build differs from the recorded studio release; retry with the original artifact');
+			throw new Error('Build differs from the recorded release; retry with the original artifact');
 		}
 		return;
 	}
 	if (unexpected) {
 		// Never delete in an attempt that could subsequently fail an upload.
 		store.discardCopy(commit);
-		throw new Error('Removed an incompatible unfinished studio copy. Retry the publish to upload this build.');
+		throw new Error('Removed an incompatible unfinished copy. Retry the publish to upload this build.');
 	}
 	for (const file of files) store.saveFile(commit, file);
 	store.record(commit, files);
@@ -32,7 +32,7 @@ const phase = (file) => file.startsWith('_astro/') ? 0 : file.endsWith('.html') 
 
 // Serialized jobs retain their GitHub run number on retry. Only the latest may resume.
 function checkFreshness(store, run) {
-	if (run < store.lastDeployment()) throw new Error('Refusing to retry a superseded studio deployment');
+	if (run < store.lastDeployment()) throw new Error('Refusing to retry a superseded deployment');
 }
 
 export async function publish(commit, files, { store, isAncestor, invalidate, wait, run }) {
@@ -40,7 +40,7 @@ export async function publish(commit, files, { store, isAncestor, invalidate, wa
 	const stale = new Set(store.liveFiles());
 	const deployed = stale.has('index.html') && store.liveCommit();
 	if (deployed && deployed !== commit && store.recorded(deployed) && !isAncestor(deployed, commit)) {
-		throw new Error('Refusing to replace a newer or unrelated studio release');
+		throw new Error('Refusing to replace a newer or unrelated release');
 	}
 	snapshot(store, commit, files);
 	deploy(run, files, stale, store, (file) => store.publishFile(file));

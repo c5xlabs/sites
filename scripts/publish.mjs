@@ -1,11 +1,11 @@
-import { publish, rollback } from './studio-release.mjs';
+import { publish, rollback } from './release.mjs';
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
-const dist = 'sites/studio/dist';
+const homes = { studio: 'https://c5xlabs.com/', winter: 'https://winter.c5xlabs.com/' };
 const immutable = 'public, max-age=31536000, immutable';
 const revalidate = 'public, max-age=0, must-revalidate';
 const types = {
@@ -23,7 +23,8 @@ function aws(args, input, binarySize, timeout = 60000) {
 	return result.stdout;
 }
 
-function storage(bucket) {
+function storage(bucket, site) {
+	const dist = `sites/${site}/dist`;
 	const uri = (key) => `s3://${bucket}/${key}`;
 	function list(prefix, topLevel = false) {
 		const keys = [];
@@ -51,7 +52,7 @@ function storage(bucket) {
 	const remove = (key) => aws(['s3api', 'delete-object', '--bucket', bucket, '--key', key]);
 	const files = (prefix) => list(prefix).keys.map((key) => key.slice(prefix.length));
 	const recordKey = (commit) => `releases/${commit}.json`;
-	const deploymentKey = 'studio-deployment-run';
+	const deploymentKey = `${site}-deployment-run`;
 	return {
 		lastDeployment() {
 			if (!list(deploymentKey).keys.includes(deploymentKey)) return 0;
@@ -122,13 +123,13 @@ function storage(bucket) {
 const releaseOf = (html) => /<meta\s+name="release"\s+content="([^"]+)"/.exec(html)?.[1];
 const matches = (html, commit) => releaseOf(html) === commit;
 
-export async function waitForRelease(commit, request = fetch, sleep = delay, now = () => performance.now(),
+export async function waitForRelease(site, commit, request = fetch, sleep = delay, now = () => performance.now(),
 	timeoutSignal = AbortSignal.timeout) {
 	const deadline = now() + 300000;
 	while (now() < deadline) {
 		const timeout = Math.max(1, Math.ceil(Math.min(10000, deadline - now())));
 		try {
-			const response = await request('https://c5xlabs.com/', { signal: timeoutSignal(timeout) });
+			const response = await request(homes[site], { signal: timeoutSignal(timeout) });
 			const html = await response.text();
 			if (response.ok && matches(html, commit) && now() < deadline) return;
 		} catch {
@@ -136,7 +137,7 @@ export async function waitForRelease(commit, request = fetch, sleep = delay, now
 		}
 		await sleep(Math.max(0, Math.min(5000, deadline - now())));
 	}
-	throw new Error(`Studio did not serve ${commit} within five minutes`);
+	throw new Error(`${site} did not serve ${commit} within five minutes`);
 }
 
 function buildFiles(source, commit) {
@@ -186,20 +187,27 @@ function preview() {
 
 async function main() {
 	if (process.argv[2] === 'preview') return preview();
-	if (process.argv[2]) throw new Error('Unknown publishing mode');
-	const { RELEASE: commit, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution } = process.env;
+	const site = process.argv[2];
+	if (!Object.hasOwn(homes, site)) throw new Error('Unknown publishing mode');
+	if (site === 'winter' && process.env.WINTER_SITE !== 'open') {
+		console.log('Winter was not published: WINTER_SITE is not open.');
+		return;
+	}
+	const commit = process.env.RELEASE;
+	const bucket = process.env[`${site.toUpperCase()}_BUCKET`];
+	const distribution = process.env[`${site.toUpperCase()}_DISTRIBUTION_ID`];
 	if (!bucket || !distribution || !/^[a-f0-9]{40}$/.test(commit)) throw new Error('Missing publishing configuration');
 	const run = Number(process.env.GITHUB_RUN_NUMBER);
 	if (!Number.isSafeInteger(run) || run < 1) throw new Error('Missing workflow run number');
 	const services = {
 		run,
-		store: storage(bucket),
+		store: storage(bucket, site),
 		isAncestor: (from, to) => spawnSync('git', ['merge-base', '--is-ancestor', from, to]).status === 0,
 		invalidate: () => aws(['cloudfront', 'create-invalidation', '--distribution-id', distribution, '--paths', '/*']),
-		wait: waitForRelease,
+		wait: (sha) => waitForRelease(site, sha),
 	};
 	if (process.env.ROLLBACK) return rollback(process.env.ROLLBACK.trim(), services);
-	await publish(commit, buildFiles(dist, commit), services);
+	await publish(commit, buildFiles(`sites/${site}/dist`, commit), services);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await main();

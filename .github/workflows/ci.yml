@@ -3,7 +3,7 @@ name: CI
 on:
   workflow_call:
     inputs:
-      stage-studio:
+      stage-sites:
         type: boolean
       preview-sha:
         type: string
@@ -104,18 +104,10 @@ jobs:
         id: sites
         with:
           name: ${{ inputs.preview-sha && 'preview' || 'checked-sites' }}
-          overwrite: true
+          overwrite: ${{ !inputs.stage-sites }}
           path: |
             sites/studio/dist/
             sites/winter/dist/
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        if: inputs.stage-studio
-        with:
-          name: studio
-          path: sites/studio/dist/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1

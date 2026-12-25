@@ -1,12 +1,17 @@
-name: Publish studio
+name: Publish sites
 
 on:
   push:
     branches: [master]
   workflow_dispatch:
     inputs:
+      site:
+        description: Site to restore (ignored when commit is blank)
+        type: choice
+        options: [studio, winter]
+        default: studio
       commit:
-        description: Restore a kept studio commit (full or unique prefix). Leave blank to build and publish.
+        description: Restore a kept commit (full or unique prefix). Leave blank to build and publish.
         type: string
         required: false
 
@@ -22,18 +27,41 @@ jobs:
   hosting:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
+    outputs:
+      sites: ${{ steps.targets.outputs.sites }}
     steps:
       - if: vars.HOSTING != 'ready'
         run: echo '::notice::Hosting is not ready. Nothing was published.'
-      - if: vars.HOSTING == 'ready' && !inputs.commit
-        run: echo '::notice::Winter will be built and checked but not published.'
+      - if: vars.HOSTING == 'ready'
+        id: targets
+        env:
+          WINTER_SITE: ${{ vars.WINTER_SITE }}
+          RESTORE: ${{ inputs.site }}
+          ROLLBACK: ${{ inputs.commit != '' }}
+        run: |
+          if [[ "$ROLLBACK" == false ]]; then
+            RESTORE=''
+          elif [[ "$RESTORE" != studio && "$RESTORE" != winter ]]; then
+            exit 1
+          fi
+          if [[ "$RESTORE" == studio ]]; then
+            echo 'sites=["studio"]' >> "$GITHUB_OUTPUT"
+          elif [[ "$WINTER_SITE" != open ]]; then
+            echo 'Winter was not published: WINTER_SITE is not open.' >> "$GITHUB_STEP_SUMMARY"
+            if [[ -n "$RESTORE" ]]; then exit 1; fi
+            echo 'sites=["studio"]' >> "$GITHUB_OUTPUT"
+          elif [[ "$RESTORE" == winter ]]; then
+            echo 'sites=["winter"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'sites=["studio","winter"]' >> "$GITHUB_OUTPUT"
+          fi
 
   checks:
     needs: hosting
     if: vars.HOSTING == 'ready' && !inputs.commit
     uses: ./.github/workflows/ci.yml
     with:
-      stage-studio: true
+      stage-sites: true
 
   publish:
     needs: [hosting, checks]
@@ -41,6 +69,10 @@ jobs:
       ${{ !cancelled() && needs.hosting.result == 'success' && vars.HOSTING == 'ready' &&
       ((inputs.commit && needs.checks.result == 'skipped') || (!inputs.commit && needs.checks.result == 'success')) }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        site: ${{ fromJSON(needs.hosting.outputs.sites) }}
     environment: production
     permissions:
       contents: read
@@ -56,8 +88,8 @@ jobs:
       - uses: actions/download-artifact@v4
         if: '!inputs.commit'
         with:
-          name: studio
-          path: sites/studio/dist
+          name: checked-sites
+          path: sites
       - name: Refuse a stale publish retry even after a rollback
         if: ${{ !inputs.commit && github.run_attempt != '1' }}
         env:
@@ -70,11 +102,14 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: us-east-2
           mask-aws-account-id: true
-      - run: node scripts/publish.mjs
+      - run: node scripts/publish.mjs ${{ matrix.site }}
         env:
           RELEASE: ${{ github.sha }}
           ROLLBACK: ${{ inputs.commit }}
-          STUDIO_BUCKET: ${{ secrets.STUDIO_BUCKET }}
-          STUDIO_DISTRIBUTION_ID: ${{ secrets.STUDIO_DISTRIBUTION_ID }}
+          WINTER_SITE: ${{ vars.WINTER_SITE }}
+          STUDIO_BUCKET: ${{ matrix.site == 'studio' && secrets.STUDIO_BUCKET || '' }}
+          STUDIO_DISTRIBUTION_ID: ${{ matrix.site == 'studio' && secrets.STUDIO_DISTRIBUTION_ID || '' }}
+          WINTER_BUCKET: ${{ matrix.site == 'winter' && secrets.WINTER_BUCKET || '' }}
+          WINTER_DISTRIBUTION_ID: ${{ matrix.site == 'winter' && secrets.WINTER_DISTRIBUTION_ID || '' }}
       - if: inputs.commit
-        run: echo 'Studio restored. The next merge to the default branch will replace this rollback.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo '${{ matrix.site }} restored. The next merge to the default branch will replace this rollback.' >> "$GITHUB_STEP_SUMMARY"
