@@ -1,6 +1,9 @@
-// What every documentation page's head carries besides Starlight's own: a description, the `release` tag, and the
-// site's preview picture.
+// What every documentation page's head carries besides Starlight's own: a description, the `release` tag, the
+// site's preview picture, and its icons.
 import preview from '@c5xlabs/look/marks/social-preview.png?url';
+import ico from '@c5xlabs/look/marks/winter-favicon.ico?url';
+import touch from '@c5xlabs/look/marks/winter-favicon-180.png?url';
+import icon from '@c5xlabs/look/marks/winter-favicon.svg?url';
 import { release } from '@c5xlabs/look/release';
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import { describe } from './plugins/describe.mjs';
@@ -22,4 +25,11 @@ export const onRequest = defineRouteMiddleware((context) => {
 	add({ property: 'og:image', content: new URL(preview, context.site).href });
 	add({ name: 'release', content: release() });
 	add({ name: 'color-scheme', content: 'dark' });
+	// Winter's icons, linked as `Page.astro` links them, in place of the one Starlight expects in `public/`.
+	route.head = route.head.filter(({ tag, attrs }) => !(tag === 'link' && attrs?.rel === 'shortcut icon'));
+	route.head.push(
+		{ tag: 'link', attrs: { rel: 'icon', href: ico, sizes: '32x32' } },
+		{ tag: 'link', attrs: { rel: 'icon', href: icon, type: 'image/svg+xml' } },
+		{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: touch } },
+	);
 });
