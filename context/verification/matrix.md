@@ -49,8 +49,9 @@ including Winter's documentation. Only the two front pages have a speed limit. C
   description, or one another page has; a preview picture that is not on the site's address or that Chromium cannot load
   and decode; a request to another host during load and scrolling with scripts on or blocked, or during three more
   seconds with scripts on; and a word or link that is hidden, transparent, or missing with scripts blocked but seen with
-  them. It does not see a request made later or as the page closes, or words a script moves on screen. Each failure
-  names the page, the rule and, for a viewport check, the width.
+  them. It does not see a request made later or as the page closes, words a script moves on screen, or words in an
+  element marked `data-scripted` for intentional script-only controls. Each failure names the page, the rule and, for a
+  viewport check, the width.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
 - `sites:pages-test` exercises representative faults including contrast, missing alt text, duplicate previews, off-site

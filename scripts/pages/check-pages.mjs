@@ -26,7 +26,10 @@ const LINGER_MS = 3000;
 const CONCURRENCY = 6;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
-/** The words and the link targets a reader can see on the open page: hidden or transparent ones do not count. */
+/**
+ * The words and the link targets a reader can see on the open page: hidden or transparent ones do not count, nor words
+ * inside an element marked `data-scripted`, which a page shows only with scripts on purpose, as a control that needs them.
+ */
 const content = (page) =>
 	page.evaluate(() => {
 		const seen = (element) =>
@@ -35,7 +38,7 @@ const content = (page) =>
 		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 			const parent = node.parentElement;
-			if (parent && !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(parent.tagName) && seen(parent)) {
+			if (parent && !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(parent.tagName) && !parent.closest('[data-scripted]') && seen(parent)) {
 				words.push(...node.textContent.split(/\s+/).filter(Boolean));
 			}
 		}
