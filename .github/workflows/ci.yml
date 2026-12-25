@@ -21,7 +21,7 @@ env:
 jobs:
   markdown:
     name: Markdown
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +34,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,7 +56,7 @@ jobs:
   # These tests build their own fixtures and need neither site artifact.
   fixtures:
     name: Publishing and page fixtures
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,7 +78,7 @@ jobs:
       artifact: ${{ steps.sites.outputs.artifact-id }}
       studio: ${{ steps.inventory.outputs.studio }}
       winter: ${{ steps.inventory.outputs.winter }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,7 +130,7 @@ jobs:
   front-pages:
     name: Studio and front page speed
     needs: release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -160,7 +160,7 @@ jobs:
   winter-pages:
     needs: release
     name: Winter pages (${{ matrix.index }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -197,7 +197,7 @@ jobs:
     name: Pages
     needs: [release, build, fixtures, front-pages, winter-pages]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Require the complete set of Winter reports
         if: needs.winter-pages.result != 'success'
@@ -227,7 +227,7 @@ jobs:
 
   imported:
     name: Imported pages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
