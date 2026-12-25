@@ -28,8 +28,9 @@ vec4 mapsB(vec2 pp, float lod){ return textureLod(uMaps, vec2(pp.x/1800., .5+cla
 vec3 lake(vec2 q, vec2 pp){   // the lake past the edge of the picture
   vec3 t = texture(uLake, q/13.+vec2(.13,.47)).rgb * uHasLake;
   float side = smoothstep(1500., 200., pp.x);
-  vec3 c = mix(vec3(.0012,.003,.006), vec3(.0065,.034,.068), side);
-  return c + vec3(.62,.74,.86)*(t.r*.20 + t.g*.24)*mix(.35,1.,side);
+  float close = smoothstep(640., 960., pp.y);
+  vec3 c = mix(vec3(.0012,.003,.006), vec3(.0065,.034,.068), side*close);
+  return c + vec3(.62,.74,.86)*(t.r*.20 + t.g*.24)*mix(.35,1.,side)*mix(.12,1.,close);
 }
 
 vec3 scene(vec2 sp){
