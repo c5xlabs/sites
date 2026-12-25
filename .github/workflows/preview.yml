@@ -51,10 +51,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/download-artifact@v4
         with:
           name: preview
           path: sites
+      - run: npx playwright install --with-deps chromium --only-shell
       - name: Verify both restored builds before assuming the preview role
         run: npm run check:links
       - uses: aws-actions/configure-aws-credentials@v4

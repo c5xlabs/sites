@@ -2,8 +2,11 @@
 // missing address with `404.html` and status 404.
 // `delays` maps a path to the milliseconds its response waits, so a test can hold back one file.
 import { createReadStream, existsSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
 import { extname, join, normalize } from 'node:path';
+import { folderRedirect, hostedFile } from './addresses.mjs';
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -25,20 +28,38 @@ const TYPES = {
 	'.xml': 'application/xml',
 };
 
+// Match the published protocol without writing a certificate or installing a trusted root.
+function listener(secure) {
+	if (!secure) return createServer();
+	const pem = execFileSync('openssl', [
+		'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes',
+		'-subj', '/CN=localhost', '-keyout', '-', '-out', '-',
+	], { stdio: 'pipe', timeout: 5000 });
+	return createSecureServer({ key: pem, cert: pem });
+}
+
 /** Starts the server. Resolves to its `origin` and a `close` function. */
-export async function serve(dist, { delays = {} } = {}) {
-	const server = createServer((request, response) => {
+export async function serve(dist, { delays = {}, secure = false } = {}) {
+	const server = listener(secure);
+	server.on('request', (request, response) => {
 		let path;
+		let file;
 		try {
-			path = decodeURIComponent(new URL(request.url, 'http://site').pathname);
+			const origin = `${secure ? 'https' : 'http'}://${request.headers.host}`;
+			const url = new URL(request.url, origin);
+			const canonical = folderRedirect(url);
+			if (canonical !== url) {
+				response.writeHead(301, { location: origin + canonical.pathname + canonical.search }).end();
+				return;
+			}
+			path = decodeURIComponent(url.pathname);
+			file = join(dist, normalize('/' + hostedFile(url.pathname)));
 		} catch {
 			response.writeHead(400).end();
 			return;
 		}
-		let file = join(dist, normalize(path));
-		if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
 		let status = 200;
-		if (!file.startsWith(dist) || !existsSync(file)) {
+		if (!file.startsWith(dist) || !existsSync(file) || !statSync(file).isFile()) {
 			file = join(dist, '404.html');
 			status = 404;
 		}
@@ -56,7 +77,7 @@ export async function serve(dist, { delays = {} } = {}) {
 	});
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 	return {
-		origin: `http://127.0.0.1:${server.address().port}`,
+		origin: `${secure ? 'https' : 'http'}://127.0.0.1:${server.address().port}`,
 		close: () => new Promise((resolve) => server.close(resolve)),
 	};
 }

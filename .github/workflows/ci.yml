@@ -48,17 +48,49 @@ jobs:
       - run: npm run test:publish
       - name: Build
         run: npm run build
+      - run: npx playwright install --with-deps chromium
       - name: Check links
         run: npm run check:links
       - name: Check old documentation addresses
-        run: |
-          npx playwright install --with-deps chromium --only-shell
-          npm run test:forwarding
-      # The same, for a build that names its commit.
-      - name: Build with a release
-        run: npm run build
+        run: npm run test:forwarding
+      - name: Test the page checks
+        run: npm run test:pages
+
+  # Start the shards as soon as the release is ready, independently of the development build and its fixtures.
+  release:
+    name: Release build
+    outputs:
+      artifact: ${{ steps.sites.outputs.artifact-id }}
+      studio: ${{ steps.inventory.outputs.studio }}
+      winter: ${{ steps.inventory.outputs.winter }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build the release and prepare Chromium for link checks
         env:
           RELEASE: ${{ env.CHECK_SHA }}
+        run: |
+          npx playwright install --with-deps chromium --only-shell &
+          browser=$!
+          npm run build
+          wait "$browser"
+      - name: Record HTML paths before upload
+        id: inventory
+        run: |
+          node --input-type=module >> "$GITHUB_OUTPUT" <<'JS'
+          import { readdirSync } from 'node:fs';
+          for (const site of ['studio', 'winter']) {
+            const files = readdirSync(`sites/${site}/dist`, { recursive: true });
+            console.log(`${site}=${JSON.stringify(files.filter(file => file.endsWith('.html')).sort())}`);
+          }
+          JS
       - name: Check links with a release
         run: npm run check:links
         env:
@@ -69,9 +101,10 @@ jobs:
         env:
           RELEASE: ${{ env.CHECK_SHA }}
       - uses: actions/upload-artifact@v4
-        if: inputs.preview-sha
+        id: sites
         with:
-          name: preview
+          name: ${{ inputs.preview-sha && 'preview' || 'checked-sites' }}
+          overwrite: true
           path: |
             sites/studio/dist/
             sites/winter/dist/
@@ -87,8 +120,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  pages:
-    name: Pages
+  front-pages:
+    name: Studio and front page speed
+    needs: release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -102,21 +136,85 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Test the checks
-        run: npm run test:pages
-      - name: Build the studio site
-        run: npm run build --workspace @c5xlabs/studio
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.release.outputs.artifact }}
+          merge-multiple: true
+          path: sites
       - name: Check the studio pages
+        env:
+          PAGE_INVENTORY: ${{ needs.release.outputs.studio }}
         run: npm run check:pages -- sites/studio/dist https://c5xlabs.com
       - name: Check the studio front page's speed
         run: npm run check:speed -- sites/studio/dist
-      # Winter's front page and not-found page; the documentation is published elsewhere for now.
-      - name: Build the Winter site
-        run: npm run build --workspace @c5xlabs/winter
-      - name: Check Winter's front page and not-found page
-        run: npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com index.html 404.html
       - name: Check Winter's front page's speed
         run: npm run check:speed -- sites/winter/dist
+
+  winter-pages:
+    needs: release
+    name: Winter pages (${{ matrix.index }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium --only-shell
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.release.outputs.artifact }}
+          merge-multiple: true
+          path: sites
+      - run: >-
+          npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com
+          --shard ${{ matrix.index }} ${{ strategy.job-total }} pages-${{ matrix.index }}.json
+        env:
+          PAGE_ARTIFACT_ID: ${{ needs.release.outputs.artifact }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages-${{ matrix.index }}
+          path: pages-${{ matrix.index }}.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  pages:
+    name: Pages
+    needs: [release, build, front-pages, winter-pages]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the complete set of Winter reports
+        if: needs.winter-pages.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pages-*
+          path: reports
+          merge-multiple: true
+      - run: npm run check:pages -- --combine reports
+        env:
+          PAGE_INVENTORY: ${{ needs.release.outputs.winter }}
+          PAGE_ARTIFACT_ID: ${{ needs.release.outputs.artifact }}
+      - name: Require the build and front page checks
+        if: always() && (needs.build.result != 'success' || needs.front-pages.result != 'success')
+        run: exit 1
 
   imported:
     name: Imported pages

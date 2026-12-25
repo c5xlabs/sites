@@ -4,6 +4,7 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import { rehypeBaseLinks } from './src/plugins/base-links.mjs';
+import { rehypeScrollableTables } from './src/plugins/scrollable-tables.mjs';
 
 const site = 'https://winter.c5xlabs.com';
 // The documentation's part of the site. Its pages link to each other without it, because they are written that way
@@ -56,7 +57,7 @@ export default defineConfig({
 	site,
 	// Starlight otherwise turns on prefetching, which puts a script on every page, the front page included.
 	prefetch: false,
-	markdown: { rehypePlugins: [[rehypeBaseLinks, { base: docs }]] },
+	markdown: { rehypePlugins: [[rehypeBaseLinks, { base: docs }], rehypeScrollableTables] },
 	redirects: Object.fromEntries(
 		Object.entries(moved).map(([from, to]) => [`${docs}/${from}`, `${docs}/${to}/`]),
 	),

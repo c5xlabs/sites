@@ -21,7 +21,16 @@ One npm workspace, with one lockfile. Each site builds to static files that need
   `development` without it.
 - The documentation takes the look through Starlight, dark only: `src/styles/docs.css` sets Starlight's variables from
   `look`'s `tokens.css`, and `src/components/` overrides its site title and theme components. `src/route-data.ts` gives
-  each page the `release` tag, the preview picture, and a description made from its first paragraph where it has none. A
-  page file is never edited for its look or its head.
+  each page the `release` tag, the preview picture, and a description from its first prose paragraph if none is
+  supplied. The fallback skips a paragraph starting with `See [link](…)` if the text after the link ends in a period and
+  contains no earlier period, question mark or exclamation mark. A page file is never edited for its look or its head.
 - The second `docs` in `src/content/docs/docs/` is the address: Starlight serves its content folder from the root of the
   site, so the folder inside it puts every documentation page under `/docs/`.
+
+## Built addresses
+
+`scripts/pages/addresses.mjs` models the site and preview hosts for the local server and link checks. Keep the folder
+tests in `scripts/pages/pages.test.mjs` aligned with both hosts: extensionless folder requests get a same-host 301 with
+a trailing slash, repeated query keys grouped and empty values written without `=`. A dotted final segment without a
+slash names an object. `scripts/pages/redirects.mjs` owns forwarding classification for the page checks, link checks and
+old-address generator.

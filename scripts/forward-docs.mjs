@@ -1,27 +1,34 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { classifyRedirects } from './pages/redirects.mjs';
 import { addresses, directory, manifest, winter } from './old-addresses.mjs';
 
 const output = process.argv[2];
 if (!output) throw new Error('name a directory for the forwarding pages');
 
-// Follow Astro's static redirects here so the browser makes only one hop.
+const dist = 'sites/winter/dist';
+const pages = new Set(readdirSync(dist, { recursive: true }).filter((file) => file.endsWith('.html')));
+const { invalid, hops } = await classifyRedirects(dist, winter, pages);
+
+// Follow only confirmed hops. A static redirect can lead to ordinary content with a noscript fallback.
 function destination(path) {
-	const seen = new Set();
 	let page = `/docs${path}`;
 	while (true) {
-		if (seen.has(page)) throw new Error(`redirect cycle at ${page}`);
-		seen.add(page);
-		const html = readFileSync(join('sites/winter/dist', page, 'index.html'), 'utf8');
-		const refresh = html.match(/<meta http-equiv="refresh" content="\d+;\s*url=([^"]+)"/);
-		if (!refresh) return winter + page;
-		page = refresh[1];
-		if (!page.startsWith('/docs/') || !directory.test(page)) throw new Error(`unexpected redirect to ${page}`);
+		const file = `${page.slice(1)}index.html`;
+		if (!pages.has(file)) throw new Error(`missing documentation page ${page}`);
+		if (invalid.has(file)) throw new Error(invalid.get(file));
+		const next = hops.get(file);
+		if (!next) return winter + page;
+		page = next.pathname;
+		if (next.origin !== winter || next.search || next.hash || !page.startsWith('/docs/') || !directory.test(page)) {
+			throw new Error(`unexpected redirect to ${next.href}`);
+		}
 	}
 }
 
-for (const path of addresses(readFileSync(manifest, 'utf8'))) {
-	const url = destination(path);
+// Validate the complete handoff before writing even the first file.
+const entries = addresses(readFileSync(manifest, 'utf8')).map((path) => [path, destination(path)]);
+for (const [path, url] of entries) {
 	const folder = join(output, path);
 	mkdirSync(folder, { recursive: true });
 	writeFileSync(join(folder, 'index.html'), `<!doctype html>

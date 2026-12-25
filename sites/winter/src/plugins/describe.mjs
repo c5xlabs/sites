@@ -13,6 +13,8 @@ export function describe(body) {
 	for (const part of text.split(/\n\s*\n/)) {
 		const block = part.trim();
 		if (!block || /^[ \t]/.test(part.replace(/^\n+/, '')) || /^(#|import |export |<|\||[-*+] |\d+\. |>|:::|---)/.test(block)) continue;
+		// Skip a standalone cross-reference, but keep any page-specific sentences that follow it.
+		if (/^See \[[^\]]+\]\([^)]+\)[^.!?]*\.$/.test(block)) continue;
 		const words = clean(block);
 		if (!words) {
 			afterPicture = true;

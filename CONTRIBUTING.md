@@ -16,6 +16,16 @@
 - **Required checks**: `Markdown`, `Build`, `Pages`, and `Imported pages`, enforced on pull requests. No approval is
   required.
 
+In the standalone `CI` workflow, `Pages` combines the reports when all Winter shards succeed, even if the build or front
+page checks fail. `Pages` requires `Release build`, `Build`, `Studio and front page speed`, and every `Winter pages`
+shard. Retry a failed prerequisite first. If the release artifact is replaced, rerun every shard and the studio checks
+against the new artifact before combining. For a transient browser failure recorded in a successful shard, rerun that
+shard and its dependent jobs using the release build (kept for one day). Rerun only `Pages` for a transient failure
+downloading or reading the reports (kept for 30 days). If coverage or artifact IDs disagree, regenerate affected shard
+reports from the intended release build and rerun their dependent jobs. If a required artifact has expired, rerun all
+jobs. For a page fault, fix the source and push a new commit. To refresh a pull request preview, follow
+[Previewing a pull request](#previewing-a-pull-request) instead.
+
 ### Previewing a pull request
 
 When `HOSTING` is `ready`, [Preview](.github/workflows/preview.yml) builds both sites for a pull request from this
@@ -62,12 +72,18 @@ tag at <https://c5xlabs.com/> names it within ten minutes.
 
 ### Retrying a publish
 
-- Retry the failed job while its studio artifact is available (one day). After expiry, start a fresh run on `master`.
-- Retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish runs even at that tip.
-  To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
+- For failed checks, retry the affected job and its dependents as described in [Delivery](#delivery). Browser jobs use
+  `checked-sites`; comparison uses shard reports. Do not rerun the whole Publish workflow: the release job cannot upload
+  `studio` twice in a run. If the release job must run again or a required artifact has expired, start a fresh Publish
+  run on `master`.
+- For a failed normal publish, retry the deployment job with its original `studio` artifact (kept for one day). After
+  expiry, start a fresh run on `master`.
+- For normal publishing, retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish
+  runs even at that tip. To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
 - Keep the publish workflow's run numbering intact. Before changing live files, every publish or restore records its run
-  number in the private `studio-deployment-run` object. Retry a failed restore only if no later deployment has started
-  changing live files. Otherwise, start a new restore if you still want to replace the newer release.
+  number in the private `studio-deployment-run` object. A rollback uses the saved release, not the `studio` artifact.
+  Retry a failed restore with the same **commit** only if no later deployment has started changing live files.
+  Otherwise, start a new restore with that **commit** if you still want to replace the newer release.
 - A recorded release can be retried only with identical files. If a rebuild differs, use the original artifact or
   publish a new commit.
 - If a rebuild drops a path from an unfinished copy, the workflow removes that unrecorded copy and stops before

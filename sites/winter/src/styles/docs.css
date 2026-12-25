@@ -68,3 +68,10 @@ h1#_top {
 	font-weight: var(--heading-weight);
 	letter-spacing: var(--heading-tracking);
 }
+
+/* Keep the search button's visible label equal to its accessible name. The shortcut still works.
+   The mobile menu already lists the headings; its script repeats one beside the toggle. */
+site-search [data-open-modal] > kbd,
+mobile-starlight-toc .display-current {
+	display: none;
+}

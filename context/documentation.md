@@ -56,4 +56,9 @@ list. `npm run check:links` requires a built page under `/docs/` for every entry
 
 After `npm run build`, run `npm run forward-docs -- /path/to/empty-folder` to write the old site's forwarding pages,
 `404.html`, and three `llms` files. The script follows redirects in `sites/winter/dist` to find the final addresses. It
-writes local files only.
+uses the same Chromium checks as `sites:links` and `sites:pages` on every chain, following each hop at its actual
+arrival address. A script and refresh that disagree on the destination stop generation. Install Chromium with
+`npx playwright install chromium` and put `openssl` on the path. A `noscript` fallback alone leaves ordinary content at
+its own address. Only a page that forwards at both widths with scripts enabled and blocked is skipped. Each forwarding
+hop must lead to a directory on Winter under `/docs/` without a query or fragment. A missing destination, loop or
+invalid hop on any listed path stops generation before any files are written. The command writes local files only.
