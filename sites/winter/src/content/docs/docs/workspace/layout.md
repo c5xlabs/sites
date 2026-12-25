@@ -34,13 +34,8 @@ winter workspace setup
 `setup` is safe to repeat. Run it after you pull a change to the configuration. Put settings that are only yours in
 `.winter/config.local.toml`.
 
-Winter keeps the source checkouts, environments and installed skills out of the workspace's git status. It doesn't do
-that for two files that belong to your machine, so add them to the workspace's `.gitignore`:
-
-```text
-.winter/config.local.toml
-.winter/state.toml
-```
+Winter keeps the source checkouts, environments, installed skills and the files that belong to your machine, such as
+`.winter/config.local.toml` and `.winter/state.toml`, out of the workspace's git status.
 
 ## Source checkouts
 

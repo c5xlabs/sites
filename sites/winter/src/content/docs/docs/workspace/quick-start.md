@@ -115,5 +115,4 @@ branches stay in `projects/`.
 - [Move a feature through git](/workspace/git/) in several repositories
 - [Declare databases and seed data](/workspace/provisioning/)
 - [Add skills and agents](/workspace/extensions/) from an extension
-- Commit the workspace so your team can clone it and run `winter workspace setup`. First,
-  [ignore the files that are only yours](/workspace/layout/#the-definition)
+- [Commit the workspace](/workspace/layout/#the-definition) so your team can clone it and run `winter workspace setup`
