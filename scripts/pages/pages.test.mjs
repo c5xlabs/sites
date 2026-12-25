@@ -267,6 +267,48 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		}
 	});
 
+	test('published absolute links and relative links under a base must resolve', async () => {
+		const dist = site({
+			head: `<base href="${ADDRESS}/guide/">`,
+			body: `<a href="${ADDRESS}/missing/">Missing</a><a href="${ADDRESS}/#absent">Absent</a>
+				<a href="preview.png">Relative</a><a href="https://other.test/missing/">External</a>`,
+		});
+		const { stderr, status } = await checkLinks(dist);
+		assert.equal(status, 1);
+		assert.ok(stderr.includes(`index.html: ${ADDRESS}/missing/`), stderr);
+		assert.ok(stderr.includes(`index.html: ${ADDRESS}/#absent (no such anchor)`), stderr);
+		assert.ok(stderr.includes('index.html: preview.png'), stderr);
+		assert.doesNotMatch(stderr, /other\.test/);
+	});
+
+	test('combine requires the producer inventory and release identity even when shards agree', async () => {
+		const dist = site();
+		const reports = join(dist, 'reports');
+		mkdirSync(reports);
+		for (const index of [0, 1]) {
+			const report = await scan(dist, ADDRESS, [], index, 2);
+			writeFileSync(join(reports, `${index}.json`), JSON.stringify({ ...report, artifact: '100' }));
+		}
+		const cli = fileURLToPath(new URL('./check-pages.mjs', import.meta.url));
+		const combine = (pages, artifact) => spawnSync(process.execPath, [cli, '--combine', reports], {
+			cwd: dist, env: { PAGE_INVENTORY: JSON.stringify(pages), PAGE_ARTIFACT_ID: artifact },
+			encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL', maxBuffer: 16384,
+		});
+		const valid = combine(['index.html'], '100');
+		assert.equal(valid.status, 0, valid.stderr);
+		assert.match(valid.stdout, /1 pages checked .*0 failures/);
+		assert.match(combine(['index.html', 'lost.html'], '100').stderr, /release build inventory/);
+		assert.match(combine(['index.html'], '200').stderr, /expected release artifact/);
+	});
+
+	test('an unsettled image decode reports a bounded preview failure at each width', { timeout: 30000 }, async () => {
+		const dist = site({ head: '<script>HTMLImageElement.prototype.decode = () => new Promise(() => {})</script>' });
+		const failures = await checkPages(dist, ADDRESS);
+		for (const width of [390, 1440]) {
+			assert.ok(failures.includes(`index.html at ${width} px: link preview: preview picture ${ADDRESS}/preview.png decode timed out`));
+		}
+	});
+
 	test('refresh chains check the terminal fragment on the terminal document', async () => {
 		const dist = site({
 			head: `<meta name="release" content="development"><link rel="canonical" href="${ADDRESS}/">`,

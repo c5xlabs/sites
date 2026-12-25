@@ -61,6 +61,8 @@ jobs:
     name: Release build
     outputs:
       artifact: ${{ steps.sites.outputs.artifact-id }}
+      studio: ${{ steps.inventory.outputs.studio }}
+      winter: ${{ steps.inventory.outputs.winter }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +81,16 @@ jobs:
           browser=$!
           npm run build
           wait "$browser"
+      - name: Record HTML paths before upload
+        id: inventory
+        run: |
+          node --input-type=module >> "$GITHUB_OUTPUT" <<'JS'
+          import { readdirSync } from 'node:fs';
+          for (const site of ['studio', 'winter']) {
+            const files = readdirSync(`sites/${site}/dist`, { recursive: true });
+            console.log(`${site}=${JSON.stringify(files.filter(file => file.endsWith('.html')).sort())}`);
+          }
+          JS
       - name: Check links with a release
         run: npm run check:links
         env:
@@ -130,6 +142,8 @@ jobs:
           merge-multiple: true
           path: sites
       - name: Check the studio pages
+        env:
+          PAGE_INVENTORY: ${{ needs.release.outputs.studio }}
         run: npm run check:pages -- sites/studio/dist https://c5xlabs.com
       - name: Check the studio front page's speed
         run: npm run check:speed -- sites/studio/dist
@@ -174,7 +188,7 @@ jobs:
 
   pages:
     name: Pages
-    needs: [build, front-pages, winter-pages]
+    needs: [release, build, front-pages, winter-pages]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -195,6 +209,9 @@ jobs:
           path: reports
           merge-multiple: true
       - run: npm run check:pages -- --combine reports
+        env:
+          PAGE_INVENTORY: ${{ needs.release.outputs.winter }}
+          PAGE_ARTIFACT_ID: ${{ needs.release.outputs.artifact }}
       - name: Require the build and front page checks
         if: always() && (needs.build.result != 'success' || needs.front-pages.result != 'success')
         run: exit 1

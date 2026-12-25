@@ -36,11 +36,13 @@ test('the old-address generator follows immediate refreshes but preserves delaye
 	writeFileSync(join(docs, 'index.html'), `<meta content="0.0;url='start'" http-equiv="refresh">`);
 	writeFileSync(join(docs, 'start/index.html'), '<meta http-equiv="refresh" content="60;url=/docs/">');
 	writeFileSync(join(docs, 'workspace/index.html'), '<noscript><meta http-equiv="refresh" content="0;url=/docs/start/"></noscript><h1>Workspace</h1>');
+	writeFileSync(join(docs, 'getting-started/index.html'), '<meta http-equiv="refresh" content="0;url=/docs/workspace/">');
 	const output = join(cwd, 'old');
 	execFileSync(process.execPath, [join(process.cwd(), 'scripts/forward-docs.mjs'), output], {
 		cwd, env: { TMPDIR: tmpdir() }, timeout: 30000, maxBuffer: 16384,
 	});
 	assert.ok(text(join(output, 'index.html')).includes(`content="0;url=${origin}/docs/start/"`));
+	assert.ok(text(join(output, 'getting-started/index.html')).includes(`location.replace("${origin}/docs/workspace/"`));
 	assert.ok(text(join(output, 'workspace/index.html')).includes(`location.replace("${origin}/docs/workspace/"`));
 });
 
@@ -64,6 +66,26 @@ test('both gates and the old-address generator agree on a script and noscript fo
 	assert.ok(html.includes(`content="0;url=${target}"`));
 	assert.ok(html.includes(`<link rel="canonical" href="${target}">`));
 	assert.ok(html.includes(`<a href="${target}">`));
+});
+
+test('a broken listed fallback or reachable hop fails before any forwarding files are written', (t) => {
+	const cwd = scratch(t);
+	const docs = join(cwd, 'sites/winter/dist/docs');
+	cpSync('sites/winter/dist/docs', docs, { recursive: true });
+	const output = join(cwd, 'old');
+	for (const target of ['/missing-destination/', '/docs/start/']) {
+		writeFileSync(join(docs, 'getting-started/index.html'), `<script>location.replace('${target}')</script>
+			<noscript><meta http-equiv="refresh" content="0;url=${target}"></noscript>`);
+		if (target === '/docs/start/') {
+			writeFileSync(join(docs, 'start/index.html'), '<meta http-equiv="refresh" content="0;url=/missing-destination/">');
+		}
+		const result = spawnSync(process.execPath, [join(process.cwd(), 'scripts/forward-docs.mjs'), output], {
+			cwd, encoding: 'utf8', timeout: 30000, maxBuffer: 16384,
+		});
+		assert.equal(result.status, 1, result.stderr);
+		assert.ok(result.stderr.includes('docs/getting-started/index.html: redirect: invalid target /missing-destination/'), result.stderr);
+		assert.equal(existsSync(output), false);
+	}
 });
 
 test('forwarding pages served under /winter-docs/', async (t) => {

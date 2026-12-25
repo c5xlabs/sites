@@ -13,17 +13,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
-import { checkRedirects } from './redirects.mjs';
-import { serve } from './serve.mjs';
+import { LINGER_MS, reader, runJobs, WIDTHS, withBrowser } from './browser.mjs';
+import { classifyRedirects } from './redirects.mjs';
 
-export const WIDTHS = [390, 1440];
-// A phone's screen is dense, and some pictures are only requested by one.
-const DENSITY = { 390: 3, 1440: 1 };
-// How long a page stays open once its network is idle, so that a request made a little later is seen.
-const LINGER_MS = 3000;
-// How many pages are open at once.
-const CONCURRENCY = 8;
+export { WIDTHS };
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
 /**
@@ -45,18 +38,6 @@ const content = (page) =>
 		const links = [...document.querySelectorAll('a[href]')].filter(seen).map((a) => a.href);
 		return { words, links };
 	});
-
-// Forwarding and content audits must see the same media queries and script settings.
-function reader(width, javaScriptEnabled) {
-	return {
-		viewport: { width, height: 900 },
-		deviceScaleFactor: DENSITY[width],
-		colorScheme: 'dark',
-		ignoreHTTPSErrors: true,
-		serviceWorkers: 'block',
-		javaScriptEnabled,
-	};
-}
 
 /** Transfer ownership to the caller only after the page has opened successfully. */
 async function open(browser, origin, path, width, javaScriptEnabled, fail) {
@@ -115,8 +96,8 @@ async function load(context, origin, path, javaScriptEnabled, fail) {
 }
 
 // An image content type can come from the filename alone. Ask the browser to decode the resource.
-function decodes(page, src) {
-	return page.evaluate(async (url) => {
+async function decodes(page, src) {
+	const decoding = page.evaluate(async (url) => {
 		const image = new Image();
 		image.src = url;
 		try {
@@ -126,6 +107,15 @@ function decodes(page, src) {
 			return false;
 		}
 	}, src);
+	// Page code can replace decode() with a promise that never settles. Time it outside the page.
+	let timer;
+	try {
+		return await Promise.race([decoding, new Promise((resolve) => {
+			timer = setTimeout(() => resolve(null), 5000);
+		})]);
+	} finally {
+		clearTimeout(timer);
+	}
 }
 
 async function preview(page, context, origin, site, fail) {
@@ -153,8 +143,9 @@ async function preview(page, context, origin, site, fail) {
 		const type = response.headers()['content-type'] ?? '';
 		if (!response.ok() || !type.startsWith('image/')) {
 			fail('link preview', `preview picture ${head.image} does not load (${response.status()} ${type})`);
-		} else if (!await decodes(page, head.image)) {
-			fail('link preview', `preview picture ${head.image} cannot be decoded`);
+		} else {
+			const decoded = await decodes(page, head.image);
+			if (!decoded) fail('link preview', `preview picture ${head.image} ${decoded === null ? 'decode timed out' : 'cannot be decoded'}`);
 		}
 	}
 	return head;
@@ -225,120 +216,6 @@ export async function checkPages(dist, address, only = []) {
 	return summarize([await scan(dist, address, only)]).failures;
 }
 
-// Follow the whole chain in one tab. HTTP folder redirects happen before document commit;
-// each committed document must match its canonical address, including the query and fragment.
-async function checkNavigation(browser, site, file, chain, width, javaScriptEnabled) {
-	const page = await browser.newPage(reader(width, javaScriptEnabled));
-	const mode = javaScriptEnabled ? 'enabled' : 'blocked';
-	const failure = (detail) => `${file}: redirect: at ${width} px: ${detail} (scripts ${mode})`;
-	let index = 0;
-	let status;
-	let problem;
-	let departure;
-	const arrival = chain.at(-1);
-	try {
-		await page.route('**/*', (route) => new URL(route.request().url()).origin === site ? route.continue() : route.abort());
-		// Keep observing the arrival document: a script may forward only when the incoming
-		// address has a particular query or fragment. Record even a failed navigation request.
-		page.on('request', (request) => {
-			if (index === chain.length && request.isNavigationRequest() && request.frame() === page.mainFrame()) {
-				departure ??= request.url();
-			}
-		});
-		page.on('response', (response) => {
-			if (response.request().isNavigationRequest() && response.frame() === page.mainFrame()) {
-				status = response.status();
-				if (index === chain.length) problem ??= failure(`left ${arrival} for ${response.url()} (${status})`);
-			}
-		});
-		// Fragment changes can come and go without a network request.
-		page.on('framenavigated', (frame) => {
-			if (index === chain.length && frame === page.mainFrame() && frame.url() !== arrival) departure ??= frame.url();
-		});
-		const finished = page.waitForEvent('framenavigated', {
-			timeout: 5000,
-			predicate(frame) {
-				if (frame !== page.mainFrame()) return false;
-				if (frame.url() !== chain[index] || status !== 200) {
-					problem = failure(`reached ${frame.url()} (${status}) instead of ${chain[index]}`);
-					return true;
-				}
-				return ++index === chain.length;
-			},
-		});
-		await Promise.all([finished, page.goto(chain[0], { waitUntil: 'commit' })]);
-		if (problem) return problem;
-		await page.waitForLoadState('load', { timeout: 10000 });
-		await page.waitForTimeout(LINGER_MS);
-		if (problem) return problem;
-		if (departure || page.url() !== arrival) return failure(`left ${arrival} for ${departure ?? page.url()}`);
-	} catch (error) {
-		return problem ?? failure(`could not confirm ${chain[index] ?? arrival}: ${error.message.split('\n')[0]}`);
-	} finally {
-		await page.close();
-	}
-}
-
-// Bound the number of open tabs while keeping diagnostics in manifest order.
-async function runJobs(jobs, run) {
-	const results = [];
-	let next = 0;
-	const worker = async () => {
-		while (next < jobs.length) {
-			const index = next++;
-			results[index] = await run(jobs[index]);
-		}
-	};
-	await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-	return results;
-}
-
-async function withBrowser(dist, site, run) {
-	// Keep the real document origin and let Chromium handle HTTP redirects. Only this browser
-	// maps the declared host to the local build. All other DNS lookups fail closed.
-	const { hostname, protocol } = new URL(site);
-	const server = await serve(dist, { secure: protocol === 'https:' });
-	const browser = await chromium.launch({ args: [
-		`--host-resolver-rules=MAP ${hostname} ${new URL(server.origin).host}, MAP * ~NOTFOUND`,
-		'--no-proxy-server',
-	] }).catch(async (error) => {
-		await server.close();
-		throw error;
-	});
-	try {
-		return await run(browser, server);
-	} finally {
-		await browser.close();
-		await server.close();
-	}
-}
-
-async function verifyChains(browser, site, { chains, fallbacks, redirects, failures }) {
-	const probes = [...chains].flatMap(([file, chain]) => WIDTHS.flatMap((width) =>
-		[true, false].map((enabled) => ({ file, chain, width, enabled }))));
-	const diagnostics = await runJobs(probes, ({ file, chain, width, enabled }) =>
-		checkNavigation(browser, site, file, chain, width, enabled));
-	const confirmed = new Set(fallbacks);
-	for (const [index, failure] of diagnostics.entries()) {
-		if (!failure) continue;
-		failures.push(failure);
-		confirmed.delete(probes[index].file);
-	}
-	for (const file of confirmed) {
-		if (chains.has(file)) redirects.push(file);
-	}
-}
-
-// A noscript refresh needs browser evidence before either gate can exempt it from content checks.
-export async function classifyRedirects(dist, site, pages) {
-	const links = checkRedirects(dist, site, pages, pages);
-	const chains = new Map([...links.chains].filter(([file]) => links.fallbacks.has(file)));
-	if (chains.size) {
-		await withBrowser(resolve(dist), site, (browser) => verifyChains(browser, site, { ...links, chains }));
-	}
-	return links;
-}
-
 export async function scan(dist, address, only = [], index = 0, count = 1) {
 	if (!Number.isInteger(count) || !Number.isInteger(index) || index < 0 || index >= count) {
 		throw new Error(`Invalid page shard ${index} of ${count}`);
@@ -354,10 +231,8 @@ export async function scan(dist, address, only = [], index = 0, count = 1) {
 	}
 	if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 	const files = pages.filter((_, i) => i % count === index);
-	const links = checkRedirects(dist, site, pagesOnDisk, files);
 	return withBrowser(dist, site, async (browser, server) => {
-		await verifyChains(browser, site, links);
-		const { redirects, failures } = links;
+		const { redirects, failures } = await classifyRedirects(dist, site, pagesOnDisk, files, browser);
 		const jobs = files.filter((file) => !redirects.includes(file)).flatMap((file) => WIDTHS.map((width) => ({ file, width })));
 		const results = await runJobs(jobs, async ({ file, width }) => ({
 			file, width, ...(await checkPage(browser, server, site, file, width)),
@@ -426,6 +301,15 @@ export async function runPages([dist, address, ...only]) {
 		reports = [await scan(dist, address, only)];
 	}
 	const { failures, total, redirects } = summarize(reports);
+	if (process.env.PAGE_INVENTORY !== undefined) {
+		const inventory = JSON.parse(process.env.PAGE_INVENTORY);
+		if (JSON.stringify(inventory) !== JSON.stringify(reports[0].pages)) {
+			throw new Error('Page coverage differs from the release build inventory');
+		}
+		if (dist === '--combine' && (!process.env.PAGE_ARTIFACT_ID || reports[0].artifact !== process.env.PAGE_ARTIFACT_ID)) {
+			throw new Error('Page reports do not match the expected release artifact');
+		}
+	}
 	for (const line of failures) console.error(line);
 	console.log(`${dist === '--combine' ? address : dist}: ${total} pages checked (${total - redirects} at ${WIDTHS.join(' and ')} px, ${redirects} redirects), ${failures.length} failures`);
 	return failures.length ? 1 : 0;

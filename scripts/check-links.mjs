@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'parse5';
 import { hostedFile } from './pages/addresses.mjs';
-import { classifyRedirects } from './pages/check-pages.mjs';
+import { classifyRedirects } from './pages/redirects.mjs';
 import { addresses, manifest, winter } from './old-addresses.mjs';
 
 const [dist, address] = process.argv.slice(2);
@@ -22,21 +22,30 @@ if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 const decode = (text) => text.replaceAll('&amp;', '&').replaceAll('&#38;', '&');
 const html = new Map(pages.map((page) => [page, readFileSync(join(dist, page), 'utf8')]));
 const { redirects, targets, failures } = await classifyRedirects(dist, origin, new Set(pages));
-const ids = new Map();
-const idsOf = (page) => {
-	if (!ids.has(page)) {
-		// Parse once: comments, raw script text and the separate contents of templates are not anchors.
-		const anchors = new Set();
+// Read actual attributes once, excluding comments, script text and inert template contents.
+const documents = new Map();
+function documentOf(page) {
+	if (!documents.has(page)) {
+		const ids = new Set();
+		const links = [];
+		let base;
 		function visit(node) {
-			const id = node.attrs?.find((attr) => attr.name === 'id');
-			if (id) anchors.add(id.value);
+			const attr = (name) => node.attrs?.find((item) => item.name === name)?.value;
+			const id = attr('id');
+			if (id) ids.add(id);
+			if (node.tagName === 'base') base ??= attr('href');
+			if (['a', 'img', 'link', 'script', 'source'].includes(node.tagName)) {
+				const raw = attr('href') ?? attr('src');
+				if (raw !== undefined) links.push(raw);
+			}
 			for (const child of node.childNodes ?? []) visit(child);
 		}
 		visit(parse(html.get(page)));
-		ids.set(page, anchors);
+		const own = new URL(`/${page.replace(/(^|\/)index\.html$/, '$1')}`, origin);
+		documents.set(page, { ids, links, url: URL.parse(base ?? '', own) ?? own });
 	}
-	return ids.get(page);
-};
+	return documents.get(page);
+}
 
 // What a page loads as it opens. A link a reader follows is no request, and neither is a `link` that only names an
 // address, such as the canonical one.
@@ -56,14 +65,14 @@ const remote = (raws, base) =>
 	raws.filter((raw) => {
 		if (!URL.canParse(decode(raw), base)) return false;
 		const target = new URL(decode(raw), base);
-		return /^https?:$/.test(target.protocol) && target.host !== 'site' && target.origin !== origin;
+		return /^https?:$/.test(target.protocol) && target.origin !== origin;
 	});
 
 // A stylesheet's off-host addresses, reported on each page that uses it.
 const sheets = new Map(
 	files.filter((name) => name.endsWith('.css')).map((file) => [
 		file,
-		remote(cssUrls(readFileSync(join(dist, file), 'utf8')), new URL(`http://site/${file}`)),
+		remote(cssUrls(readFileSync(join(dist, file), 'utf8')), new URL(`/${file}`, origin)),
 	]),
 );
 const foreign = [];
@@ -76,7 +85,7 @@ if (origin === winter) {
 }
 let checked = 0;
 for (const page of pages) {
-	const url = new URL(`http://site/${page.replace(/index\.html$/, '')}`);
+	const { links, url } = documentOf(page);
 	const text = html.get(page);
 	const loaded = [
 		...[...text.matchAll(LOADED)].flatMap(([tag]) => attributes(tag, 'src|srcset|poster|data|href|xlink:href')),
@@ -92,15 +101,14 @@ for (const page of pages) {
 			for (const raw of raws) foreign.push(`${page}: ${raw} (on another host, in ${file})`);
 		}
 	}
-	const links = [...text.matchAll(/<(?:a|img|link|script|source)\b[^>]*?\s(?:href|src)="([^"]*)"/g)];
 	const refresh = targets.get(page);
 	// Refresh URLs have already been decoded by the HTML parser.
 	const local = [];
 	if (refresh) local.push({ raw: refresh.pathname + refresh.hash, target: refresh });
-	for (const [, raw] of links) {
+	for (const raw of links) {
 		// Help text holds placeholders such as `http://HOST:PORT`, which are no address at all.
-		const target = URL.parse(decode(raw), url);
-		if (target?.host === 'site') local.push({ raw, target });
+		const target = URL.parse(raw, url);
+		if (target?.origin === origin) local.push({ raw, target });
 	}
 	for (const { raw, target } of local) {
 		checked += 1;
@@ -110,7 +118,7 @@ for (const page of pages) {
 		} else if (target.hash && file.endsWith('.html')) {
 			const id = decodeURIComponent(target.hash.slice(1));
 			const key = file.slice(join(dist, '/').length);
-			if (id !== '_top' && !idsOf(key).has(id)) broken.push(`${page}: ${raw} (no such anchor)`);
+			if (id !== '_top' && !documentOf(key).ids.has(id)) broken.push(`${page}: ${raw} (no such anchor)`);
 		}
 	}
 }

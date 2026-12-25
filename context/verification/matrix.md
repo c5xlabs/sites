@@ -31,10 +31,10 @@ including Winter's documentation. Only the two front pages have a speed limit. C
 - `sites:links` builds both sites and checks internal links statically, including whether a fragment names an anchor in
   the destination HTML. For immediate refresh chains, it checks the final URL’s fragment against the final page. It
   fails on any unresolved link or anchor and on any picture, video, script, style, or font a page loads from another
-  host, naming the page. It does not follow links to another site. It also fails when a page's `release` tag differs
-  from `RELEASE`, or `development` without it, and when a page lacks a title, a description, its own canonical address
-  on its site's domain, or a preview picture that is a file of its own site. Run both commands with the same `RELEASE`
-  to check a given commit.
+  host, naming the page. It does not follow links to another site. For each non-redirect it requires a `release` tag
+  matching `RELEASE` (or `development` without it), a title, a description and a preview picture on the site. Each
+  non-redirect must name its own canonical URL except `404.html`, which must have none. Run both commands with the same
+  `RELEASE` to check a given commit.
 - For a refresh inside `noscript`, `sites:links` uses the same Chromium probes as `sites:pages` before skipping
   metadata. Both widths must forward with scripts on and off. These probes need `tool:chromium` and `openssl`.
 - The page, speed, and page-test checks need `tool:chromium`. Each check takes the site to check: its built directory,
@@ -44,14 +44,15 @@ including Winter's documentation. Only the two front pages have a speed limit. C
   navigation to the exact arrival URL and checks that the destination stays there through load and three more seconds. A
   loop, a missing page or another navigation during that window fails the check. Reaching a URL with a fragment does not
   verify the anchor; run `sites:links` for that. A non-redirect fails if it tries to navigate its main frame away during
-  inspection. The destination gets its own viewport checks in the full run. CI splits the Winter release build by file,
-  then checks that the reports name the same release artifact and cover every non-redirect once at each width and
-  compares both document and Open Graph titles and descriptions across the whole site separately at each width with
-  scripts enabled and blocked. Missing Open Graph text falls back to the document text. The check opens each
-  non-redirect in Chromium, dark, at 390 pixels wide on a dense phone screen and at 1440, and fails on any WCAG 2.2 A or
-  AA violation axe finds with scripts enabled (axe does not audit `noscript` content); a missing title or description,
-  or one another page has; a preview picture that is not on the site's address or that Chromium cannot load and decode;
-  a request to another host during load and scrolling with scripts on or blocked, or during three more seconds with
+  inspection. The destination gets its own viewport checks in the full run. CI records the HTML paths of both sites
+  before upload and compares each site's coverage against that inventory. It splits Winter by file, checks that every
+  report names the uploaded artifact and covers its non-redirects once at each width, and compares both document and
+  Open Graph titles and descriptions across the whole site separately at each width with scripts enabled and blocked.
+  Missing Open Graph text falls back to the document text. The check opens each non-redirect in Chromium, dark, at 390
+  pixels wide on a dense phone screen and at 1440, and fails on any WCAG 2.2 A or AA violation axe finds with scripts
+  enabled (axe does not audit `noscript` content); a missing title or description, or one another page has; a preview
+  picture that is not on the site's address or that Chromium cannot load and decode (five seconds for decoding); a
+  request to another host during load and scrolling with scripts on or blocked, or during three more seconds with
   scripts on; and a word or link that is hidden, transparent, or missing with scripts blocked but seen with them. It
   does not see a request made later or as the page closes, words a script moves on screen, or words in an element marked
   `data-scripted` for intentional script-only controls. Each failure names the page, the rule and, for a viewport check,

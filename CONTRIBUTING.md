@@ -19,9 +19,10 @@
 In the standalone `CI` workflow, `Pages` combines the reports when all Winter shards succeed, even if the build or front
 page checks fail. All three jobs must succeed for `Pages` to pass. Retry a failed prerequisite first. For a transient
 browser failure recorded in a successful shard, rerun that shard and its dependent jobs using the release build (kept
-for one day). Rerun only `Pages` to retry report download or comparison; that needs just the reports (kept for 30 days).
-If a required artifact has expired, rerun all jobs. For a page fault, fix the source and push a new commit. To refresh a
-pull request preview, follow [Previewing a pull request](#previewing-a-pull-request) instead.
+for one day). Rerun only `Pages` for a transient failure downloading or reading the reports (kept for 30 days). If
+coverage or artifact IDs disagree, regenerate affected shard reports from the intended release build and rerun their
+dependent jobs. If a required artifact has expired, rerun all jobs. For a page fault, fix the source and push a new
+commit. To refresh a pull request preview, follow [Previewing a pull request](#previewing-a-pull-request) instead.
 
 ### Previewing a pull request
 
