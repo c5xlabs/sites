@@ -81,15 +81,14 @@ tag on the selected front page names it within ten minutes.
   `checked-sites`; comparison uses shard reports. Do not rerun the whole Publish workflow: the release job cannot upload
   `checked-sites` twice in a run. If the release job must run again or a required artifact has expired, start a fresh
   Publish run on `master`.
-- For a failed normal publish, retry the deployment job with its original `checked-sites` artifact (kept for one day).
-  After expiry, start a fresh run on `master`.
-- For normal publishing, retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish
-  runs even at that tip. To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
-- Keep the publish workflow's run numbering intact. Before changing live files, every publish or restore records its run
-  number in the site’s private `studio-deployment-run` or `winter-deployment-run` object. A rollback uses the saved
-  release, not the `checked-sites` artifact. Retry a failed restore with the same **commit** only if no later deployment
-  has started changing live files. Otherwise, start a new restore with that **commit** if you still want to replace the
-  newer release.
+- Retry only the failed site's deployment job. A normal retry requires the current tip of `master` and the original
+  `checked-sites` artifact (kept for one day). A restore retry uses the saved release and the same **commit**.
+- Keep the workflow's run numbering intact. Before changing live files, each site records its run number in its own
+  private `studio-deployment-run` or `winter-deployment-run` object. Once a newer run writes that site's marker, the
+  site refuses older retries, even if the newer run has not changed a live file yet. A Winter rollback does not block a
+  Studio retry, or vice versa.
+- If a retry is no longer possible, start a new restore for the selected site and commit if that release was saved. A
+  fresh run with **commit** blank publishes `master` to **all enabled sites** and can replace the other site's rollback.
 - A recorded release can be retried only with identical files. If a rebuild differs, use the original artifact or
   publish a new commit.
 - If a rebuild drops a path from an unfinished copy, the workflow removes that unrecorded copy and stops before

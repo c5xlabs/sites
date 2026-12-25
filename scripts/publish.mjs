@@ -23,6 +23,22 @@ function aws(args, input, binarySize, timeout = 60000) {
 	return result.stdout;
 }
 
+// Frozen inventory of the studio shipped by the publisher before it recorded file lists.
+// Some emitted objects (including the logo) are not referenced by either page.
+const legacyFiles = [
+	'404.html', 'index.html',
+	'_astro/commit-mono.wzhe4RuD.woff2',
+	'_astro/favicon-180.BSU7mXKP.png',
+	'_astro/favicon.BBgfq6S1.ico',
+	'_astro/gate-tall.BkOLIB8C.avif',
+	'_astro/gate-wide.D6_2UmNa.avif',
+	'_astro/horizontal-on-dark.D-xG4fL5.svg',
+	'_astro/social-preview.Bs4zulVg.png',
+	'_astro/sora.CKiMYrM-.woff2',
+	'_astro/winter-1800.BvbyI28I.avif',
+	'_astro/winter-900.BCmxdhmW.avif',
+];
+
 function storage(bucket, site) {
 	const dist = `sites/${site}/dist`;
 	const uri = (key) => `s3://${bucket}/${key}`;
@@ -136,7 +152,7 @@ function storage(bucket, site) {
 					if (skipInvalid) continue;
 					throw error;
 				}
-				const { commit, published_at, files: manifest } = record ?? {};
+				const { commit, published_at, files: manifest = site === 'studio' ? legacyFiles : undefined } = record ?? {};
 				const time = Date.parse(published_at);
 				if (typeof commit !== 'string' || key !== recordKey(commit) || !Number.isFinite(time)) {
 					if (skipInvalid) continue;

@@ -104,7 +104,7 @@ The owner follows [Publishing](../../CONTRIBUTING.md#publishing) to verify the p
 
 ### Single-site rollback (`sites:manual`)
 
-After two publishes, the owner follows
+After two successful publishes of the selected site, record the other site’s public release tag. The owner follows
 [Restoring an earlier release](../../CONTRIBUTING.md#restoring-an-earlier-release) and checks the first commit is public
 within ten minutes. Confirm the other site still serves its previous release.
 

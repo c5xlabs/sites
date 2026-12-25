@@ -49,23 +49,7 @@ export async function publish(commit, files, { store, isAncestor, invalidate, wa
 	await wait(commit);
 }
 
-// Frozen inventory of the studio shipped by the publisher before it recorded file lists.
-// Some emitted objects (including the logo) are not referenced by either page.
-const legacyFiles = [
-	'404.html', 'index.html',
-	'_astro/commit-mono.wzhe4RuD.woff2',
-	'_astro/favicon-180.BSU7mXKP.png',
-	'_astro/favicon.BBgfq6S1.ico',
-	'_astro/gate-tall.BkOLIB8C.avif',
-	'_astro/gate-wide.D6_2UmNa.avif',
-	'_astro/horizontal-on-dark.D-xG4fL5.svg',
-	'_astro/social-preview.Bs4zulVg.png',
-	'_astro/sora.CKiMYrM-.woff2',
-	'_astro/winter-1800.BvbyI28I.avif',
-	'_astro/winter-900.BCmxdhmW.avif',
-];
-
-function verifiedFiles(store, { commit, manifest = legacyFiles }) {
+function verifiedFiles(store, { commit, manifest }) {
 	const files = store.snapshotFiles(commit);
 	const paths = new Set(files);
 	if (!paths.has('index.html') || !Array.isArray(manifest) || manifest.length !== files.length ||
