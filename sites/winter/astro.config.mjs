@@ -61,6 +61,8 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Winter',
+			// The site's not-found page is `src/pages/404.astro`, in the look of the front page.
+			disable404Route: true,
 			// The shared look, dark only, through Starlight's own variables and components. `route-data.ts` gives every
 			// page its description, `release` tag, and preview picture.
 			customCss: ['./src/styles/docs.css'],

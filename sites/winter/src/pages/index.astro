@@ -1,8 +1,17 @@
 ---
-// A stand-in until the page is built from its approved design, in `design/winter/`.
+// Winter's front page, built from its approved design in `design/winter/`, in the still form that design shows without
+// WebGL, without scripts, or with reduced motion. Its "Copy" buttons wait, hidden, for a script to give them work.
 import Header from '@c5xlabs/look/Header.astro';
 import by from '@c5xlabs/look/marks/horizontal-on-dark.svg?url';
 import Page from '@c5xlabs/look/Page.astro';
+import slab1Avif from '../images/slab-1.avif?url';
+import slab1Webp from '../images/slab-1.webp?url';
+import slab2Avif from '../images/slab-2.avif?url';
+import slab2Webp from '../images/slab-2.webp?url';
+import slab3Avif from '../images/slab-3.avif?url';
+import slab3Webp from '../images/slab-3.webp?url';
+import stillAvif from '../images/still.avif?url';
+import stillJpg from '../images/still.jpg?url';
 ---
 
 <Page
@@ -10,26 +19,271 @@ import Page from '@c5xlabs/look/Page.astro';
 	title="Winter: run many coding agents at once"
 	description="Winter gives every coding agent an environment of its own, moves work from your backlog to merged code, and leaves you to decide where you step in."
 	previewDescription="Every agent in an environment of its own. Work that moves without you handing it out."
-	noindex
+	image={stillJpg}
 >
+	<a class="skip" href="#solves">Skip to content</a>
 	<Header
 		links={[
+			{ href: '#features', label: 'Features', optional: true },
+			{ href: '#start', label: 'Quick start', optional: true },
 			{ href: '/docs/', label: 'Docs' },
-			{ href: 'https://github.com/c5xlabs/winter', label: 'GitHub' },
+			{ href: 'https://github.com/c5xlabs/winter', label: 'GitHub', icon: 'github' },
 		]}
 	>
-		<a class="word" href="/">Winter</a>
+		<a class="word" href="#top">Winter</a>
 		<a class="by" href="https://c5xlabs.com/">by <img src={by} alt="C5X Labs" width="71" height="17" /></a>
 	</Header>
-	<main>
-		<h1>Winter</h1>
-		<p>This page is not built yet.</p>
-		<a class="gold" href="/docs/">Read the docs</a>
+	<!-- The diagram's gradients. -->
+	<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="g-ice" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#eaf6fe"/><stop offset=".5" stop-color="#b9dcf3"/><stop offset="1" stop-color="#76b0dd"/></linearGradient><linearGradient id="g-deep" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#cbe8fa"/><stop offset=".5" stop-color="#72b4e4"/><stop offset="1" stop-color="#3b7dba"/></linearGradient><linearGradient id="g-ember" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffe9b0"/><stop offset=".5" stop-color="#fbb53a"/><stop offset="1" stop-color="#e58a0c"/></linearGradient></defs></svg>
+	<main id="top">
+<section class="hero" aria-label="Winter">
+<picture><source srcset={stillAvif} type="image/avif"><img class="still" src={stillJpg} width="1800" height="1000" fetchpriority="high" alt="The word Winter carved in ice on a frozen lake at night, snow falling through the light of a lamp."></picture>
+<div class="in">
+<h1>Winter runs many coding agents at once, each on its own piece of the work.</h1>
+<div class="more"><p>Every agent gets a whole environment. Work moves from your backlog to merged code, and you decide where to step in.</p>
+<div class="go"><a href="/docs/">Read the docs</a><a class="gold" href="#start">Install Winter</a></div></div>
+</div>
+</section>
+<div class="ice">
+<section class="apart" id="solves">
+<h2>Agent-managed environments.</h2>
+<p class="lead">Two agents in one checkout fight over the working tree, the port and the database. In Winter, an agent creates an environment and works there: a worktree of every repository, its own services, and its own data.</p>
+<ul class="slabs"><li class="slab"><picture><source srcset={slab1Avif} type="image/avif"><img src={slab1Webp} alt="" width="820" height="722" loading="lazy" decoding="async"></picture>
+<div><h3>alpha</h3><dl><dt>api</dt><dd>its own worktree</dd><dt>web</dt><dd>its own worktree</dd><dt>data</dt><dd>its own database</dd><dt>ports</dt><dd>4020 to 4039</dd></dl></div></li><li class="slab"><picture><source srcset={slab2Avif} type="image/avif"><img src={slab2Webp} alt="" width="820" height="722" loading="lazy" decoding="async"></picture>
+<div><h3>beta</h3><dl><dt>api</dt><dd>its own worktree</dd><dt>web</dt><dd>its own worktree</dd><dt>data</dt><dd>its own database</dd><dt>ports</dt><dd>4040 to 4059</dd></dl></div></li><li class="slab"><picture><source srcset={slab3Avif} type="image/avif"><img src={slab3Webp} alt="" width="820" height="722" loading="lazy" decoding="async"></picture>
+<div><h3>gamma</h3><dl><dt>api</dt><dd>its own worktree</dd><dt>web</dt><dd>its own worktree</dd><dt>data</dt><dd>its own database</dd><dt>ports</dt><dd>4060 to 4079</dd></dl></div></li></ul>
+<div class="pair">
+<div class="code"><pre id="c-env" tabindex="0" aria-label="Commands that bring up an environment"><code>winter workspace env create alpha<i>     # worktrees, a branch, ports</i>
+winter workspace provision alpha<i>      # dependencies and data</i>
+winter workspace service up alpha<i>     # running services</i></code></pre><button type="button" hidden data-copy="c-env">Copy</button></div>
+<div><p>Everything here is a command an agent can run, so your agents set up and tear down their own environments. Your application repositories stay as they are: only the workspace knows about Winter.</p>
+<p><a href="/docs/workspace/demos/provisioning/">Watch two environments get a database each</a></p></div>
+</div>
+</section>
+<section class="moves">
+<h2>Agent-managed fleet orchestration.</h2>
+<p class="lead">You queue work from your backlog. Runners on your own machines pick it up and carry it through a workflow you wrote, one step at a time.</p>
+<svg class="route wide" viewBox="0 0 1120 270" data-at='[[130,104],[345,124],[560,98],[775,118],[990,106]]' aria-hidden="true">
+<path d="M40.9,119.6L42.7,121.2L45,121.8L46.4,123.7L48.6,124.7L50.6,126L53,126.2L55.3,126.6L57.5,127.2M94.3,96.6L96.5,95.7L98.2,94L100.6,93.5L102.8,92.6L105.1,92.1L107.2,91L109.2,89.6L111.1,88.2M36.6,121.4L37.3,117.7L38.4,114.1L37.6,110.4L37.1,106.7L37,102.9L37.3,99.2L38.1,95.5L39.9,92.2M10.5,130.7L14.5,133L18.6,134.9L23.1,136.1L27.2,138L31.3,140L35.4,142.2L39.9,143L44.2,144.5M232,97.6L231,102.7L231.2,107.9L233.3,112.6L234.4,117.7L237.3,121.8L239.5,126.4L241.5,131.1L244.5,135.1M297.7,115.8L300.3,114.8L303,115.1L305.5,114L307.8,112.8L309.5,110.7L311.7,109.3L313.5,107.3L315.4,105.5M239.1,97.1L240.9,94L242.4,90.7L244.9,88.1L247.9,86.1L249.8,83.1L252.2,80.5L255.3,78.7L257.7,76M258.4,104L261.6,108.5L264.2,113.3L267.2,117.9L268.8,123.2L270,128.6L272.7,133.4L274.9,138.4L276.4,143.7M453.6,120.2L456.1,123.4L459.1,126.2L462.9,127.5L466.5,129.2L469.4,132L472.6,134.4L475.5,137.1L477.7,140.4M446.7,122L448.7,119.8L451,117.9L451.7,115L453.4,112.5L454.9,110L455.5,107.1L457.1,104.7L458.6,102.2M521.4,112.4L522.3,106.9L522.5,101.5L523.1,96L523.8,90.6L526.1,85.6L526.8,80.1L529.4,75.2L531,69.9M372.3,120.2L377.2,121.4L382.1,121.4L386.4,124L391.1,125.6L394.8,128.7L398.4,132L401.6,135.8L404,140.1M658.9,124.6L663.9,128.6L668,133.6L671.1,139.2L675.5,143.9L677.5,150.1L680.9,155.6L685.3,160.4L689.8,165M747.8,111L748.9,116.9L749.6,122.8L751.9,128.4L754.8,133.6L755.3,139.6L755.5,145.6L757.2,151.3L759.6,156.8M624.5,122.1L627.1,119.4L630.1,117.3L633.5,115.8L636.4,113.6L639.9,112.2L642.7,109.8L646,108.1L649.6,107.3M719.7,111.4L722.6,114.4L725.5,117.4L728.6,120.3L730.9,123.9L735,125L739.3,125L742.8,127.4L746.9,128.7M836.2,118.3L837.9,115.7L840.5,113.9L842.1,111.3L843.2,108.4L845.9,106.9L848.7,105.9L851.8,105.5L854.7,104.4M830.2,114.5L830.9,118.3L831.5,122.1L834.1,125L835.6,128.6L837.3,132L839.2,135.3L840.7,138.8L841.2,142.6M883.5,129.6L884.3,124.6L884.8,119.6L884.6,114.4L882.7,109.6L883.2,104.6L883.1,99.5L884.8,94.7L886.5,89.9M849.2,123.7L850.2,128.2L851.4,132.6L852.9,136.9L853.6,141.4L853.7,146L854.3,150.5L854.5,155L854.7,159.6M1090.3,105.1L1092.9,110.9L1095,116.9L1097.9,122.5L1102.1,127.4L1107.7,130.3L1112.7,134.3L1117.6,138.4L1121.5,143.5M1076.9,106.1L1079.9,103.5L1083.5,101.8L1086.6,99.3L1089.8,97L1091.1,93.2L1091.5,89.2L1093.1,85.5L1095.6,82.3M1038.2,104L1040.6,107.3L1043.5,110.2L1044.6,114.1L1045.7,118.1L1046.5,122L1048.2,125.7L1051,128.6L1052.8,132.3M1016.3,107.8L1021.5,103.5L1026.8,99.4L1030.7,94L1033.7,87.9L1037.9,82.7L1040.6,76.6L1042.7,70.3L1045.5,64.3" class="twig"/><path d="M-8,130L-3.5,131.2L1.2,131.9L5.9,131.5L10.5,130.7L14.6,128.5L18.9,126.6L23.5,125.8L28.1,125L32.6,123.7L36.6,121.4L40.9,119.6L44.7,117L48.4,114.2L52.2,111.6L55.8,108.7L58.8,105.2L63.3,104.3L67.9,104.2L72.5,103.7L77,102.7L81.1,100.6L85.3,98.9L89.6,97.1L94.3,96.6L98.7,98.2L103.3,98.8L107.9,97.9L112.6,97.9L117.1,99.1L121.6,100.2L125.8,102.1L130,104L130,104L137,104L143.9,103.8L150.9,103.5L157.8,102.2L164.7,103.3L171.6,104.2L178.3,106.3L185,108L191.6,105.5L198.1,102.8L204.6,100.3L211,97.2L218,98.3L225,99.3L232,97.6L239.1,97.1L245.3,100.1L252,101.8L258.4,104L265,105.9L271.7,107.6L278.5,108.9L284.7,112L290.9,115L297.7,115.8L304.6,116.1L311.4,117.4L318.4,117.1L325,119.1L331.9,119.8L338.7,121.1L345,124L345,124L351.9,123.5L358.9,123.5L365.7,122.3L372.3,120.2L378.7,117.6L385.3,115.4L392.2,114.6L399,113L405.2,116.4L412,118.6L418.9,119.9L425.5,122.5L432.6,123.2L439.7,123.5L446.7,122L453.6,120.2L460.4,118.8L467.3,118.1L474.1,118.8L481,119.4L487.8,118.3L494.8,118L501.2,115.4L507.6,112.7L514.5,112L521.4,112.4L528.4,111.8L535.2,110.3L541.8,108.1L548.2,105.4L554.2,101.8L560,98L560,98L567,98.8L573.7,100.6L580.5,102.5L586.9,105.3L592.7,109.3L598,113.9L604.3,117.1L611,119.2L617.9,120.1L624.5,122.1L631.3,123.5L638.3,123.6L645.3,123.3L652.2,122.3L658.9,124.6L665.9,125.7L672.7,124.2L679.6,123L686.6,122.7L693.4,120.8L699.7,117.6L705.9,114.3L713,113.6L719.7,111.4L726.8,111.1L733.7,109.7L740.8,110.3L747.8,111L754.9,111.4L761.9,112.7L768.2,116L775,118L775,118L782,118.5L788.9,117.6L795.9,116.5L802.5,114.3L809.4,115.6L816.4,115.5L823.3,115.5L830.2,114.5L836.2,118.3L842.8,121L849.2,123.7L855.5,126.9L862.4,128.3L869.3,129.8L876.4,130.3L883.5,129.6L889.5,126.1L895.9,123.6L902.7,122.4L909.6,121.4L915.9,118.7L922.2,115.9L929.2,115.3L936.1,114.7L943,115.1L949.9,114.1L956.1,111L962.9,109.4L969.8,109.4L976.6,109.4L983.2,107.1L990,106L990,106L994.4,106L998.8,105.9L1003,107.1L1007.5,107.1L1011.9,107.4L1016.3,107.8L1020.5,106.3L1024.9,105.7L1029.3,104.8L1033.7,103.9L1038.2,104L1042.6,104.8L1046.8,106.5L1051.1,107.5L1055.2,109.2L1059.6,109.8L1064,109.2L1068.4,108.6L1072.8,107.9L1076.9,106.1L1081.4,105.5L1085.8,104.6L1090.3,105.1L1094.5,106.5L1098.5,104.4L1102.9,103.4L1107.3,102.7L1111.8,102.8L1115.7,100.7L1119.4,98.3L1123.8,97.4L1128,96" class="crack glow"/><path d="M-8,130L-3.5,131.2L1.2,131.9L5.9,131.5L10.5,130.7L14.6,128.5L18.9,126.6L23.5,125.8L28.1,125L32.6,123.7L36.6,121.4L40.9,119.6L44.7,117L48.4,114.2L52.2,111.6L55.8,108.7L58.8,105.2L63.3,104.3L67.9,104.2L72.5,103.7L77,102.7L81.1,100.6L85.3,98.9L89.6,97.1L94.3,96.6L98.7,98.2L103.3,98.8L107.9,97.9L112.6,97.9L117.1,99.1L121.6,100.2L125.8,102.1L130,104L130,104L137,104L143.9,103.8L150.9,103.5L157.8,102.2L164.7,103.3L171.6,104.2L178.3,106.3L185,108L191.6,105.5L198.1,102.8L204.6,100.3L211,97.2L218,98.3L225,99.3L232,97.6L239.1,97.1L245.3,100.1L252,101.8L258.4,104L265,105.9L271.7,107.6L278.5,108.9L284.7,112L290.9,115L297.7,115.8L304.6,116.1L311.4,117.4L318.4,117.1L325,119.1L331.9,119.8L338.7,121.1L345,124L345,124L351.9,123.5L358.9,123.5L365.7,122.3L372.3,120.2L378.7,117.6L385.3,115.4L392.2,114.6L399,113L405.2,116.4L412,118.6L418.9,119.9L425.5,122.5L432.6,123.2L439.7,123.5L446.7,122L453.6,120.2L460.4,118.8L467.3,118.1L474.1,118.8L481,119.4L487.8,118.3L494.8,118L501.2,115.4L507.6,112.7L514.5,112L521.4,112.4L528.4,111.8L535.2,110.3L541.8,108.1L548.2,105.4L554.2,101.8L560,98L560,98L567,98.8L573.7,100.6L580.5,102.5L586.9,105.3L592.7,109.3L598,113.9L604.3,117.1L611,119.2L617.9,120.1L624.5,122.1L631.3,123.5L638.3,123.6L645.3,123.3L652.2,122.3L658.9,124.6L665.9,125.7L672.7,124.2L679.6,123L686.6,122.7L693.4,120.8L699.7,117.6L705.9,114.3L713,113.6L719.7,111.4L726.8,111.1L733.7,109.7L740.8,110.3L747.8,111L754.9,111.4L761.9,112.7L768.2,116L775,118L775,118L782,118.5L788.9,117.6L795.9,116.5L802.5,114.3L809.4,115.6L816.4,115.5L823.3,115.5L830.2,114.5L836.2,118.3L842.8,121L849.2,123.7L855.5,126.9L862.4,128.3L869.3,129.8L876.4,130.3L883.5,129.6L889.5,126.1L895.9,123.6L902.7,122.4L909.6,121.4L915.9,118.7L922.2,115.9L929.2,115.3L936.1,114.7L943,115.1L949.9,114.1L956.1,111L962.9,109.4L969.8,109.4L976.6,109.4L983.2,107.1L990,106L990,106L994.4,106L998.8,105.9L1003,107.1L1007.5,107.1L1011.9,107.4L1016.3,107.8L1020.5,106.3L1024.9,105.7L1029.3,104.8L1033.7,103.9L1038.2,104L1042.6,104.8L1046.8,106.5L1051.1,107.5L1055.2,109.2L1059.6,109.8L1064,109.2L1068.4,108.6L1072.8,107.9L1076.9,106.1L1081.4,105.5L1085.8,104.6L1090.3,105.1L1094.5,106.5L1098.5,104.4L1102.9,103.4L1107.3,102.7L1111.8,102.8L1115.7,100.7L1119.4,98.3L1123.8,97.4L1128,96" class="crack"/><path d="M775,118L770.4,122.7L766.4,127.9L763.2,133.6L759.6,139.1L755.6,144.3L752.2,149.9L747.9,154.9L742.8,159.1L739,164.5L735.4,169.9L731.6,175.2L727.1,180L722.8,185L718.7,190.2L716.1,196.2L713,202L713,202L703.6,201.6L694.2,202.6L684.9,204.3L675.9,207.1L666.5,206.8L657.1,208.2L648.1,210.7L638.7,211.8L629.9,215L620.7,217.2L611.5,218.8L602.3,220.8L593.6,224.4L584.5,226.7L575.1,227.7L566,230L566,230L556.8,227.3L548,223.2L538.5,221.7L529.1,219.9L519.7,218.1L510.2,216.7L500.7,215.7L491.1,215.7L481.4,215.6L471.8,214.6L462.1,215.2L452.7,217.4L443.1,216.5L433.6,215.2L424.3,212.4L415,210L415,210L411.9,203.7L408.4,197.7L404.6,191.9L400.3,186.4L395.9,180.9L391.2,175.8L387,170.3L382,165.3L376.8,160.7L371.2,156.4L365.7,152.1L360.6,147.3L356.4,141.7L352.4,135.9L348.2,130.3L345,124" class="crack back"/>
+
+<text x="564" y="260" text-anchor="middle" class="edge">fail</text>
+<g class="node" data-n="0" transform="translate(130,104)"><polygon points="33,0 16.5,28.6 -16.5,28.6 -33,0 -16.5,-28.6 16.5,-28.6" fill="url(#g-ice)" stroke="#ddf0fd" stroke-linejoin="round"/><polygon points="0,0 33,0 16.5,28.6 -16.5,28.6" fill="#184a78" opacity=".2"/><polygon points="0,0 -33,0 -16.5,-28.6 16.5,-28.6" fill="#fff" opacity=".4"/><polygon points="31.4,0 15.7,27.2 -15.7,27.2 -31.4,0 -15.7,-27.2 15.7,-27.2" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M20.5,0L29.7,0M10.2,17.7L14.9,25.7M-10.2,17.7L-14.8,25.7M-20.5,0L-29.7,0M-10.2,-17.7L-14.9,-25.7M10.2,-17.7L14.8,-25.7M20.5,0L10.2,17.7L-10.2,17.7L-20.5,0L-10.2,-17.7L10.2,-17.7Z" fill="none" stroke="#2f6ea5" stroke-opacity=".4" stroke-width=".8"/><g class="ic" transform="scale(1.25)"><path class="if" d="M-6,-8.5L3,-8.5L7,-4.5L7,8.5L-6,8.5Z"/><path d="M-2.5,0L3.5,0M-2.5,4L3.5,4"/></g><path class="cap" d="M-22.5,-26.6C-21.5,-30.5 -19.2,-33.1 -14.5,-34C-6.9,-36.5 2.8,-34.7 8.3,-35.7C15.9,-35.7 24.4,-31.6 24,-25.6Q9.1,-27.6 0.7,-25.4T-22.5,-26.6Z"/></g><g class="node" data-n="1" transform="translate(345,124)"><polygon points="33,0 16.5,28.6 -16.5,28.6 -33,0 -16.5,-28.6 16.5,-28.6" fill="url(#g-ice)" stroke="#ddf0fd" stroke-linejoin="round"/><polygon points="0,0 33,0 16.5,28.6 -16.5,28.6" fill="#184a78" opacity=".2"/><polygon points="0,0 -33,0 -16.5,-28.6 16.5,-28.6" fill="#fff" opacity=".4"/><polygon points="31.4,0 15.7,27.2 -15.7,27.2 -31.4,0 -15.7,-27.2 15.7,-27.2" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M20.5,0L29.7,0M10.2,17.7L14.9,25.7M-10.2,17.7L-14.8,25.7M-20.5,0L-29.7,0M-10.2,-17.7L-14.9,-25.7M10.2,-17.7L14.8,-25.7M20.5,0L10.2,17.7L-10.2,17.7L-20.5,0L-10.2,-17.7L10.2,-17.7Z" fill="none" stroke="#2f6ea5" stroke-opacity=".4" stroke-width=".8"/><g class="ic" transform="scale(1.25)"><rect class="if" x="-9" y="-7" width="18" height="14" rx="1.6"/><path d="M-5,-2.5L-2,0L-5,2.5M0,3L5,3"/></g><path class="cap" d="M-22.5,-26.6C-21.5,-30.5 -19.2,-33.1 -14.5,-34C-6.9,-36.5 2.8,-34.7 8.3,-35.7C15.9,-35.7 24.4,-31.6 24,-25.6Q9.1,-27.6 0.7,-25.4T-22.5,-26.6Z"/></g><g class="node" data-n="2" transform="translate(560,98)"><polygon points="33,0 16.5,28.6 -16.5,28.6 -33,0 -16.5,-28.6 16.5,-28.6" fill="url(#g-ice)" stroke="#ddf0fd" stroke-linejoin="round"/><polygon points="0,0 33,0 16.5,28.6 -16.5,28.6" fill="#184a78" opacity=".2"/><polygon points="0,0 -33,0 -16.5,-28.6 16.5,-28.6" fill="#fff" opacity=".4"/><polygon points="31.4,0 15.7,27.2 -15.7,27.2 -31.4,0 -15.7,-27.2 15.7,-27.2" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M20.5,0L29.7,0M10.2,17.7L14.9,25.7M-10.2,17.7L-14.8,25.7M-20.5,0L-29.7,0M-10.2,-17.7L-14.9,-25.7M10.2,-17.7L14.8,-25.7M20.5,0L10.2,17.7L-10.2,17.7L-20.5,0L-10.2,-17.7L10.2,-17.7Z" fill="none" stroke="#2f6ea5" stroke-opacity=".4" stroke-width=".8"/><g class="ic" transform="scale(1.25)"><path d="M-10,1L-5,1L-3,-5L0,7L2.5,-2L4,1L10,1"/></g><path class="cap" d="M-22.5,-26.6C-21.5,-30.5 -19.2,-33.1 -14.5,-34C-6.9,-36.5 2.8,-34.7 8.3,-35.7C15.9,-35.7 24.4,-31.6 24,-25.6Q9.1,-27.6 0.7,-25.4T-22.5,-26.6Z"/></g><g class="node" data-n="3" transform="translate(775,118)"><polygon points="33,0 16.5,28.6 -16.5,28.6 -33,0 -16.5,-28.6 16.5,-28.6" fill="url(#g-ice)" stroke="#ddf0fd" stroke-linejoin="round"/><polygon points="0,0 33,0 16.5,28.6 -16.5,28.6" fill="#184a78" opacity=".2"/><polygon points="0,0 -33,0 -16.5,-28.6 16.5,-28.6" fill="#fff" opacity=".4"/><polygon points="31.4,0 15.7,27.2 -15.7,27.2 -31.4,0 -15.7,-27.2 15.7,-27.2" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M20.5,0L29.7,0M10.2,17.7L14.9,25.7M-10.2,17.7L-14.8,25.7M-20.5,0L-29.7,0M-10.2,-17.7L-14.9,-25.7M10.2,-17.7L14.8,-25.7M20.5,0L10.2,17.7L-10.2,17.7L-20.5,0L-10.2,-17.7L10.2,-17.7Z" fill="none" stroke="#2f6ea5" stroke-opacity=".4" stroke-width=".8"/><g class="ic" transform="scale(1.25)"><path d="M0,-9L0,9M-7.8,-4.5L7.8,4.5M-7.8,4.5L7.8,-4.5M-2.5,-7L0,-5L2.5,-7M-2.5,7L0,5L2.5,7M-7.3,-1.4L-5.1,-2.6L-4.9,-5.6M7.3,1.4L5.1,2.6L4.9,5.6M-7.3,1.4L-5.1,2.6L-4.9,5.6M7.3,-1.4L5.1,-2.6L4.9,-5.6"/></g><path class="cap" d="M-22.5,-26.6C-21.5,-30.5 -19.2,-33.1 -14.5,-34C-6.9,-36.5 2.8,-34.7 8.3,-35.7C15.9,-35.7 24.4,-31.6 24,-25.6Q9.1,-27.6 0.7,-25.4T-22.5,-26.6Z"/></g><g class="node" data-n="4" transform="translate(990,106)"><polygon points="33,0 16.5,28.6 -16.5,28.6 -33,0 -16.5,-28.6 16.5,-28.6" fill="url(#g-ember)" stroke="#c26a05" stroke-linejoin="round"/><polygon points="0,0 33,0 16.5,28.6 -16.5,28.6" fill="#7a3b00" opacity=".2"/><polygon points="0,0 -33,0 -16.5,-28.6 16.5,-28.6" fill="#fff" opacity=".4"/><polygon points="31.4,0 15.7,27.2 -15.7,27.2 -31.4,0 -15.7,-27.2 15.7,-27.2" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M20.5,0L29.7,0M10.2,17.7L14.9,25.7M-10.2,17.7L-14.8,25.7M-20.5,0L-29.7,0M-10.2,-17.7L-14.9,-25.7M10.2,-17.7L14.8,-25.7M20.5,0L10.2,17.7L-10.2,17.7L-20.5,0L-10.2,-17.7L10.2,-17.7Z" fill="none" stroke="#7a3b00" stroke-opacity=".4" stroke-width=".8"/><g class="ic ie" transform="scale(1.25)"><circle class="if" cx="-4" cy="-7" r="2.2"/><circle class="if" cx="-4" cy="7" r="2.2"/><circle class="if" cx="5" cy="-4" r="2.2"/><path d="M-4,-4.8L-4,4.8M5,-1.8Q5,3 -2.2,5.4"/></g></g>
+<text x="130" y="49" text-anchor="middle" class="nm" data-l="0">plan</text><text x="345" y="69" text-anchor="middle" class="nm" data-l="1">build</text><text x="560" y="43" text-anchor="middle" class="nm" data-l="2">verify</text><text x="775" y="63" text-anchor="middle" class="nm" data-l="3">review</text><text x="990" y="51" text-anchor="middle" class="nm" data-l="4">deliver</text></svg><svg class="route tall" viewBox="0 0 340 640" data-at='[[70,64],[86,192],[62,320],[84,448],[72,576]]' aria-hidden="true">
+<path d="M83.1,7.4L83.7,11.3L85,14.9L86.3,18.6L88,22.1L89.7,25.6L91.2,29.1L92.9,32.6L94,36.3M83.1,7.4L81.6,7.8L80.3,8.7L78.7,8.9L77.2,9.4L75.7,9.9L74.2,10.4L72.9,11.2L71.4,11.6M77.6,47.5L78.1,51.2L79.6,54.7L81.4,58L83.6,61L84.5,64.7L84,68.5L85.7,71.9L87.8,75.1M80.8,107.2L78.4,109.2L75.9,111L74.1,113.6L72.2,116.1L70.4,118.7L67.7,120.3L65.6,122.7L62.9,124.2M73.4,79.9L72.6,83.2L70.9,86.2L69.5,89.3L68.6,92.5L67.5,95.8L65.8,98.8L65.5,102.2L64.7,105.6M83.3,127.3L86.1,127.9L88.9,128.9L91.8,129.3L94.3,130.8L97.2,130.8L100,131.8L102.6,133.1L105.2,134.5M80.7,261.5L79.8,263.4L79,265.4L77.4,266.8L75.9,268.3L74.2,269.5L72.4,270.6L71.5,272.6L70.2,274.2M80,269.9L78.8,272.4L76.8,274.5L74.3,275.8L72.2,277.8L69.4,278.6L66.6,278.4L64.3,280.2L61.6,281M74.6,241.3L73.5,243L71.8,244.2L70.2,245.3L68.3,246.1L67.8,248L67.2,249.9L66.3,251.6L65.5,253.4M62.2,340.6L65.4,340.7L68.4,341.9L71.4,342.7L74.3,344.1L76.7,346.3L79.8,347.5L81.6,350.1L84,352.3M74.5,429.3L74.4,430.7L74.7,432.1L75.8,433.2L76.1,434.7L75.5,436.1L75.5,437.6L76.5,438.8L76.6,440.3M62.5,344.8L60.6,344.7L58.7,344.1L56.9,344.9L55,345.3L53,345.8L51.6,347.3L50.5,349L49.9,350.9M89.7,476.3L91.9,478.9L94,481.5L96.6,483.8L98.6,486.5L100.7,489.1L102.7,491.8L104.7,494.5L107,496.9M81.9,516.3L79.8,519.5L78.9,523.2L78.5,526.9L78.2,530.7L77.6,534.4L75.8,537.7L73.9,541L72.6,544.5M88.5,472.3L87.8,474.4L86.8,476.3L85.8,478.3L85.5,480.4L85,482.6L84.3,484.6L83.4,486.7L83.5,488.9M73.6,594.9L74.3,598.4L75.8,601.7L75.3,605.3L75.8,608.9L78.2,611.5L80.6,614L82.9,616.7L85.6,619M65.7,606.8L66.1,610L65.9,613.2L65.3,616.4L64,619.3L64.1,622.5L64.5,625.6L65.2,628.7L64.8,631.9M72.6,592.7L71.2,593.7L70.6,595.3L69.4,596.5L68.7,598.1L67.3,599L65.6,599.4L64.5,600.6L63,601.4" class="twig"/><path d="M84,-6L83.7,-3.7L84.2,-1.5L84.2,0.8L83.7,3L83.4,5.2L83.1,7.4L82.4,9.6L82.3,11.8L82,14.1L81,16.1L80.9,18.4L80.8,20.6L80.9,22.9L80.6,25.1L79.8,27.3L79.1,29.4L78.6,31.7L78.1,34L77.5,36.2L76.4,38.3L76.4,40.6L76.7,42.9L76.9,45.3L77.6,47.5L76,49.3L75.1,51.4L73.5,53.1L72.1,55L71.9,57.3L71.8,59.7L71.2,61.9L70,64L70,64L70.8,68L71.5,72L72.9,75.8L73.4,79.9L74.8,83.7L75.4,87.8L76.9,91.6L78.7,95.2L79.8,99.2L80.6,103.1L80.8,107.2L81.6,111.2L81.8,115.3L81.5,119.4L82.7,123.3L83.3,127.3L83.4,131.4L83.8,135.5L84.8,139.5L86.5,143.3L87,147.4L86.5,151.5L87.8,155.4L88,159.5L87.2,163.6L85.6,167.5L85,171.6L83.8,175.6L84.8,179.6L85.9,183.7L85.7,187.8L86,192L86,192L84.5,196.1L83,200.2L80.1,203.4L77.7,207L77.9,211.4L77.5,215.7L76.5,219.9L75.2,224L75,228.4L74.2,232.7L74.3,237L74.6,241.3L75.9,245.5L77.1,249.7L79.5,253.3L81.1,257.3L80.7,261.5L80.3,265.7L80,269.9L80.6,274L79.9,278.1L78.8,282.1L77.7,286.2L76.5,290.2L75.1,294.1L74.2,298.2L72.7,302.1L71,305.9L69.3,309.8L67.1,313.4L64.4,316.6L62,320L62,320L61.6,324.1L61.4,328.2L61.6,332.3L61.7,336.5L62.2,340.6L62.5,344.8L61.5,348.8L60.8,352.9L61.2,357.1L62.4,361.2L64.2,365L65,369.2L63.9,373.3L63.3,377.4L63,381.6L62.4,385.8L62.6,390.1L63.2,394.3L62.9,398.5L62.7,402.8L63.2,407L64.3,411.1L65,415.3L65.8,419.5L68.4,423L71.3,426.3L74.5,429.3L78.1,431.7L80,435.6L81.8,439.6L82.5,443.9L84,448L84,448L85.7,451.8L86.8,455.9L88,459.9L89.1,463.9L89.2,468.1L88.5,472.3L89.7,476.3L90.3,480.5L88.8,484.4L87.9,488.5L85.7,492.1L84.5,496.1L83.3,500L82.4,504.1L81.2,508.1L80.9,512.3L81.9,516.3L82.9,520.3L83.7,524.4L84.5,528.5L84.6,532.7L84.2,536.9L83.1,540.9L81.8,544.9L80.7,548.9L78.9,552.6L77.3,556.3L75.3,559.9L74.2,563.9L73.5,567.9L72.7,572L72,576L72,576L71.6,578.4L71.3,580.8L71.3,583.2L71.7,585.6L71.8,588L72.1,590.4L72.6,592.7L73.6,594.9L72.6,597.1L71.4,599.2L69.7,600.9L68.4,602.9L66.8,604.7L65.7,606.8L64.3,608.8L62.5,610.4L61.3,612.4L60.2,614.5L58.8,616.4L58,618.6L57.3,620.8L56.9,623.2L56.6,625.5L56.7,627.9L56.7,630.2L56.6,632.5L56.8,634.9L57.9,637L58.6,639.2L59.5,641.4L60.1,643.7L60,646" class="crack glow"/><path d="M84,-6L83.7,-3.7L84.2,-1.5L84.2,0.8L83.7,3L83.4,5.2L83.1,7.4L82.4,9.6L82.3,11.8L82,14.1L81,16.1L80.9,18.4L80.8,20.6L80.9,22.9L80.6,25.1L79.8,27.3L79.1,29.4L78.6,31.7L78.1,34L77.5,36.2L76.4,38.3L76.4,40.6L76.7,42.9L76.9,45.3L77.6,47.5L76,49.3L75.1,51.4L73.5,53.1L72.1,55L71.9,57.3L71.8,59.7L71.2,61.9L70,64L70,64L70.8,68L71.5,72L72.9,75.8L73.4,79.9L74.8,83.7L75.4,87.8L76.9,91.6L78.7,95.2L79.8,99.2L80.6,103.1L80.8,107.2L81.6,111.2L81.8,115.3L81.5,119.4L82.7,123.3L83.3,127.3L83.4,131.4L83.8,135.5L84.8,139.5L86.5,143.3L87,147.4L86.5,151.5L87.8,155.4L88,159.5L87.2,163.6L85.6,167.5L85,171.6L83.8,175.6L84.8,179.6L85.9,183.7L85.7,187.8L86,192L86,192L84.5,196.1L83,200.2L80.1,203.4L77.7,207L77.9,211.4L77.5,215.7L76.5,219.9L75.2,224L75,228.4L74.2,232.7L74.3,237L74.6,241.3L75.9,245.5L77.1,249.7L79.5,253.3L81.1,257.3L80.7,261.5L80.3,265.7L80,269.9L80.6,274L79.9,278.1L78.8,282.1L77.7,286.2L76.5,290.2L75.1,294.1L74.2,298.2L72.7,302.1L71,305.9L69.3,309.8L67.1,313.4L64.4,316.6L62,320L62,320L61.6,324.1L61.4,328.2L61.6,332.3L61.7,336.5L62.2,340.6L62.5,344.8L61.5,348.8L60.8,352.9L61.2,357.1L62.4,361.2L64.2,365L65,369.2L63.9,373.3L63.3,377.4L63,381.6L62.4,385.8L62.6,390.1L63.2,394.3L62.9,398.5L62.7,402.8L63.2,407L64.3,411.1L65,415.3L65.8,419.5L68.4,423L71.3,426.3L74.5,429.3L78.1,431.7L80,435.6L81.8,439.6L82.5,443.9L84,448L84,448L85.7,451.8L86.8,455.9L88,459.9L89.1,463.9L89.2,468.1L88.5,472.3L89.7,476.3L90.3,480.5L88.8,484.4L87.9,488.5L85.7,492.1L84.5,496.1L83.3,500L82.4,504.1L81.2,508.1L80.9,512.3L81.9,516.3L82.9,520.3L83.7,524.4L84.5,528.5L84.6,532.7L84.2,536.9L83.1,540.9L81.8,544.9L80.7,548.9L78.9,552.6L77.3,556.3L75.3,559.9L74.2,563.9L73.5,567.9L72.7,572L72,576L72,576L71.6,578.4L71.3,580.8L71.3,583.2L71.7,585.6L71.8,588L72.1,590.4L72.6,592.7L73.6,594.9L72.6,597.1L71.4,599.2L69.7,600.9L68.4,602.9L66.8,604.7L65.7,606.8L64.3,608.8L62.5,610.4L61.3,612.4L60.2,614.5L58.8,616.4L58,618.6L57.3,620.8L56.9,623.2L56.6,625.5L56.7,627.9L56.7,630.2L56.6,632.5L56.8,634.9L57.9,637L58.6,639.2L59.5,641.4L60.1,643.7L60,646" class="crack"/><path d="M84,448L89.6,448.1L95.1,447.4L100.4,445.9L105.7,444.3L110.5,441.5L115.2,438.6L120.3,436.3L125.6,434.8L130.4,432L134.8,428.7L139,425.2L143.5,422L148.7,420.1L153.8,418.2L159.1,416.5L164,414L164,414L166.7,409.1L168.8,403.8L171.4,398.8L173.3,393.5L175.7,388.4L177.7,383.2L179.8,377.9L181.3,372.5L181.5,366.8L181.5,361.2L182.4,355.6L184.1,350.2L185.1,344.6L186.2,339.1L186.7,333.5L188,328L188,328L186.5,322L186,315.9L184.5,309.9L182,304.3L181.3,298.2L180.3,292.2L179.2,286.2L177.8,280.2L176.7,274.2L174.7,268.3L172.9,262.4L171.2,256.5L170.3,250.4L169.7,244.3L169.6,238.2L170,232L170,232L164.4,230L159.2,227L153.7,224.9L148.6,221.9L142.6,221.5L136.7,221L130.8,219.8L125.2,217.9L120,215L114.9,212.1L110.5,208.1L106.3,203.9L101,201.3L95.8,198.5L90.7,195.6L86,192" class="crack back"/>
+
+<text x="196" y="330"  class="edge">fail</text>
+<g class="node" data-n="0" transform="translate(70,64)"><polygon points="27,0 13.5,23.4 -13.5,23.4 -27,0 -13.5,-23.4 13.5,-23.4" fill="url(#g-ice)" stroke="#ddf0fd" stroke-linejoin="round"/><polygon points="0,0 27,0 13.5,23.4 -13.5,23.4" fill="#184a78" opacity=".2"/><polygon points="0,0 -27,0 -13.5,-23.4 13.5,-23.4" fill="#fff" opacity=".4"/><polygon points="25.4,0 12.7,22 -12.7,22 -25.4,0 -12.7,-22 12.7,-22" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M16.7,0L24.3,0M8.4,14.5L12.2,21M-8.4,14.5L-12.1,21M-16.7,0L-24.3,0M-8.4,-14.5L-12.2,-21M8.4,-14.5L12.1,-21M16.7,0L8.4,14.5L-8.4,14.5L-16.7,0L-8.4,-14.5L8.4,-14.5Z" fill="none" stroke="#2f6ea5" stroke-opacity=".4" stroke-width=".8"/><g class="ic" transform="scale(1.25)"><path class="if" d="M-6,-8.5L3,-8.5L7,-4.5L7,8.5L-6,8.5Z"/><path d="M-2.5,0L3.5,0M-2.5,4L3.5,4"/></g><path class="cap" d="M-18.7,-21.4C-17.7,-25.3 -15.7,-27.9 -11.9,-28.8C-5.7,-31.3 2.3,-29.5 6.8,-30.5C13,-30.5 20.4,-26.4 20,-20.4Q7.5,-22.4 0.5,-20.2T-18.7,-21.4Z"/></g><g class="node" data-n="1" transform="translate(86,192)"><polygon points="27,0 13.5,23.4 -13.5,23.4 -27,0 -13.5,-23.4 13.5,-23.4" fill="url(#g-ice)" stroke="#ddf0fd" stroke-linejoin="round"/><polygon points="0,0 27,0 13.5,23.4 -13.5,23.4" fill="#184a78" opacity=".2"/><polygon points="0,0 -27,0 -13.5,-23.4 13.5,-23.4" fill="#fff" opacity=".4"/><polygon points="25.4,0 12.7,22 -12.7,22 -25.4,0 -12.7,-22 12.7,-22" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M16.7,0L24.3,0M8.4,14.5L12.2,21M-8.4,14.5L-12.1,21M-16.7,0L-24.3,0M-8.4,-14.5L-12.2,-21M8.4,-14.5L12.1,-21M16.7,0L8.4,14.5L-8.4,14.5L-16.7,0L-8.4,-14.5L8.4,-14.5Z" fill="none" stroke="#2f6ea5" stroke-opacity=".4" stroke-width=".8"/><g class="ic" transform="scale(1.25)"><rect class="if" x="-9" y="-7" width="18" height="14" rx="1.6"/><path d="M-5,-2.5L-2,0L-5,2.5M0,3L5,3"/></g><path class="cap" d="M-18.7,-21.4C-17.7,-25.3 -15.7,-27.9 -11.9,-28.8C-5.7,-31.3 2.3,-29.5 6.8,-30.5C13,-30.5 20.4,-26.4 20,-20.4Q7.5,-22.4 0.5,-20.2T-18.7,-21.4Z"/></g><g class="node" data-n="2" transform="translate(62,320)"><polygon points="27,0 13.5,23.4 -13.5,23.4 -27,0 -13.5,-23.4 13.5,-23.4" fill="url(#g-ice)" stroke="#ddf0fd" stroke-linejoin="round"/><polygon points="0,0 27,0 13.5,23.4 -13.5,23.4" fill="#184a78" opacity=".2"/><polygon points="0,0 -27,0 -13.5,-23.4 13.5,-23.4" fill="#fff" opacity=".4"/><polygon points="25.4,0 12.7,22 -12.7,22 -25.4,0 -12.7,-22 12.7,-22" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M16.7,0L24.3,0M8.4,14.5L12.2,21M-8.4,14.5L-12.1,21M-16.7,0L-24.3,0M-8.4,-14.5L-12.2,-21M8.4,-14.5L12.1,-21M16.7,0L8.4,14.5L-8.4,14.5L-16.7,0L-8.4,-14.5L8.4,-14.5Z" fill="none" stroke="#2f6ea5" stroke-opacity=".4" stroke-width=".8"/><g class="ic" transform="scale(1.25)"><path d="M-10,1L-5,1L-3,-5L0,7L2.5,-2L4,1L10,1"/></g><path class="cap" d="M-18.7,-21.4C-17.7,-25.3 -15.7,-27.9 -11.9,-28.8C-5.7,-31.3 2.3,-29.5 6.8,-30.5C13,-30.5 20.4,-26.4 20,-20.4Q7.5,-22.4 0.5,-20.2T-18.7,-21.4Z"/></g><g class="node" data-n="3" transform="translate(84,448)"><polygon points="27,0 13.5,23.4 -13.5,23.4 -27,0 -13.5,-23.4 13.5,-23.4" fill="url(#g-ice)" stroke="#ddf0fd" stroke-linejoin="round"/><polygon points="0,0 27,0 13.5,23.4 -13.5,23.4" fill="#184a78" opacity=".2"/><polygon points="0,0 -27,0 -13.5,-23.4 13.5,-23.4" fill="#fff" opacity=".4"/><polygon points="25.4,0 12.7,22 -12.7,22 -25.4,0 -12.7,-22 12.7,-22" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M16.7,0L24.3,0M8.4,14.5L12.2,21M-8.4,14.5L-12.1,21M-16.7,0L-24.3,0M-8.4,-14.5L-12.2,-21M8.4,-14.5L12.1,-21M16.7,0L8.4,14.5L-8.4,14.5L-16.7,0L-8.4,-14.5L8.4,-14.5Z" fill="none" stroke="#2f6ea5" stroke-opacity=".4" stroke-width=".8"/><g class="ic" transform="scale(1.25)"><path d="M0,-9L0,9M-7.8,-4.5L7.8,4.5M-7.8,4.5L7.8,-4.5M-2.5,-7L0,-5L2.5,-7M-2.5,7L0,5L2.5,7M-7.3,-1.4L-5.1,-2.6L-4.9,-5.6M7.3,1.4L5.1,2.6L4.9,5.6M-7.3,1.4L-5.1,2.6L-4.9,5.6M7.3,-1.4L5.1,-2.6L4.9,-5.6"/></g><path class="cap" d="M-18.7,-21.4C-17.7,-25.3 -15.7,-27.9 -11.9,-28.8C-5.7,-31.3 2.3,-29.5 6.8,-30.5C13,-30.5 20.4,-26.4 20,-20.4Q7.5,-22.4 0.5,-20.2T-18.7,-21.4Z"/></g><g class="node" data-n="4" transform="translate(72,576)"><polygon points="27,0 13.5,23.4 -13.5,23.4 -27,0 -13.5,-23.4 13.5,-23.4" fill="url(#g-ember)" stroke="#c26a05" stroke-linejoin="round"/><polygon points="0,0 27,0 13.5,23.4 -13.5,23.4" fill="#7a3b00" opacity=".2"/><polygon points="0,0 -27,0 -13.5,-23.4 13.5,-23.4" fill="#fff" opacity=".4"/><polygon points="25.4,0 12.7,22 -12.7,22 -25.4,0 -12.7,-22 12.7,-22" fill="none" stroke="#fff" stroke-opacity=".85"/><path d="M16.7,0L24.3,0M8.4,14.5L12.2,21M-8.4,14.5L-12.1,21M-16.7,0L-24.3,0M-8.4,-14.5L-12.2,-21M8.4,-14.5L12.1,-21M16.7,0L8.4,14.5L-8.4,14.5L-16.7,0L-8.4,-14.5L8.4,-14.5Z" fill="none" stroke="#7a3b00" stroke-opacity=".4" stroke-width=".8"/><g class="ic ie" transform="scale(1.25)"><circle class="if" cx="-4" cy="-7" r="2.2"/><circle class="if" cx="-4" cy="7" r="2.2"/><circle class="if" cx="5" cy="-4" r="2.2"/><path d="M-4,-4.8L-4,4.8M5,-1.8Q5,3 -2.2,5.4"/></g></g>
+<text x="118" y="70" class="nm" data-l="0">plan</text><text x="134" y="198" class="nm" data-l="1">build</text><text x="110" y="326" class="nm" data-l="2">verify</text><text x="132" y="454" class="nm" data-l="3">review</text><text x="120" y="582" class="nm" data-l="4">deliver</text></svg>
+<p class="say" aria-hidden="true"></p>
+<p class="after" id="after">When verify or review fails, the work goes back to build, which picks up where it left off. By default nothing merges until your CI passes. One piece of work can span several repositories, and each lands in the order you set.</p>
+<p class="after"><a href="https://github.com/c5xlabs/winter-fleet#readme">Watch one bug fix, from the queue to landed code</a></p>
+</section>
+<section class="decide">
+<h2>You decide where to step in.</h2>
+<p class="lead">The ready-made workflows run without stopping for anyone. Add a gate wherever you want a say, and the work waits there for you.</p>
+<div class="pair">
+<div class="code"><pre tabindex="0" aria-label="Part of a workflow graph with a human gate"><code><i># bug-triage/graph.yaml</i>
+  fix:
+    executor: runner
+    prompt: ./prompts/fix.md
+    judgement:
+      choices:
+        fixed: &#123;to: approve&#125;
+        stuck: &#123;to: fix&#125;
+<span class="hot">  approve:
+    judgement:
+      by: human
+      choices:
+        approve: &#123;to: deliver&#125;
+        rework: &#123;to: fix&#125;</span>  deliver:
+    executor: hub
+    action: land</code></pre></div>
+<ul class="ways">
+<li><h3>Hold work at a gate</h3><p><code>by: human</code> makes any step wait for your decision. <a href="/docs/fleet/graphs/">Write a workflow graph</a></p></li>
+<li><h3>Answer when you're asked</h3><p>An agent that is blocked stops and tells you exactly what it needs and why. The rest keep working.</p></li>
+<li><h3>Take over a session</h3><p><code>winter runner takeover</code> opens a stuck agent's session in your terminal.</p></li>
+<li><h3>Cap the spend</h3><p>Every step's tokens and cost are recorded, and you can limit what a runner spends.</p></li>
+</ul>
+</div>
+</section>
+<section class="parts" id="features">
+<h2>Two tools. Use either one, or both.</h2>
+<div class="part"><div><h3>Winter Workspace</h3><p>Environments your agents create and manage, and a live view of all of them for you.</p><p><a href="/docs/workspace/">Workspace docs</a></p></div>
+<ul class="rows">
+<li><h4><a href="/docs/workspace/demos/dashboard/">Dashboard</a></h4><p>The whole workspace live in your terminal: git state, services, agents and diagnostics, with keys to act on them.</p></li>
+<li><h4><a href="/docs/workspace/git/">Git across repositories</a></h4><p>Status, diff, fetch, pull, push and merge act on every repository at once.</p></li>
+<li><h4><a href="/docs/workspace/provisioning/">Provisioning</a></h4><p>Dependencies, resources and data in three stages, built from your own shell commands and safe to run again.</p></li>
+<li><h4><a href="/docs/workspace/services/">Services</a></h4><p>Docker, process-compose or tmux behind one interface, for one environment or the whole workspace. The last two are supported on Linux only for now.</p></li>
+<li><h4><a href="/docs/workspace/extensions/">Extensions and agents</a></h4><p>Skills, agents, context and hooks from their own repositories, for Claude Code, Codex and OpenCode.</p></li>
+</ul></div>
+<div class="part"><div><h3>Winter Fleet</h3><p>A hub that holds the queue and the workflows, and runners that carry the work.</p><p><a href="/docs/fleet/">Fleet docs</a></p></div>
+<ul class="rows">
+<li><h4><a href="/docs/fleet/graphs/">Workflow graphs you write</a></h4><p>YAML decides the steps, and where work goes when one fails. Ready-made graphs come with it.</p></li>
+<li><h4><a href="/docs/fleet/landing/">Several repositories, one change</a></h4><p>Each repository lands under its own policy, and a retry never lands one twice.</p></li>
+<li><h4>Gardening</h4><p>Routines sweep your project on a schedule and propose fixes. The ones you accept join the queue.</p></li>
+<li><h4>Crash recovery</h4><p>A <code>kill -9</code> at any moment loses at most the tokens in flight.</p></li>
+<li><h4><a href="/docs/fleet/concepts/">One laptop to a whole org</a></h4><p>Start with a hub and a runner on your own machine. Share the hub later and give each engineer a runner.</p></li>
+<li><h4>The tools you have</h4><p>Work comes from GitHub issues or the hub’s own queue. Agents run in Claude Code or OpenCode, in a Winter workspace or plain Git worktrees.</p></li>
+</ul></div>
+</section>
+<section class="start" id="start">
+<h2>Quick start</h2>
+<ol class="steps">
+<li><div><h3>Install winter</h3><p>One small launcher that fetches and runs the tools you select. This is for Linux on x86_64. <a href="/docs/winter/install/">Other systems, macOS included</a></p></div>
+<div class="code"><pre id="c-ins" tabindex="0" aria-label="Install commands"><code>mkdir -p ~/.local/bin
+curl -fsSL https://github.com/c5xlabs/winter/releases/latest/download/winter-x86_64-unknown-linux-musl.tar.xz |
+  tar -xJ -C ~/.local/bin --strip-components=1 winter-x86_64-unknown-linux-musl/winter
+winter --version</code></pre><button type="button" hidden data-copy="c-ins">Copy</button></div></li>
+<li><div><h3>Give your agents a workspace</h3><p>Install a <a href="https://github.com/c5xlabs/winter-workspace/releases">Workspace release</a>, then run these from an empty directory. Or let your agent do it: ask it to “use the <code>winter workspace</code> CLI to set up a Winter workspace for my project”.</p><p><a href="/docs/workspace/quick-start/">Workspace quick start</a></p></div>
+<div class="code"><pre id="c-ws" tabindex="0" aria-label="Workspace quick start commands"><code>winter workspace init
+winter workspace repo add git@github.com:example/api.git --main-branch main
+winter workspace setup
+winter workspace env create alpha</code></pre><button type="button" hidden data-copy="c-ws">Copy</button></div></li>
+<li><div><h3>Put a fleet to work</h3><p>A hub and a runner on one machine are a complete setup. The services need Linux; the clients also run on macOS. Agents run commands with everything your account can reach, so read the <a href="https://github.com/c5xlabs/winter-fleet/blob/HEAD/SECURITY.md">security policy</a> first.</p><p><a href="/docs/fleet/quick-start/">Fleet install and quick start</a></p></div>
+<div class="code"><pre id="c-fl" tabindex="0" aria-label="Fleet quick start commands"><code>winter-fleet hub init hub
+winter-fleet hub host hub<i>        # the board, on your own machine</i>
+
+<i># in a second shell</i>
+winter hub graph sync
+winter-fleet runner init runner
+winter-fleet runner host runner<i>  # pulls work until you stop it</i></code></pre><button type="button" hidden data-copy="c-fl">Copy</button></div></li>
+</ol>
+</section>
+<section class="name">
+<h2>Why “Winter”?</h2>
+<p class="lead">It was built in the early winter of 2026, and the name stuck. It also helps your agents: the word means nothing in software development, so an agent can't guess what a winter workspace is and looks it up before it acts.</p>
+</section>
+<footer><div class="top"><p>Winter is made by <a href="https://github.com/paul-gross">Paul Gross</a> and built by its own fleet of agents. It is early: neither tool has reached 1.0 yet. The source is public under the <a href="https://github.com/c5xlabs/winter/blob/HEAD/LICENSE">Functional Source License</a>, and each version becomes Apache 2.0 after two years.</p>
+<nav aria-label="Footer"><ul><li><a href="/docs/">Docs</a></li><li><a href="https://discord.gg/u3g9JTy3CQ">Discord</a></li><li><a href="https://github.com/c5xlabs/winter">winter</a></li><li><a href="https://github.com/c5xlabs/winter-workspace">winter-workspace</a></li><li><a href="https://github.com/c5xlabs/winter-fleet">winter-fleet</a></li></ul></nav></div>
+<div class="end"><a href="https://c5xlabs.com/"><img src={by} alt="C5X Labs" width="109" height="26"></a></div></footer>
 	</main>
 </Page>
 
 <style>
+	/* The opening's picture size and height, shared with the studio page: see design/README.md. */
 	main {
-		padding: 140px var(--pad) 64px;
+		--h: max(100svh, 600px);
+		--w: min(151.52vw, max(103.09vw, calc(var(--h) * 1.8557)));
+		--col: min(1520px, 100vw - 2 * var(--pad));
+		--ice: #bfe0f5;
+		--line: #9cc9e62e;
+	}
+	:global(html) {
+		scroll-behavior: smooth;
+	}
+	.skip { position: absolute; left: -999px; }
+	.skip:focus { left: 16px; top: 12px; z-index: 9; background: var(--ground); padding: 8px 12px; }
+
+	/* The opening: the still picture, the heading at the top, and the bottom row. */
+	.hero { position: relative; height: var(--h); overflow: hidden; }
+	.still { position: absolute; z-index: -2; width: var(--w); max-width: none; height: auto; aspect-ratio: 9 / 5; left: calc(50% - var(--w) * 0.5); top: calc(50% - var(--w) * 0.27778); }
+	.hero::after { content: ''; position: absolute; inset: auto 0 0; height: 42%; z-index: -1; background: linear-gradient(#02050800, #020508b8 72%, #020508a0 calc(100% - 64px), #02050800); }
+	.hero > .in { position: absolute; inset: 0; padding: clamp(80px, 13vh, 130px) var(--pad) clamp(34px, 6vh, 64px); display: flex; flex-direction: column; justify-content: space-between; }
+	h1 { font-size: clamp(28px, 3.1vw, 50px); max-width: 17em; color: #f6f0fc; text-shadow: 0 0 18px #000; }
+	.more { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px 48px; text-shadow: 0 0 14px #000, 0 0 4px #000; }
+	.more p { max-width: 38em; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.6; color: #f6f0fc; }
+	.go { display: flex; gap: 6px 32px; align-items: baseline; flex-wrap: wrap; }
+	.go a { padding: 10px 0; }
+
+	main section:not(.hero) { width: var(--col); margin-left: var(--pad); position: relative; }
+	h2 { font-size: clamp(32px, 4.6vw, 72px); line-height: 1.07; }
+	.lead { font-size: clamp(17px, 1.45vw, 21px); line-height: 1.6; color: #c8dae6; max-width: 36em; margin-top: 20px; }
+	.apart { padding-top: clamp(100px, 12vw, 160px); }
+	.slabs { list-style: none; padding: 0; margin-top: 52px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+	.slab { position: relative; }
+	.slab img { width: 100%; height: auto; display: block; }
+	.slab > div { position: absolute; inset: 17% 13% 12%; }
+	.slab h3 { font: 400 clamp(24px, 2.5vw, 32px) / 1 var(--mono); letter-spacing: -0.03em; margin-bottom: 0.62em; color: #fff; }
+	dl { display: grid; grid-template-columns: auto 1fr; gap: 0.24em 1.1em; font: 400 clamp(12.5px, 1.22vw, 18px) / 1.6 var(--mono); }
+	dt { color: #9fc4dd; }
+	dd { color: #eef6fb; }
+	.pair { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 28px 64px; align-items: center; margin-top: 44px; }
+	.pair p + p { margin-top: 12px; }
+	.pair p { color: #c8dae6; }
+	.code { position: relative; }
+	pre { font: 400 14.5px / 1.75 var(--mono); background: #030a12b8; border: 1px solid var(--line); border-top-color: #cfe9fa5c; border-radius: 6px; padding: 20px 22px; overflow-x: auto; color: #e3eff7; tab-size: 2; }
+	pre i { font-style: normal; color: #8fafc4; }
+	.moves, .decide, .parts, .start, .name { padding-top: clamp(120px, 13vw, 180px); }
+
+	/* The workflow diagram, still: the route, its steps, and their names. */
+	.route { display: block; width: 100%; height: auto; overflow: visible; margin-top: 56px; }
+	.route.tall { display: none; }
+	.route path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+	.crack { stroke: #cfe6f5; stroke-width: 1.7; opacity: 0.62; }
+	.crack.glow { stroke: #7fc0ee; stroke-width: 9; opacity: 0.1; }
+	.crack.back { stroke-width: 1.2; opacity: 0.42; }
+	.twig { stroke: #cfe6f5; stroke-width: 0.8; opacity: 0.32; }
+	.route text { font: 400 16px var(--mono); fill: #dcebf6; }
+	.route .edge { font-size: 14px; fill: #a9c0d1; }
+	.route .ic path, .route .ic rect, .route .ic circle { fill: none; stroke: #1d4e80; stroke-width: 1.5; }
+	.route .ic .if { fill: #1d4e8026; }
+	.route .ie path, .route .ie circle { stroke: #7a3b00; }
+	.route .ie .if { fill: #7a3b0026; }
+	.route .node polygon { stroke-width: 1; }
+	.route .cap { fill: #f4f9fe; stroke: #9db8d2; stroke-width: 0.6; }
+	.say { margin-top: 34px; min-height: 3.3em; font-size: clamp(17px, 1.45vw, 21px); line-height: 1.5; max-width: 36em; }
+	.after { color: #c8dae6; max-width: 38em; margin-top: 14px; }
+
+	.decide .pair { align-items: start; margin-top: 48px; }
+	pre .hot { display: block; background: linear-gradient(90deg, #ffc82e30, #ffc82e08); margin: 0 -22px; padding: 0 22px; box-shadow: inset 3px 0 var(--gold); color: #fff; }
+	.ways { list-style: none; padding: 0; display: grid; gap: 30px; }
+	.ways h3 { font-size: 19px; line-height: 1.3; font-weight: 600; margin-bottom: 4px; }
+	code { font-family: var(--mono); font-size: 0.9em; }
+	p code { color: #e8f4fc; white-space: nowrap; }
+	.part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 20px 64px; margin-top: 72px; }
+	.part > div { position: sticky; top: 48px; align-self: start; }
+	.part h3 { font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 600; }
+	.part > div p { color: #c8dae6; margin: 12px 0 14px; }
+	.rows { list-style: none; padding: 0; }
+	.rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 4px 32px; padding: 18px 0; border-top: 1px solid var(--line); }
+	.rows li:last-child { border-bottom: 1px solid var(--line); }
+	.rows h4 { font-size: 17px; line-height: 1.45; font-weight: 600; }
+	.rows p { color: #bfd2df; font-size: 16px; line-height: 1.6; }
+	.steps { list-style: none; padding: 0; margin-top: 56px; display: grid; gap: 56px; }
+	.steps > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px 64px; }
+	.steps h3 { font-size: 25px; line-height: 1.2; letter-spacing: -0.015em; font-weight: 600; }
+	.steps p { color: #c8dae6; margin-top: 10px; font-size: 16px; }
+
+	footer { margin-top: clamp(130px, 16vw, 220px); background: linear-gradient(#02050a00, #02050af0 90px); padding: 110px var(--pad) 44px; color: var(--soft); font-size: 16px; }
+	footer .top { display: flex; justify-content: space-between; gap: 36px 48px; flex-wrap: wrap; }
+	footer ul { list-style: none; padding: 0; display: flex; gap: 8px 26px; flex-wrap: wrap; }
+	footer nav a { text-decoration: none; padding: 8px 0; }
+	footer nav a:hover { text-decoration: underline; }
+	footer p { max-width: 36em; }
+	footer .end { margin-top: 44px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+	footer .end img { height: 26px; width: auto; display: block; }
+	.ice { position: relative; }
+	.ice::before { content: ''; position: absolute; z-index: -3; inset: 0; background: linear-gradient(#cfe9fa 0 2px, #143d59 3px, #0b2437 240px, #061522 1200px, #030a12); }
+
+	/* Where the picture no longer fills the screen, its edges fade into the night, as on the studio page. */
+	@media (max-aspect-ratio: 1224/1000) {
+		.still { -webkit-mask: linear-gradient(#0000, #000 14%, #000 74%, #0000); mask: linear-gradient(#0000, #000 14%, #000 74%, #0000); }
+	}
+	@media (max-width: 860px) {
+		.slabs { grid-template-columns: 1fr; gap: 0; max-width: 400px; margin-inline: auto; }
+		.slab + .slab { margin-top: -24%; }
+		.slab h3 { font-size: 30px; }
+		dl { font-size: 15.5px; }
+		.moves { display: flex; flex-direction: column; }
+		.moves .say { order: 1; margin-top: 24px; min-height: 4.6em; }
+		.moves .route { order: 2; margin-top: 18px; }
+		.moves .after { order: 3; margin-top: 36px; }
+		.moves .after + .after { margin-top: 14px; }
+		.pair, .part, .steps > li { grid-template-columns: minmax(0, 1fr); }
+		.part > div { position: static; }
+		.rows li { grid-template-columns: 1fr; }
+		.route.wide { display: none; }
+		.route.tall { display: block; max-width: 380px; margin-inline: auto; }
+		.route.tall text { font-size: 18px; }
+		pre { font-size: 13px; padding: 18px 16px; }
+		pre .hot { margin: 0 -16px; padding: 0 16px; }
+		.more p { line-height: 1.5; }
+		footer ul { gap: 20px; }
+	}
+	@media (max-width: 360px) {
+		h1 { font-size: 25px; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global(html) { scroll-behavior: auto; }
 	}
 </style>
