@@ -5,8 +5,8 @@ The documentation is in `sites/winter/src/content/docs/docs/`, and served under 
 ## Where it is edited
 
 The documentation is edited here, both what a page says and its structure and look. This repository continues the
-history of [winter-docs](https://github.com/paul-gross/winter-docs), which is closed to changes and only forwards its old
-addresses here.
+history of [winter-docs](https://github.com/paul-gross/winter-docs), which is closed to changes and only forwards its
+old addresses here.
 
 ## Imported pages
 

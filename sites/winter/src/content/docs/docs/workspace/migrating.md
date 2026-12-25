@@ -9,8 +9,7 @@ providers that used to be extensions are now built in.
 
 :::caution
 
-Try Winter Workspace on a copy of your workspace first, and read
-[the limits of this version](#limits-of-010).
+Try Winter Workspace on a copy of your workspace first, and read [the limits of this version](#limits-of-010).
 
 :::
 
