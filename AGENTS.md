@@ -6,8 +6,7 @@ The C5X Labs websites: one npm workspace holding two static Astro sites and the 
 - This repository is public. Keep AWS account ids, bucket names, and anything from a private repository out of files,
   commits, and pull requests.
 - CI builds and checks both sites on every push. Once hosting is ready, merges to `master`
-  [publish the studio](./CONTRIBUTING.md#publishing) and publish Winter only when `WINTER_SITE` is `open`. The owner
-  controls that variable. Keep GitHub Pages out of this repository.
+  [publish both](./CONTRIBUTING.md#publishing). Keep GitHub Pages out of this repository.
 
 | Task                                            | Read                                                               |
 | ----------------------------------------------- | ------------------------------------------------------------------ |

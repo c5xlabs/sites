@@ -189,18 +189,15 @@ export async function classifyRedirects(dist, site, pages, files = pages, browse
 	for (const file of fallbacks) {
 		if (chains.has(file)) redirects.push(file);
 	}
-	// Never expose a tentative hop as a forwarding destination. Stop at ordinary content.
+	// Never treat a tentative hop as the destination. Stop at ordinary content.
 	const accepted = new Set(redirects);
-	const hops = new Map();
 	for (const [file, chain] of chains) {
 		if (!accepted.has(file) || invalid.has(file)) continue;
-		const hop = new URL(chain[1]);
-		hops.set(file, hop);
 		for (const address of chain.slice(1)) {
 			const target = new URL(address);
 			targets.set(file, target);
 			if (!accepted.has(hostedFile(target.pathname))) break;
 		}
 	}
-	return { redirects, targets, failures, invalid, hops };
+	return { redirects, targets, failures };
 }

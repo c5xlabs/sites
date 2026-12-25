@@ -10,6 +10,7 @@ import { after, describe, test } from 'node:test';
 import { describe as description } from '../../sites/winter/src/plugins/describe.mjs';
 import { chromium } from 'playwright';
 import { serve } from './serve.mjs';
+import { addresses, manifest, winter } from '../old-addresses.mjs';
 import { checkPages, runPages, scan, summarize } from './check-pages.mjs';
 import { measureSpeed } from './check-speed.mjs';
 
@@ -71,8 +72,8 @@ ${body}
 const rules = (failures) => failures.map((line) => line.replace(/^.*? px: /, ''));
 
 // The link gate may launch Chromium. Keep the event loop free for concurrent browser fixtures.
-function checkLinks(dist) {
-	return runCli(dist, '../check-links.mjs', [dist, ADDRESS]);
+function checkLinks(dist, address = ADDRESS) {
+	return runCli(dist, '../check-links.mjs', [dist, address]);
 }
 
 function runCli(dist, script, args, env = {}) {
@@ -374,6 +375,42 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		assert.equal(result.status, 0, result.stderr);
 		assert.match(result.stdout, /2 pages, 1 heads/);
 		assert.deepEqual(summarize([await scan(dist, ADDRESS)]), { total: 2, redirects: 1, failures: [] });
+	});
+
+	test('the link check names a missing old address even without an incoming link', async () => {
+		const dist = mkdtempSync(join(tmpdir(), 'sites-pages-'));
+		roots.push(dist);
+		for (const path of addresses(readFileSync(manifest, 'utf8'))) {
+			mkdirSync(join(dist, 'docs', path), { recursive: true });
+			writeFileSync(join(dist, 'docs', path, 'index.html'), `<title>${path}</title>
+				<meta name="release" content="development">
+				<meta name="description" content="${path}"><link rel="canonical" href="${winter}/docs${path}">
+				<meta property="og:image" content="${winter}/preview.png">`);
+		}
+		writeFileSync(join(dist, 'preview.png'), PNG);
+		const intact = await checkLinks(dist, winter);
+		assert.equal(intact.status, 0, intact.stderr);
+		rmSync(join(dist, 'docs/getting-started/index.html'));
+		const missing = await checkLinks(dist, winter);
+		assert.equal(missing.status, 1);
+		assert.equal(missing.stderr, 'old address /getting-started/: missing /docs/getting-started/\n');
+	});
+
+	test('both gates reject divergent targets and a downstream script that stops only on arrival', async () => {
+		const downstream = `<script>if (!location.search) location.replace('/')</script>
+			<noscript><meta http-equiv="refresh" content="0;url=/"></noscript>`;
+		for (const [html, diagnostic] of [
+			[`<script>location.replace('/')</script><meta http-equiv="refresh" content="0;url=/middle.html">`, /reached .* instead of .*middle\.html/],
+			['<meta http-equiv="refresh" content="0;url=/middle.html?from=old">', /could not confirm/],
+		]) {
+			const dist = site({ files: { 'old.html': html, 'middle.html': downstream } });
+			const links = await checkLinks(dist);
+			assert.equal(links.status, 1);
+			for (const report of [links.stderr, (await checkPages(dist, ADDRESS, ['old.html'])).join('\n')]) {
+				assert.ok(report.includes('old.html: redirect:'), report);
+				assert.match(report, diagnostic);
+			}
+		}
 	});
 
 	test('the link checker requires metadata on inert, fallback and delayed refresh pages', async () => {

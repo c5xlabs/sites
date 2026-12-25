@@ -12,7 +12,6 @@ Run from the repository root, after `npm install`.
 | `sites:markdown-lint`   | `uvx rumdl@0.2.54 check .`                                                                                                                                 |
 | `sites:links`           | `npm run build && npm run check:links`                                                                                                                     |
 | `sites:publish-test`    | `npm run test:publish`                                                                                                                                     |
-| `sites:forwarding-test` | `npm run build && npm run test:forwarding`                                                                                                                 |
 | `sites:imported-pages`  | `npm run sync && git add --all && git diff --cached --exit-code --stat`                                                                                    |
 | `sites:pages`           | `npm run build && npm run check:pages -- sites/studio/dist https://c5xlabs.com`, and `npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com` |
 | `sites:speed`           | `npm run build && npm run check:speed -- sites/studio/dist`, and `npm run check:speed -- sites/winter/dist`                                                |
@@ -36,8 +35,8 @@ including Winter's documentation. Only the two front pages have a speed limit. C
   `development` without it), a title, a description and a preview picture on the site. Each non-redirect must name its
   own canonical URL except `404.html`, which must have none. Run both commands with the same `RELEASE` to check a given
   commit.
-- For every immediate refresh chain, `sites:links` and the old-address generator use the same Chromium probes as
-  `sites:pages`. Both widths must forward with scripts on and off. These probes need `tool:chromium` and `openssl`.
+- For every immediate refresh chain, `sites:links` uses the same Chromium probes as `sites:pages`. Both widths must
+  forward with scripts on and off. These probes need `tool:chromium` and `openssl`.
 - The page, speed, and page-test checks need `tool:chromium`. Each check takes the site to check: its built directory,
   and for `sites:pages` its address, then optionally the pages to check, as files of the directory.
 - `sites:pages` reports the number checked, which must equal the number of HTML files built for a full run. An immediate
@@ -61,22 +60,19 @@ including Winter's documentation. Only the two front pages have a speed limit. C
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
 - `sites:pages-test` exercises representative faults including contrast, missing alt text, duplicate previews, off-site
-  requests, script-only words and broken forwarding links. It checks that a nested documentation page with no
-  description is named with its rule at both widths, and that the combined CLI reports a delayed navigation and the
-  original page's missing alt text. It also tests front-page speed with and without a three-second picture delay.
+  requests, script-only words and broken forwarding links. It removes a page from a fixture built from the address list
+  and expects `sites:links` to name the missing [old address](../documentation.md#old-addresses). It checks that a
+  nested documentation page with no description is named with its rule at both widths, and that the combined CLI reports
+  a delayed navigation and the original page's missing alt text. It also tests front-page speed with and without a
+  three-second picture delay.
 - The publish test requires Python 3 for a stand-in `aws` command. In preview mode it checks both PR folders,
   revalidation, paginated cleanup, and waiting for invalidation, including a failed wait. With hosting ready, a merge to
-  `master` publishes the studio and, only when `WINTER_SITE` is `open`, Winter. The test expects no Winter calls when
-  closed. For each site it checks the destination, upload order, headers (including binary search files), and removal of
-  seeded files. It checks that failed or incomplete uploads stop before deletion, existing private releases stay
-  untouched and the front page check follows invalidation. It simulates retries and the five-minute timeout. It retries
-  a partial publish and checks that older runs cannot overwrite a successor, even if the successor failed during upload.
-- The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
-  test removes one from a fixture built from the address list and checks the diagnostic. It also gives both gates and
-  the generator the same script and `noscript` forwarder and checks that all four generated links point directly to the
-  final page. It rejects a script that disagrees with a refresh and a chain that stops only on the incoming query. On
-  the full build, with `tool:chromium` it opens pages under `/winter-docs/` with scripts on and off, checking direct
-  destinations, query and section with scripts, and the not-found link. It answers destination requests locally.
+  `master` publishes both sites. For each site it checks the destination, upload order, headers (including binary search
+  files), and removal of seeded files. It checks that failed or incomplete uploads stop before deletion, existing
+  private releases stay untouched and the front page check follows invalidation. It simulates retries and the
+  five-minute timeout. It retries a partial publish and checks that older runs cannot overwrite a successor, even if the
+  successor failed during upload.
+- The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`.
 - The imported-pages check stages the working tree, so run it on a clean one. It needs network access and `winter` on
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 
@@ -86,8 +82,8 @@ including Winter's documentation. Only the two front pages have a speed limit. C
 
 This is the `sites:manual` exercise cited by sites#7. For automated coverage, `sites:publish-test` changes the PR head
 during upload and before a delayed writer starts. Expect the former to stop before pages and the latter to make no AWS
-calls. Preview requires all reusable CI jobs on the PR head, including forwarding on the release build. A failed check
-must leave both deployment and comment skipped.
+calls. Preview requires all reusable CI jobs on the PR head. A failed check must leave both deployment and comment
+skipped.
 
 With hosting applied and connected, the owner follows
 [Previewing a pull request](../../CONTRIBUTING.md#previewing-a-pull-request) on a same-repository pull request. During
@@ -100,8 +96,8 @@ The owner follows [Publishing](../../CONTRIBUTING.md#publishing) to verify the p
 
 ### Old addresses (`sites:manual`)
 
-In a fresh clone of [winter-docs](https://github.com/paul-gross/winter-docs) on its default branch, run
-`npm ci && npm run build`. Record `git rev-parse HEAD` in the pull request. From this repository, run
+In a fresh clone of [winter-docs](https://github.com/paul-gross/winter-docs), check out `d46e682`, its last commit with
+documentation, and run `npm ci && npm run build`. From this repository, run
 `npm run old-addresses -- /path/to/winter-docs/dist` and `git diff --exit-code -- sites/winter/old-addresses.txt`.
 Expect no difference: every `index.html` including redirects, once in path order, without `404.html`.
 
@@ -119,10 +115,10 @@ destination must contain the word in its text even though it is absent from the 
 
 ## Tools
 
-`tool:chromium` — `npx playwright install chromium` installs the browser for the forwarding test and the page checks.
-`sites:speed` needs the full browser, not only `--only-shell`. The page checks need `openssl` on the path for an
-in-memory HTTPS certificate. Chromium resolves the published host to the local build so scripts see the published origin
-and the browser follows folder redirects itself.
+`tool:chromium` — `npx playwright install chromium` installs the browser for the link and page checks. `sites:speed`
+needs the full browser, not only `--only-shell`. The page checks need `openssl` on the path for an in-memory HTTPS
+certificate. Chromium resolves the published host to the local build so scripts see the published origin and the browser
+follows folder redirects itself.
 
 `tool:dev-server` — `npm run dev:studio` or `npm run dev:winter` serves a site locally and reloads on a change.
 

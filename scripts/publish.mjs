@@ -173,10 +173,6 @@ async function main() {
 	if (process.argv[2] === 'preview') return preview();
 	const site = process.argv[2];
 	if (!Object.hasOwn(homes, site)) throw new Error('Unknown publishing mode');
-	if (site === 'winter' && process.env.WINTER_SITE !== 'open') {
-		console.log('Winter was not published: WINTER_SITE is not open.');
-		return;
-	}
 	const commit = process.env.RELEASE;
 	const bucket = process.env[`${site.toUpperCase()}_BUCKET`];
 	const distribution = process.env[`${site.toUpperCase()}_DISTRIBUTION_ID`];
