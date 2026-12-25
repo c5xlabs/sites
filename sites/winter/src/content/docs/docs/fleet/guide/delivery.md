@@ -1,7 +1,7 @@
 ---
 title: "Delivery"
 description: "When a chunk is landing, waiting to land, or its landing failed"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/delivery.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/delivery.md"
 sidebar:
   label: "Delivery"
 ---

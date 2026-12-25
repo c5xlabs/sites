@@ -1,7 +1,7 @@
 ---
 title: "Work"
 description: "When you need to inspect, prepare, steer or answer work on a hub"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/work/index.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/work/index.md"
 sidebar:
   label: "Work"
 ---

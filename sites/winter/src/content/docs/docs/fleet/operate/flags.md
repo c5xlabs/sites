@@ -1,6 +1,6 @@
 ---
 title: "Flags"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/flags.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/flags.md"
 ---
 
 A **flag** is a switch a release ships beside a capability that is not yet finished, so the work can land on `master`

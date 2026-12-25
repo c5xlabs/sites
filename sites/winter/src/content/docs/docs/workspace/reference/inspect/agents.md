@@ -1,21 +1,21 @@
 ---
 title: "winter workspace inspect agents"
 description: "Agent model and effort inspection"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/inspect/agents.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/inspect/agents.md"
 sidebar:
   label: "inspect agents"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace inspect agents` inspects the tier table, configured agent overrides, and known agents' model and effort for
+`%program% inspect agents` inspects the tier table, configured agent overrides, and known agents' model and effort for
 `claude`, `codex`, and `opencode`. Add `--json` for one JSON document on one line. Inspection reloads configuration,
 writes no files, and does not install or repair harness copies.
 
 The human result shows Code defaults, Global overrides, and an Effective matrix. An inherited effort has no effort
 suffix; a failed cell shows `error`. No adopted agents produces `(no installed agents)`.
 The shipped Codex defaults include `fable` = `gpt-6.3-astra` and `opus` = `gpt-6.2-sol`, intentionally updated from
-the pinned reference. See Code defaults or `winter-workspace inspect agents --json` for the full built-in table;
+the pinned reference. See Code defaults or `%program% inspect agents --json` for the full built-in table;
 `[model_tiers]` overrides it.
 Successful cells show `[stale]` or `[missing]` when their installed copy differs from the bytes `setup` would write,
 or is absent or unreadable, respectively. An in-sync copy has no marker. Inspection follows symbolic links.
@@ -95,7 +95,7 @@ warnings stay on stderr. `matches_installed` describes matching discovered agent
 ```text
 Inspect agent models and effort per harness
 
-Usage: winter-workspace inspect agents [OPTIONS]
+Usage: winter workspace inspect agents [OPTIONS]
 
 Options:
       --json  Print the result as one JSON document

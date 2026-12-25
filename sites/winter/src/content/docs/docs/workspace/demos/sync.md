@@ -1,9 +1,9 @@
 ---
 title: "Updating 55 worktrees and leaving 11 alone"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/sync.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/sync.md"
 ---
 
-[![The Winter dashboard’s Repositories tab after the merge: every environment but alpha is current with main, and alpha keeps its own commits.](../../../../../assets/demos/sync.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/sync.md)
+[![The Winter dashboard’s Repositories tab after the merge: every environment but alpha is current with main, and alpha keeps its own commits.](../../../../../assets/demos/sync.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/sync.md)
 
 The picture links to the demo on GitHub, which plays its video.
 

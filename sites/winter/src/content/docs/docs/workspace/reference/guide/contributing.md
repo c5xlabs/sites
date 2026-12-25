@@ -1,7 +1,7 @@
 ---
 title: "Write the workspace's contributing guide"
 description: "Write the workspace's contributing guide"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/guide/contributing.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/guide/contributing.md"
 sidebar:
   label: "Write the workspace's contributing guide"
 ---
@@ -27,4 +27,4 @@ configuration, pull request templates) and confirm the findings with the user, o
 Write the answers to the file under these headings: commit message format, with examples; pre-commit checks, as exact
 commands; delivery steps, as exact commands; post-delivery steps, if any.
 
-When done, return to [`winter-workspace context guide/walkthrough`](/workspace/reference/guide/walkthrough/) for any step left.
+When done, return to `%program% context guide/walkthrough` for any step left.

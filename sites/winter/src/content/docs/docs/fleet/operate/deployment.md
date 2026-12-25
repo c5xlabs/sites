@@ -1,6 +1,6 @@
 ---
 title: "Deployment"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment.md"
 ---
 
 This document owns the **colocated topology** — hub and supervisor (runner) side by side on one machine under systemd —
@@ -20,12 +20,12 @@ bearer token the hub issued when it added the runner ([`docs/deployment/runner-a
 so it keeps working while the hub is briefly unreachable. Each daemon owns its own embedded store; neither opens the
 other's.
 
-The units are [`packaging/systemd/`](https://github.com/paul-gross/blizzard/tree/v0.7.0/packaging/systemd/)'s `blizzard-hub.service` and `blizzard-runner.service`;
+The units are [`packaging/systemd/`](https://github.com/c5xlabs/winter-fleet/tree/v0.7.1/packaging/systemd/)'s `blizzard-hub.service` and `blizzard-runner.service`;
 under them both daemons survive a crash or reboot with nothing lost and nothing worked twice.
 
 Exactly one hub process serves a store at a time — never two `winter-fleet hub host` instances, load-balanced or
 otherwise, against the same database. blizzard-context's
-[`architecture/system-shape/exclusive-writes.md`](https://github.com/paul-gross/blizzard-context/blob/master/architecture/system-shape/exclusive-writes.md)
+[`architecture/system-shape/exclusive-writes.md`](https://github.com/c5xlabs/winter-fleet-context/blob/master/architecture/system-shape/exclusive-writes.md)
 owns what that assumption still costs.
 
 ## Operator concerns

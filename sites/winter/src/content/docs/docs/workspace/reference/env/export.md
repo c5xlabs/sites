@@ -1,25 +1,26 @@
 ---
 title: "winter workspace env export"
 description: "Scope environment variables"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/env/export.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/env/export.md"
 sidebar:
   label: "env export"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace env export SCOPE` prints one scope's variables as POSIX-shell `export KEY=value` lines; add `--resolve` to
+`%program% env export SCOPE` prints one scope's variables as POSIX-shell `export KEY=value` lines; add `--resolve` to
 run value lookups.
 Values are shell-quoted, including empty values, quotes, and newlines. No heading or other result accompanies them.
 Check the command's exit status before evaluating its output:
 
 ```sh
-if scope_env="$(winter-workspace env export alpha)"; then
+if scope_env="$(%program% env export alpha)"; then
     eval "$scope_env"
 fi
 ```
 
-Use the absolute path to `winter-workspace` if the binary is not on `PATH`. The same exit-status check applies with
+Where the script runs, the command must start the program as typed: when `%program%` does not, as when its first
+word is not on that `PATH`, name the program by an absolute path instead, the launcher's or the executable's. The same exit-status check applies with
 `--resolve`. An `eval` alone does not preserve the command substitution's failure status. A configuration, scope, resolution, or
 lookup failure exits 1, prints a diagnostic on stderr, and prints nothing on stdout. An interrupted lookup ends with
 the aborted notice and exit 1.
@@ -69,7 +70,7 @@ an agent or CI, each lookup leads its own process group, which a timeout or inte
 ```text
 Print a scope's environment as shell export lines
 
-Usage: winter-workspace env export [OPTIONS] <SCOPE>
+Usage: winter workspace env export [OPTIONS] <SCOPE>
 
 Arguments:
   <SCOPE>  'workspace' or a registered feature environment name

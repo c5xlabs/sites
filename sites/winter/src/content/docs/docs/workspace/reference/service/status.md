@@ -1,17 +1,17 @@
 ---
 title: "winter workspace service status"
 description: "Report the state of services"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/service/status.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/service/status.md"
 sidebar:
   label: "service status"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace service status [PATTERNS...]` reports the state of services. Each environment is printed with its
+`%program% service status [PATTERNS...]` reports the state of services. Each environment is printed with its
 session and port base, and a table of its services. Nothing is changed.
 
-`winter-workspace service status --json` prints one document instead.
+`%program% service status --json` prints one document instead.
 
 ## Patterns
 
@@ -38,7 +38,7 @@ root activates one.
 ```text
 Report the state of matched services
 
-Usage: winter-workspace service status [OPTIONS] [PATTERNS]...
+Usage: winter workspace service status [OPTIONS] [PATTERNS]...
 
 Arguments:
   [PATTERNS]...  The services to report, as <scope>/<service> patterns; every one when none is given

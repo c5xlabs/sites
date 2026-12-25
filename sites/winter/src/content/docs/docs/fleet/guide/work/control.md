@@ -1,7 +1,7 @@
 ---
 title: "Control work"
 description: "When you are authorized to pause, resume, retry, release, move or end a chunk"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/work/control.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/work/control.md"
 sidebar:
   label: "Control work"
 ---

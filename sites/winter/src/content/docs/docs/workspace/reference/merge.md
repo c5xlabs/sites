@@ -1,16 +1,16 @@
 ---
 title: "winter workspace merge"
 description: "Merge a ref into matched worktrees and standalones"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/merge.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/merge.md"
 sidebar:
   label: "merge"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace merge TARGET... REF` merges one ref into each matched worktree. The ref is the last positional
-argument, for example `winter-workspace merge alpha 'origin/{main}'`. It uses local refs only. Fetch first to merge
-what is on `origin` now; see [`winter-workspace context fetch`](/workspace/reference/fetch/).
+`%program% merge TARGET... REF` merges one ref into each matched worktree. The ref is the last positional
+argument, for example `%program% merge alpha 'origin/{main}'`. It uses local refs only. Fetch first to merge
+what is on `origin` now; see `%program% context fetch`.
 
 ## The ref
 
@@ -40,8 +40,8 @@ the merge and puts them back after it; when they cannot be put back, they stay i
 Pinned worktrees are merged like the others. `--exclude-pinned` leaves them out and reports each as skipped, and
 `--only-pinned` merges into them alone. The two cannot be given together.
 
-`winter-workspace merge --standalone REF` merges into the standalone repositories and takes just the ref and
-neither pinned option. `winter-workspace merge --all TARGET... REF` does the matched worktrees and the
+`%program% merge --standalone REF` merges into the standalone repositories and takes just the ref and
+neither pinned option. `%program% merge --all TARGET... REF` does the matched worktrees and the
 standalones. A standalone whose `ref` is a tag or a commit is held: nothing is merged into it. One whose `ref` is a
 branch is merged like any other, and `.winter/config.lock` is not written. A standalone whose `ref` names nothing fails.
 
@@ -63,8 +63,8 @@ worktree or standalone and are 0 otherwise. No event holds the cause git gave fo
 ```text
 Merge a local ref into selected repositories
 
-Usage: winter-workspace merge [OPTIONS] <TARGET>... <REF>
-       winter-workspace merge --standalone [OPTIONS] <REF>
+Usage: winter workspace merge [OPTIONS] <TARGET>... <REF>
+       winter workspace merge --standalone [OPTIONS] <REF>
 
 Arguments:
   <TARGET>...  Environment names or <env>/<repo> patterns, followed by REF. With --standalone, give only REF. {main} selects each repository's main branch.
@@ -82,6 +82,6 @@ Options:
   -h, --help            Print help
 
 Examples:
-  winter-workspace merge beta 'origin/{main}'
-  winter-workspace merge --standalone main
+  winter workspace merge beta 'origin/{main}'
+  winter workspace merge --standalone main
 ```

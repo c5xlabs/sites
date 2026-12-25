@@ -3,16 +3,14 @@
 ## Read first
 
 - [context/index.md](./context/index.md): planning or making any change here
-- [context/documentation.md](./context/documentation.md): changing a documentation page, which is still edited in
-  another repository
+- [context/documentation.md](./context/documentation.md): changing a documentation page
 - [design/README.md](./design/README.md): building or changing a designed page
 
 ## Delivery
 
 - **Landing**: pull request, with bypass. Maintainers may push to `master` directly, which suits small corrections;
   automation and everyone else open a pull request, so their changes always pass the required checks.
-- **History**: protected against force pushes and deletion. A pull request lands rebased, or as a merge commit when it
-  brings in the documentation's own commits, which must stay as they are so that the next merge finds them.
+- **History**: protected against force pushes and deletion. A pull request lands rebased.
 - **Required checks**: `Markdown`, `Build`, `Pages`, and `Imported pages`, enforced on pull requests. No approval is
   required.
 

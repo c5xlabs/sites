@@ -1,6 +1,6 @@
 ---
 title: "Remote runner"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/remote-runner.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/remote-runner.md"
 ---
 
 This document owns the runner-side pointing at a hub on another machine — the `hub_url`, the runner's identity, and what

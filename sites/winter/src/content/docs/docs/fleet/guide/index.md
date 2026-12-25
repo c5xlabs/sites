@@ -1,7 +1,7 @@
 ---
 title: "Winter Fleet context"
 description: "When starting from the top of this client's usage guide"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/index.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/index.md"
 sidebar:
   label: "Overview"
 ---

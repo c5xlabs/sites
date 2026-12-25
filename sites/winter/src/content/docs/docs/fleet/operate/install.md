@@ -1,6 +1,6 @@
 ---
 title: "Install"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/install.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/install.md"
 ---
 
 This is the quickstart for running blizzard from the published container image via `docker compose` — the hub, postgres,
@@ -27,7 +27,7 @@ with no domain needed.
 
 `.env.example`'s own inline comments are the per-key reference for every variable, including the `WH_IMAGE` override
 that points the deployment at a locally built image instead of the published GHCR tag. The image's full mount and
-environment-variable reference lives in [`packaging/docker/README.md`](https://github.com/paul-gross/blizzard/blob/v0.7.0/packaging/docker/README.md).
+environment-variable reference lives in [`packaging/docker/README.md`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/packaging/docker/README.md).
 
 `WH_IMAGE`, `WH_SITE_ADDRESS`, `WH_HTTP_PORT` and `WH_HTTPS_PORT` replace `BLIZZARD_HUB_IMAGE`, `BLIZZARD_SITE_ADDRESS`,
 `BLIZZARD_HTTP_PORT` and `BLIZZARD_HTTPS_PORT`. The old names stay accepted until their removal; both names set to the
@@ -105,10 +105,10 @@ stopped runner host, which `winter runner` cannot reach: `add`, `retire`, `tick`
 
 A release comes in one of two shapes, decided by its tagged tree. A tree without a root `fleet-cli-release.toml` ships
 the services alone; build `winter hub` and `winter runner` from that checkout as
-[`docs/ci.md`](https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/ci.md#rust-fleet-cli-acceptance) describes. A tree with that marker also attaches both Rust clients as
+[`docs/ci.md`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/ci.md#rust-fleet-cli-acceptance) describes. A tree with that marker also attaches both Rust clients as
 one archive per role and target, Linux and macOS on x86_64 and ARM64; [`docs/verifying.md`](/fleet/operate/verifying/) owns the
 inventory and its target names. `master` carries the marker from the change that publishes the clients onwards, so every
-tag cut from it is marked ([`docs/ci.md`](https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/ci.md#releasing-the-native-clients)). Install only the role a machine needs:
+tag cut from it is marked ([`docs/ci.md`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/ci.md#releasing-the-native-clients)). Install only the role a machine needs:
 the Hub client on an operator's laptop, the Runner client on a worker host. Neither needs Python, a checkout or the
 other role.
 
@@ -186,4 +186,4 @@ host, as the account the runner service runs as:
 A pull request's native package run is **staged proof** only: its archives live in that run's workflow artifacts and are
 installed from a loopback server. A client is **publicly available** only once a marked tag's release is published, its
 `verify` job is green and all four native install jobs installed each role from the release page.
-[`docs/ci.md`](https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/ci.md#releasing-the-native-clients) owns those jobs and what an operator does when one fails.
+[`docs/ci.md`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/ci.md#releasing-the-native-clients) owns those jobs and what an operator does when one fails.

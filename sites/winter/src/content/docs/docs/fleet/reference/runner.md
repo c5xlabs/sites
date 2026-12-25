@@ -1,6 +1,6 @@
 ---
 title: "winter runner commands"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/cli/runner.json"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/cli/runner.json"
 sidebar:
   label: "winter runner"
 ---

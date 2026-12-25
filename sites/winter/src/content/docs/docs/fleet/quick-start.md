@@ -19,7 +19,7 @@ Run this in the directory your fleet will live in:
 
 ```sh
 mkdir my-fleet && cd my-fleet
-v=0.7.0
+v=0.7.1
 
 curl -fsSLO "https://github.com/c5xlabs/winter-fleet/releases/download/v$v/winter-fleet-$v-requirements.txt"
 uv venv --python 3.12

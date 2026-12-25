@@ -1,6 +1,6 @@
 ---
 title: "Tenants"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/tenants.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/tenants.md"
 ---
 
 A hub holds its fleets as tenants. A tenant is one fleet's whole world: its projects, chunks and graphs, scopes and

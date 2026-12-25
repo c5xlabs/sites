@@ -1,14 +1,14 @@
 ---
 title: "winter workspace fetch"
 description: "Fetch for matched worktrees and standalones"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/fetch.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/fetch.md"
 sidebar:
   label: "fetch"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace fetch [PATTERNS...]` fetches `origin` once for each project that has a matched worktree, through
+`%program% fetch [PATTERNS...]` fetches `origin` once for each project that has a matched worktree, through
 the project's source checkout, `projects/<repo>`, which every worktree of the project shares. A source checkout that is
 on the project's main branch is then fast-forwarded to `origin`. No feature worktree is changed.
 
@@ -20,8 +20,8 @@ A matched worktree that is missing on disk, or is no git repository, is warned a
 
 ## Standalones
 
-`winter-workspace fetch --standalone` fetches each standalone repository and fast-forwards nothing; it takes no
-pattern. `winter-workspace fetch --all` does both. The two options cannot be given together. A standalone that is
+`%program% fetch --standalone` fetches each standalone repository and fast-forwards nothing; it takes no
+pattern. `%program% fetch --all` does both. The two options cannot be given together. A standalone that is
 missing or is plainly no repository is warned about and left out; one that has a repository's files and that git still
 does not accept, such as one with a damaged `HEAD`, fails.
 
@@ -42,7 +42,7 @@ to fetch it prints no line, other than `target_missing` for a target that is not
 ```text
 Fetch remote refs and fast-forward source checkouts
 
-Usage: winter-workspace fetch [OPTIONS] [PATTERNS]...
+Usage: winter workspace fetch [OPTIONS] [PATTERNS]...
 
 Arguments:
   [PATTERNS]...  The worktrees to fetch for, as <env>/<repo> patterns; every one when none is given

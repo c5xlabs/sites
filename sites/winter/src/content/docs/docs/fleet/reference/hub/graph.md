@@ -1,6 +1,6 @@
 ---
 title: "winter hub graph"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/cli/hub.json"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/cli/hub.json"
 sidebar:
   label: "graph"
 ---
@@ -103,7 +103,7 @@ Reconcile the hub's packaged graphs into every open tenant, minting only what ch
 
 Idempotent; reconciles the \*\*hub's own\*\* packaged set. Exits non-zero if a graph failed to load or validate in some
 tenant, or was held: its stored definition unreadable, every mint of its name retired. When to run it:
-https://github.com/paul-gross/blizzard/blob/master/docs/deployment/install.md#graph-sync-after-a-deploy
+https://github.com/c5xlabs/winter-fleet/blob/master/docs/deployment/install.md#graph-sync-after-a-deploy
 
 ```text
 winter hub graph sync [OPTIONS]

@@ -1,14 +1,14 @@
 ---
 title: "winter workspace connect"
 description: "Connect worktrees to a feature branch"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/connect.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/connect.md"
 sidebar:
   label: "connect"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace connect PATTERNS... FEATURE_BRANCH` makes each matched worktree follow `FEATURE_BRANCH` of
+`%program% connect PATTERNS... FEATURE_BRANCH` makes each matched worktree follow `FEATURE_BRANCH` of
 `origin`. The last argument is the branch; every one before it is a pattern. It writes git configuration only: nothing
 is fetched, checked out, or pushed, and the branch need not exist anywhere.
 
@@ -40,14 +40,14 @@ failed), `unattempted`, `skipped_pinned`, and `missing`.
 A single argument, or an empty branch, exits 1 before anything is read; no argument at all is a usage error, exit
 code 2.
 
-Read [`winter-workspace context disconnect`](/workspace/reference/disconnect/) to remove an upstream.
+Read `%program% context disconnect` to remove an upstream.
 
 ## Help
 
 ```text
 Track a branch on origin without moving worktrees
 
-Usage: winter-workspace connect [OPTIONS] <TARGET>... <FEATURE_BRANCH>
+Usage: winter workspace connect [OPTIONS] <TARGET>... <FEATURE_BRANCH>
 
 Arguments:
   <TARGET>...  Environment names or <env>/<repo> patterns, then the feature branch
@@ -56,5 +56,5 @@ Options:
       --json  Print the result as one JSON document
   -h, --help  Print help
 
-Example: winter-workspace connect beta feature/search
+Example: winter workspace connect beta feature/search
 ```

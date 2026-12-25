@@ -1,6 +1,6 @@
 ---
 title: "Routines and scopes"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/routines-and-scopes.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/routines-and-scopes.md"
 ---
 
 A **scope** is an operator-authored slug plus a description; a **routine** names the graph its runs execute, a default

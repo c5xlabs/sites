@@ -1,18 +1,18 @@
 ---
 title: "winter workspace service restart"
 description: "Restart services"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/service/restart.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/service/restart.md"
 sidebar:
   label: "service restart"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace service restart PATTERNS...` restarts the services the patterns match, and no others. At least one
+`%program% service restart PATTERNS...` restarts the services the patterns match, and no others. At least one
 pattern is required.
 
 It computes no variables of a scope, so no runtime value is loaded again unless the service provider runs
-`winter env SCOPE --resolve` itself. It does not check that a restarted service is ready.
+`env export SCOPE --resolve` itself. It does not check that a restarted service is ready.
 
 ## Patterns
 
@@ -48,7 +48,7 @@ root activates one.
 ```text
 Restart matched services
 
-Usage: winter-workspace service restart <PATTERNS>...
+Usage: winter workspace service restart <PATTERNS>...
 
 Arguments:
   <PATTERNS>...  The services to restart, as <scope>/<service> patterns

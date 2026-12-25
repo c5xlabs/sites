@@ -1,6 +1,6 @@
 ---
 title: "Placing a chunk in the ready queue or the backlog"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/chunk-operations/placement.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/chunk-operations/placement.md"
 ---
 
 A chunk resting in the ready queue or the backlog can be moved to a new place in that list, named relative to the chunks

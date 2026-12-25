@@ -1,6 +1,6 @@
 ---
 title: "Choosing a landing policy"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/delivery-policy.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/delivery-policy.md"
 ---
 
 Each repository selects its own policy; a delivery visit keeps the policy and project landing order it took at its first

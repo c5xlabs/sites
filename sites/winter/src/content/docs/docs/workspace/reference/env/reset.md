@@ -1,14 +1,14 @@
 ---
 title: "winter workspace env reset"
 description: "Reset one feature environment to its main baselines"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/env/reset.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/env/reset.md"
 sidebar:
   label: "env reset"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-Run `winter-workspace env reset alpha --dry-run` to preflight and preview resetting the non-pinned worktrees of one
+Run `%program% env reset alpha --dry-run` to preflight and preview resetting the non-pinned worktrees of one
 existing feature environment. Each worktree's target is its repository's local `origin/{main}` ref, where `{main}`
 is the configured main branch. Both preview and application require Git with `--no-lazy-fetch` (Git 2.45 or
 newer). The command never fetches. If a partial clone lacks a target file's contents, preflight refuses the
@@ -24,7 +24,7 @@ refuses a reset that would change a submodule. If current or target attributes s
 for a tracked path, the command refuses rather than running the filter. A filter installed for unrelated paths
 does not by itself prevent a reset.
 
-Run `winter-workspace env reset alpha` to apply the reset and remove upstream tracking. It resets the environment
+Run `%program% env reset alpha` to apply the reset and remove upstream tracking. It resets the environment
 branches, indexes, and tracked files to their respective baselines, leaving pinned worktrees and noncolliding untracked
 files alone. Each environment branch stays checked out throughout the update. The command runs no Git clean,
 provision handlers, or service controls. If application fails, earlier resets
@@ -41,15 +41,15 @@ Before retrying, check the failing repository's `status` and `detail`:
   before deciding which changes to keep.
 - `disconnect-failed`: the reset completed. Check the branch's remote and merge settings for remaining tracking.
 
-Read [`winter-workspace context safety`](/workspace/reference/safety/) before applying the reset. To reset selected worktrees to an explicit ref
-instead, see [`winter-workspace context reset`](/workspace/reference/reset/).
+Read `%program% context safety` before applying the reset. To reset selected worktrees to an explicit ref
+instead, see `%program% context reset`.
 
 ## Help
 
 ```text
 Reset unpinned worktrees to their origin main branches and disconnect them
 
-Usage: winter-workspace env reset [OPTIONS] <ENV>
+Usage: winter workspace env reset [OPTIONS] <ENV>
 
 Arguments:
   <ENV>  One existing environment name
@@ -59,5 +59,5 @@ Options:
       --json     Print the result as one JSON document
   -h, --help     Print help
 
-Requires Git 2.45+ for --no-lazy-fetch. Uses local remote-tracking refs. Preview with 'winter-workspace env reset beta --dry-run'.
+Requires Git 2.45+ for --no-lazy-fetch. Uses local remote-tracking refs. Preview with 'winter workspace env reset beta --dry-run'.
 ```

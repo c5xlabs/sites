@@ -1,7 +1,7 @@
 ---
 title: "winter workspace init"
 description: "Create a workspace here"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/init.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/init.md"
 sidebar:
   label: "init"
 ---
@@ -9,23 +9,28 @@ sidebar:
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
 Start in a fresh scratch directory outside a real workspace or checkout. Check that no ancestor contains
-`.winter/config.toml` before running the built binary by its absolute path.
+`.winter/config.toml` before you run the commands as printed.
 
-Run `winter-workspace init` in that directory to make a workspace there. It writes `.winter/config.toml` with this
-binary's workspace version, places the safety rules in `AGENTS.md`, and creates a `CLAUDE.md` import when absent.
-Existing user content is preserved; conflicting agent files are reported as warnings. An existing configuration is
-refused without changes. The command clones nothing and does not run git.
+Run `%program% init` in that directory to make a workspace there. It writes `.winter/config.toml` with this
+binary's workspace version and places the safety rules in `AGENTS.md`, ending them with an `@AGENTS.winter.md` import
+when that file exists and `AGENTS.md` does not import it already, as `%program% context setup` describes under Safety
+block. `import_agents_winter = false` in an existing `.winter/config.local.toml` leaves the import out. It creates no
+`CLAUDE.md` and never touches
+one that exists. Existing user content is preserved; an `AGENTS.md` that cannot take the rules is reported as a warning. An existing configuration is
+refused without changes. The command clones nothing, does not run git, and writes no
+exclude: `%program% setup` keeps winter's machine-local files out of `git status`, as its Workspace excludes section
+lists.
 
-Declare repositories with `winter-workspace repo add https://example.com/repo.git`, then reconcile them with
-`winter-workspace setup`. Read [`winter-workspace context guide`](/workspace/reference/guide/) for the setup topics, or
-[`winter-workspace context guide/walkthrough`](/workspace/reference/guide/walkthrough/) to be led through setup step by step.
+Declare repositories with `%program% repo add https://example.com/repo.git`, then reconcile them with
+`%program% setup`. Read `%program% context guide` for the setup topics, or
+`%program% context guide/walkthrough` to be led through setup step by step.
 
 ## Help
 
 ```text
 Create a workspace in the current directory
 
-Usage: winter-workspace init [OPTIONS]
+Usage: winter workspace init [OPTIONS]
 
 Options:
       --json  Print one JSON document

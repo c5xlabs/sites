@@ -1,14 +1,14 @@
 ---
 title: "winter workspace inspect path"
 description: "Artifact directories"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/inspect/path.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/inspect/path.md"
 sidebar:
   label: "inspect path"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace inspect path KIND` prints the directory for an artifact kind as one line. KIND starts with an ASCII
+`%program% inspect path KIND` prints the directory for an artifact kind as one line. KIND starts with an ASCII
 letter or digit and contains only ASCII letters, digits, `.`, `_`, and `-`; it is a single name, not a path.
 Invalid kinds and configuration errors exit 1 with a diagnostic on stderr and no stdout.
 
@@ -23,7 +23,7 @@ symbolic links are not resolved. The command creates no directory or file.
 ```text
 Print an artifact kind's directory
 
-Usage: winter-workspace inspect path <KIND>
+Usage: winter workspace inspect path <KIND>
 
 Arguments:
   <KIND>  

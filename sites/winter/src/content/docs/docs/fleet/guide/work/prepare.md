@@ -1,7 +1,7 @@
 ---
 title: "Prepare work"
 description: "When bringing work into the hub, grouping it, declaring prerequisites, ordering it or promoting it"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/work/prepare.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/work/prepare.md"
 sidebar:
   label: "Prepare work"
 ---

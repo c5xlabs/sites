@@ -9,7 +9,7 @@ Compose plugin, and [`winter`](/winter/install/).
 ## 1. Create the workspace
 
 ```sh
-winter use workspace 0.1.0-rc.1
+winter use workspace 0.1.0
 
 mkdir my-workspace && cd my-workspace
 git init

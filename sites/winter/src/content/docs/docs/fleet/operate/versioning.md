@@ -1,6 +1,6 @@
 ---
 title: "Versioning"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/versioning.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/versioning.md"
 ---
 
 Blizzard follows [Semantic Versioning](https://semver.org/) as `MAJOR.MINOR.PATCH`, with `MAJOR` pinned at `0` until the
@@ -28,12 +28,12 @@ baked.
 A minor's candidate runs on blizzard's own fleet for at least the seven days before it is promoted; a patch candidate
 does not bake. A fix the bake finds is a further candidate on the same branch, `vX.Y.0-rc.(K+1)`, and does not restart
 the seven days. A minor's candidate is promoted once its minor's first candidate is seven days old, it was not itself
-tagged that day, its `release` run is green, and no open `release-blocker` issue on `paul-gross/blizzard` names its
+tagged that day, its `release` run is green, and no open `release-blocker` issue on `c5xlabs/winter-fleet` names its
 line. The stable release is the same commit as the candidate, rebuilt with its stable version stamped; nothing in it is
 new code. A minor's candidate with an open blocker is set aside instead: its minor never has a stable release, its
 GitHub Release says so and names the minor that supersedes it, and version numbers skip it. A branch is never deleted,
 and a tag, once pushed, is never moved, deleted, or reused. [What a tag publishes](#what-a-tag-publishes) owns the
-ancestry check and the `pyproject.toml` version, and [`docs/ci.md`](https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/ci.md) owns the proof a stable tag borrows from
+ancestry check and the `pyproject.toml` version, and [`docs/ci.md`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/ci.md) owns the proof a stable tag borrows from
 its candidate.
 
 A minor counts cuts, not milestones: it says when a release was cut and nothing about how much changed in it.
@@ -112,7 +112,7 @@ Mark a breaking commit with a `!` before the colon of its Conventional Commit su
 
 ## The configuration contract
 
-[`contracts/config/`](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/config/README.md) lists every key each daemon reads from its toml file — `hub.json`
+[`contracts/config/`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/config/README.md) lists every key each daemon reads from its toml file — `hub.json`
 for `winter-hub.toml`, `host.json` for `winter-host.toml` — and every durable path under its runtime root.
 `blizzard:config-contract` and the merge gate's contract drift step fail when the code and the documents disagree, so
 adding, retiring or retyping a key is always a deliberate edit to the document.
@@ -125,7 +125,7 @@ what a flag and its `[flags]` override are.
 
 ## The trace contract
 
-[`contracts/traces/`](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/traces/README.md) pins the shape of a chunk's traces — the work root, its step roots
+[`contracts/traces/`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/traces/README.md) pins the shape of a chunk's traces — the work root, its step roots
 and the runner leases under them, and the lifetime trace: `dictionary.json` is the authored contract, and `golden/` is
 the spans the hub and a runner assemble for seeded scenarios. `blizzard:trace-contract` fails when the assembled spans
 drift from either, so a shape change is always a deliberate edit to the dictionary.
@@ -143,7 +143,7 @@ the shape for operators. A raised schema version comes with an upgrade note; sch
 
 ## The egress contract
 
-[`contracts/egress/`](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/egress/README.md) pins the shape of the `steps`, `invocations` and `events` datasets
+[`contracts/egress/`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/egress/README.md) pins the shape of the `steps`, `invocations` and `events` datasets
 and the views over them that the hub exports: `dictionary.json` is the authored contract, and `golden/` and `_schema/`
 are generated from it. `blizzard:egress-contract` fails when the code, the writer's output, `_schema/` or the published
 dictionary in [`docs/deployment/egress.md`](/fleet/operate/deployment/egress/) drift from it, so a shape change is always a
@@ -161,7 +161,7 @@ deliberate edit to the dictionary.
 
 A hub accepts runners of any line from the window's `floor` up to its own, at any patch, and never requires a runner
 newer than itself; the hub is upgraded first and its runners after it. The `floor` is declared in
-[`src/winter_fleet/wire/window.toml`](https://github.com/paul-gross/blizzard/blob/v0.7.0/src/winter_fleet/wire/window.toml). Before 1.0, a CLI is supported only with a
+[`src/winter_fleet/wire/window.toml`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/src/winter_fleet/wire/window.toml). Before 1.0, a CLI is supported only with a
 hub of the same minor; upgrade the CLI with the hub.
 
 Before 1.0, the `floor` rises only in the change that removes surface a released minor deprecated, to the line that
@@ -177,8 +177,8 @@ other runners carry on, and retries registration on its tick; its panel's host p
 is every committed surface document against every supported release: `blizzard:compat` (`bzh:released-surface-additive`)
 fails a pull request or a push that breaks one unless the break is one the window admits, or one a recorded allowance
 admits because that release line's supported consumers survive it
-([`contracts/compat/README.md`](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/compat/README.md)), and `release.yml` runs it again at a tag.
-[`docs/ci.md`](https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/ci.md) owns where each run happens.
+([`contracts/compat/README.md`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/compat/README.md)), and `release.yml` runs it again at a tag.
+[`docs/ci.md`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/ci.md) owns where each run happens.
 
 A vocabulary field a response carries is open: a client reads a value outside the vocabulary it knows as unrecognized
 and carries the raw string on, instead of failing. A response field is declared closed only where acting without knowing
@@ -213,9 +213,9 @@ their authentication dependencies, host and admin bootstrap, `/api/me`, federati
 reads, and delegated artifact and scope handlers, including operations outside `/api/fleet`. Deliberate missing-graph
 `500` refusals are included; arbitrary server failures, successful semantic outcomes and downstream proxy rewriting are
 not. Stable `urn:blizzard:problem:<refusal-name>` type URIs and their contribution sets are declared beside their models
-in concept-owned wire modules; [`src/winter_fleet/wire/problem.py`](https://github.com/paul-gross/blizzard/blob/v0.7.0/src/winter_fleet/wire/problem.py) holds the
+in concept-owned wire modules; [`src/winter_fleet/wire/problem.py`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/src/winter_fleet/wire/problem.py) holds the
 generic problem bases and its retained refusal.
-[`src/winter_fleet/wire/problem_registry.py`](https://github.com/paul-gross/blizzard/blob/v0.7.0/src/winter_fleet/wire/problem_registry.py) unions the contributions
+[`src/winter_fleet/wire/problem_registry.py`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/src/winter_fleet/wire/problem_registry.py) unions the contributions
 into the authoritative registry. Operation response declarations and the OpenAPI document identify which types each
 operation can return. Clients dispatch on `type`, not prose or legacy field presence; an unknown present type is an
 unexpected refusal, not a reason to guess a known outcome.
@@ -249,16 +249,16 @@ Every image below is `ghcr.io/paul-gross/blizzard-hub`.
 `latest` never follows `master`; it moves only to the highest stable version, compared numerically per component, so a
 patch on an older line leaves it where it is — for the image and for the GitHub Release's "Latest" mark alike. A
 deployment that wants a release pins its exact version, and its digest where it can hold one — never `latest` or an
-`X.Y` line, which never carry a candidate. [`scripts/image-tags.sh`](https://github.com/paul-gross/blizzard/blob/v0.7.0/scripts/image-tags.sh) computes the stable
+`X.Y` line, which never carry a candidate. [`scripts/image-tags.sh`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/scripts/image-tags.sh) computes the stable
 fan-out.
 
 A tag must sit on its line: its commit has to be an ancestor of `origin/release/X.Y`, or the release workflow fails
 before building anything. The one exception is a `vX.0.0-rc.K` candidate on `master` while
-[`window.toml`](https://github.com/paul-gross/blizzard/blob/v0.7.0/src/winter_fleet/wire/window.toml) sets `opening = "X"`.
+[`window.toml`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/src/winter_fleet/wire/window.toml) sets `opening = "X"`.
 
 `pyproject.toml`'s `[project] version` names the release most recently cut on its branch; the minor counts release
 trains. A cut commit carrying `Release-Cut: X.Y.Z` moves it to `X.Y.Z`. Candidate `vX.Y.Z-rc.N` and stable `vX.Y.Z` tags
-can point to that same commit: [`scripts/check-version-tag.sh`](https://github.com/paul-gross/blizzard/blob/v0.7.0/scripts/check-version-tag.sh) strips the candidate
+can point to that same commit: [`scripts/check-version-tag.sh`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/scripts/check-version-tag.sh) strips the candidate
 suffix when checking against `pyproject.toml`, while the release wheel stamps the full tag version. On `master`, dev
 wheels and images target the *next* minor as `X.(Y+1).0.dev<run>+g<sha>`; while the window sets `opening = "X"`, they
 target the open major as `X.0.0.dev<run>+g<sha>`.
@@ -269,7 +269,7 @@ train; the release branch keeps its own train. This affects source installs only
 distribution version. The marker is independent of the compatibility window's floor.
 
 Release notes are assembled from the tag's `changes/<X.Y.Z>/` notes and the Conventional Commits since the previous tag
-by [`winter-fleet-change-notes render`](https://github.com/paul-gross/blizzard/blob/v0.7.0/changes/README.md#cutting-and-rendering). A line-opening release leads with
+by [`winter-fleet-change-notes render`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/changes/README.md#cutting-and-rendering). A line-opening release leads with
 **Upgrading to <line>**: promised deprecations, their retiring removals and upgrade instructions, then unrelated
 breaking notes. Run `winter-fleet-change-notes guide <line>` before cutting to preview the crossing, including pending
 removals in `changes/unreleased/`. Before 1.0 the line is a minor such as `0.12`; from 1.0 it is a major such as `1`.
@@ -279,4 +279,4 @@ line with an unretired promise, before moving any notes or boundaries. `check` v
 independently of those release-readiness decisions. The cut and `render` also refuse a `winter-fleet-compat` break no
 breaking note names. Older tags without `changes/` still render their commit block.
 
-[`docs/ci.md`](https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/ci.md) owns the release and dev-publish workflow contracts.
+[`docs/ci.md`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/ci.md) owns the release and dev-publish workflow contracts.

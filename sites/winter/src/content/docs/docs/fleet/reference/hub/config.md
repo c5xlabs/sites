@@ -1,6 +1,6 @@
 ---
 title: "winter hub config"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/cli/hub.json"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/cli/hub.json"
 sidebar:
   label: "config"
 ---
@@ -11,7 +11,7 @@ Apply the declarative document FILE (.yaml, .yml, .json or .toml) in one transac
 
 Creates, edits or enables declared records; omitted records stay unchanged. A refusal writes nothing.
 --dry-run prints the outcome without writing.
-See the config documents guide, https://github.com/paul-gross/blizzard/blob/master/docs/deployment/config-documents.md.
+See the config documents guide, https://github.com/c5xlabs/winter-fleet/blob/master/docs/deployment/config-documents.md.
 
 ```text
 winter hub config apply [OPTIONS] <file>

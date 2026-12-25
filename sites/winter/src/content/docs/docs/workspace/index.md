@@ -9,10 +9,10 @@ Winter Workspace gives each piece of work an environment of its own: a worktree 
 running services and prepared data. You can have several agents building different features at once, and none of them
 sees another's half-finished changes.
 
-:::note[Release candidate]
+:::note[Version]
 
-These pages describe Winter Workspace 0.1.0-rc.1. It has no stable release yet, so you
-[select this version by name](/winter/install/#install-winter-workspace).
+These pages describe Winter Workspace 0.1.0, its first stable release.
+[Install it](/winter/install/#install-winter-workspace) with `winter use workspace 0.1.0`.
 
 :::
 

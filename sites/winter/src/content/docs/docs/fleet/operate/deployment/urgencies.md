@@ -1,6 +1,6 @@
 ---
 title: "Urgencies"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/urgencies.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/urgencies.md"
 ---
 
 Every chunk carries an urgency: how soon the tenant wants it worked. A tenant's urgencies are one ordered set, most

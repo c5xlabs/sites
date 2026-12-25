@@ -13,6 +13,6 @@ The C5X Labs websites: one npm workspace holding two static Astro sites and the 
 | ----------------------------------------------- | ------------------------------------------------------------------ |
 | Find where something lives, or where it belongs | [context/architecture.md](./context/architecture.md)               |
 | Build or change a designed page                 | [design/README.md](./design/README.md)                             |
-| Change, import, or merge documentation pages    | [context/documentation.md](./context/documentation.md)             |
+| Change or import documentation pages            | [context/documentation.md](./context/documentation.md)             |
 | Verify a change                                 | [context/verification/matrix.md](./context/verification/matrix.md) |
 | Land a change                                   | [CONTRIBUTING.md](./CONTRIBUTING.md)                               |

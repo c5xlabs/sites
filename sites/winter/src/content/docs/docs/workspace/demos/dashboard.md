@@ -1,9 +1,9 @@
 ---
 title: "Reviewing a feature that spans three repositories"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/dashboard.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/dashboard.md"
 ---
 
-[![The Winter dashboard’s Repositories tab, with a column of changes for each feature environment, showing alpha’s web app three commits ahead of main.](../../../../../assets/demos/dashboard.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/dashboard.md)
+[![The Winter dashboard’s Repositories tab, with a column of changes for each feature environment, showing alpha’s web app three commits ahead of main.](../../../../../assets/demos/dashboard.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/dashboard.md)
 
 The picture links to the demo on GitHub, which plays its video.
 
@@ -30,4 +30,4 @@ Other tabs show services, agents, and diagnostics.
 > to open the selected worktree's diff in your own difftool or its pull request in the browser. It can also add text
 > next to the git status in each cell, such as whether that pull request is approved or failing CI. You write a short
 > TOML file and a script, and it works in every workspace you open. See
-> [Plugins](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/dashboard.md#plugins) for the format and a worked example.
+> [Plugins](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/dashboard.md#plugins) for the format and a worked example.

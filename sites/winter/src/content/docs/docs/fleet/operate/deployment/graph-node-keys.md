@@ -1,6 +1,6 @@
 ---
 title: "Graph node tuning keys"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/graph-node-keys.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/graph-node-keys.md"
 ---
 
 See [settings resolution](/fleet/operate/deployment/settings-resolution/) for precedence and the tuning inventory. These are authored on the

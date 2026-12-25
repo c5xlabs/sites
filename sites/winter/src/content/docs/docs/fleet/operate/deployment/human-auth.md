@@ -1,6 +1,6 @@
 ---
 title: "Human authentication"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/human-auth.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/human-auth.md"
 ---
 
 Human authentication puts an operator's login to the hub's own web/API surface behind SSO — distinct from runner
@@ -154,6 +154,15 @@ For a runner whose `public_url` declares a proxied https origin, `trusted_proxie
 refinement: the federation token returns by cross-site `form_post` and needs `SameSite=None` bounce cookies, which
 browsers honor only alongside Secure — a scheme read as http drops them to Lax, the browser withholds them on the
 cross-site POST, and the callback fails its state check, surfacing as "bad or expired state".
+
+### While the hub cannot answer
+
+After each start a runner asks its hub whether it has sign-in, on the first request that needs to know. Until the hub
+answers, the runner treats sign-in as on: over the network its API answers `401` and its pages redirect to sign-in,
+except to a session that still verifies. Only the hub's own answer opens them: a timeout, an error or a proxy's `404`
+page does not. The runner asks again on a later request, at most every 30 seconds, and needs no restart once the hub is
+back. So a runner whose hub runs mode `"none"` is closed over the network after a start until that hub has answered
+once. The `winter runner` commands that use the runner's Unix socket work throughout.
 
 ### Keeping sessions across a runner restart
 

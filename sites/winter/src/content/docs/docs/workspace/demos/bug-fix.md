@@ -1,9 +1,9 @@
 ---
 title: "Reproducing and fixing a double charge"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/bug-fix.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/bug-fix.md"
 ---
 
-[![Claude Code’s terminal: the checkout fix uses one payment key for every retry, and a new unit test checks that both attempts send the same key.](../../../../../assets/demos/bug-fix.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/docs/demos/bug-fix.md)
+[![Claude Code’s terminal: the checkout fix uses one payment key for every retry, and a new unit test checks that both attempts send the same key.](../../../../../assets/demos/bug-fix.webp)](https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/docs/demos/bug-fix.md)
 
 The picture links to the demo on GitHub, which plays its video.
 

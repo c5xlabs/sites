@@ -1,6 +1,6 @@
 ---
 title: "winter-host.toml keys"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/config/host.json"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/config/host.json"
 ---
 
 Every key the file may hold. [Runner settings](/fleet/operate/deployment/runner-settings/) explains what the operational ones do.

@@ -1,7 +1,7 @@
 ---
 title: "Overview"
 description: "When identifying Fleet components and your session's role"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/projects/fleet-cli-core/context/topics/overview.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/projects/fleet-cli-core/context/topics/overview.md"
 sidebar:
   label: "Overview"
 ---

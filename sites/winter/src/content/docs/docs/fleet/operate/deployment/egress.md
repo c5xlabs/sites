@@ -1,6 +1,6 @@
 ---
 title: "Fact egress"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/egress.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/egress.md"
 ---
 
 The hub can write its operational facts to a directory of immutable files, so a warehouse, a notebook or DuckDB can
@@ -41,7 +41,7 @@ records one `egress-config-rejected` event naming the missing extra, and `egress
 
 ## The data dictionary
 
-Generated from [`contracts/egress/`](https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/egress/README.md), which is the versioned contract the files
+Generated from [`contracts/egress/`](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/egress/README.md), which is the versioned contract the files
 follow. A value marked `open` is not exhaustive: a consumer must tolerate a value it does not list, which is how a new
 value stays additive. A null in a nullable column means what its meaning says.
 

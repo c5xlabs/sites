@@ -1,6 +1,6 @@
 ---
 title: "Installation"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/install.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/install.md"
 ---
 
 ## First install
@@ -15,7 +15,7 @@ editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/ins
    ```bash
    v=0.7.0
    curl -fsSLO "https://github.com/paul-gross/blizzard/releases/download/v$v/winter-fleet-$v-requirements.txt"
-   gh attestation verify "winter-fleet-$v-requirements.txt" --repo paul-gross/blizzard
+   gh attestation verify "winter-fleet-$v-requirements.txt" --owner paul-gross --signer-repo paul-gross/blizzard
    uv venv /opt/blizzard/venv --python 3.12
    uv pip sync --python /opt/blizzard/venv --require-hashes "winter-fleet-$v-requirements.txt"
    ```
@@ -35,8 +35,8 @@ editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/ins
    systemd requires an absolute path there.
 3. Seed the hub's runtime directory once, as the service account: `winter-fleet hub init /var/lib/blizzard/hub` writes
    the config scaffold, the data directory, and a store migrated to head, and is idempotent.
-4. Install the units by copying [packaging/systemd/blizzard-hub.service](https://github.com/paul-gross/blizzard/blob/v0.7.0/packaging/systemd/blizzard-hub.service)
-   and [blizzard-runner.service](https://github.com/paul-gross/blizzard/blob/v0.7.0/packaging/systemd/blizzard-runner.service) into `/etc/systemd/system`, then
+4. Install the units by copying [packaging/systemd/blizzard-hub.service](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/packaging/systemd/blizzard-hub.service)
+   and [blizzard-runner.service](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/packaging/systemd/blizzard-runner.service) into `/etc/systemd/system`, then
    `systemctl daemon-reload` and `systemctl enable --now blizzard-hub`; `enable` is what starts it at boot.
 5. Install [the Hub client](/fleet/operate/install/#running-the-hub-client-from-anywhere) for yourself, for the `winter hub`
    commands these pages show. Give the service account

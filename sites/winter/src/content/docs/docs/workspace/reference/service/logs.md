@@ -1,14 +1,14 @@
 ---
 title: "winter workspace service logs"
 description: "Print service logs"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/service/logs.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/service/logs.md"
 sidebar:
   label: "service logs"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace service logs PATTERNS...` prints the log backlog of the services the patterns match, then exits.
+`%program% service logs PATTERNS...` prints the log backlog of the services the patterns match, then exits.
 With `-f` or `--follow` it prints their lines as they arrive instead. At least one pattern is required.
 
 It computes no variables of a scope.
@@ -42,7 +42,7 @@ timestamp is printed without one, with one warning.
 
 ## Follow
 
-`winter-workspace service logs alpha/api --follow` prints each line as it arrives and returns once every provider has
+`%program% service logs alpha/api --follow` prints each line as it arrives and returns once every provider has
 ended. The providers are followed at once, and their lines come out in the order they arrive. Each provider is handed
 the tail and applies it itself; it is not applied again to the combined lines. The time bounds and `--timestamps` apply
 to each record.
@@ -76,7 +76,7 @@ root activates one.
 ```text
 Print the logs of matched services
 
-Usage: winter-workspace service logs [OPTIONS] <PATTERNS>...
+Usage: winter workspace service logs [OPTIONS] <PATTERNS>...
 
 Arguments:
   <PATTERNS>...  The services whose logs to print, as <scope>/<service> patterns

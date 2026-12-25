@@ -1,14 +1,14 @@
 ---
 title: "winter workspace lint"
 description: "Run the lint checks over projects, environments, or changed files"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/lint.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/lint.md"
 sidebar:
   label: "lint"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace lint [SCOPES]...` runs the lint checks over the scopes it selects and reports each scope's findings.
+`%program% lint [SCOPES]...` runs the lint checks over the scopes it selects and reports each scope's findings.
 It reads only: no lock is taken and no file is written.
 
 ## Scopes
@@ -31,8 +31,25 @@ Each scope runs the three `core` checks, `extractability`, `file-size`, and `req
 of the workspace, then the lint scripts of each adopted extension. A finding has a source, a check, a status of `pass`,
 `warn`, or `fail`, a message, and optionally a file, a line, and a remediation.
 
-`[lint.ignore]` rules in the workspace configuration suppress findings by path. A suppressed finding is counted and not
-reported unless `--show-ignored` is given. A rule that matches nothing is reported as a stale-rule warning.
+`extractability` fails a reference to an extension from a file that belongs to no extension, since its reader may not
+have that extension installed, and a reference from one extension to another that its `requires` does not declare. A file
+belongs to the extension whose `winter-ext.toml` is nearest above it.
+
+A suppressed finding is counted and not reported unless `--show-ignored` is given.
+
+## Ignore rules
+
+`[lint.ignore]` suppresses findings by path. `paths` holds globs that apply to every check, and `[lint.ignore.checks]`
+holds globs by check name.
+
+- A repository declares its own rules in its `winter-ext.toml`, with globs relative to the repository. A manifest that
+  also contributes lint scripts lists them as `scripts` under `[lint]`.
+- The workspace configuration declares rules with globs relative to the workspace root. For one project repository, in
+  every environment, it uses `paths` and `checks` under `[lint.ignore.repo.<name>]`, with globs relative to that
+  repository. `repos` names project repositories to leave out whole.
+
+A rule is reported as stale when its globs match no file, or when they match files the scope covers and suppress no
+finding there.
 
 ## Report
 
@@ -62,7 +79,7 @@ selection or a configuration that does not load.
 ```text
 Run the lint checks over projects, feature envs, or changed files
 
-Usage: winter-workspace lint [OPTIONS] [SCOPES]...
+Usage: winter workspace lint [OPTIONS] [SCOPES]...
 
 Arguments:
   [SCOPES]...  Project or env names or globs to lint

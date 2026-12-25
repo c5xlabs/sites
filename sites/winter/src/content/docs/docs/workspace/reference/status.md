@@ -1,14 +1,14 @@
 ---
 title: "winter workspace status"
 description: "The git state of worktrees, source checkouts, and standalones"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/status.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/status.md"
 sidebar:
   label: "status"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-`winter-workspace status [PATTERNS...]` shows the git state of the workspace: each environment's worktrees, the
+`%program% status [PATTERNS...]` shows the git state of the workspace: each environment's worktrees, the
 project source checkouts under `projects/`, the standalone repositories, and the drift and orphans of the workspace. It
 writes to no repository and fetches nothing unless `--fetch` is given.
 
@@ -21,10 +21,10 @@ whole workspace. A matched worktree that is missing on disk, or is no git reposi
 
 ## Nested workspaces
 
-A worktree of a project declared `nested = true` holds a workspace of its own. For each such row, `winter-workspace
-status --json` is run in the worktree, after the worktrees of every environment are probed and at most 8 at once, with
-the `winter-workspace` found on `PATH`. A nested workspace that cannot be read is reported on its own row; the other rows and the
-command go on.
+A worktree of a project declared `nested = true` holds a workspace of its own. For each such row, `%program% status
+--json` is run in the worktree, after the worktrees of every environment are probed and at most 8 at once, by this
+executable through its absolute path. A nested workspace that cannot be read is reported on its own row; the other rows
+and the command go on.
 
 In the text, each such row has a line under its environment's table, which counts the environments the nested workspace
 holds and ends in `, dirty` and `, unpushed` where they hold, or says why it could not be read:
@@ -72,7 +72,7 @@ removed by `prune`.
 
 ## Fetching first
 
-`--fetch` runs `winter-workspace fetch` for the projects of the matched worktrees before the snapshot, which also
+`--fetch` runs `%program% fetch` for the projects of the matched worktrees before the snapshot, which also
 fast-forwards a source checkout that is on its main branch, and no standalone is fetched. Its rows come before the
 tables; under `--json` its events are lines of their own before the document.
 
@@ -95,7 +95,7 @@ behind, and unpushed work in a nested workspace, do not change the exit code.
 ```text
 Show Git status across worktrees and repositories
 
-Usage: winter-workspace status [OPTIONS] [PATTERNS]...
+Usage: winter workspace status [OPTIONS] [PATTERNS]...
 
 Arguments:
   [PATTERNS]...  The worktrees to show, as <env>/<repo> patterns; every one when none is given

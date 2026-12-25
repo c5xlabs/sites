@@ -1,6 +1,6 @@
 ---
 title: "Projects"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/projects.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/projects.md"
 ---
 
 A tenant divides its work into projects. Every chunk belongs to exactly one project, from the moment it is minted, and

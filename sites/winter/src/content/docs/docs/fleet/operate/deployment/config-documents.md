@@ -1,6 +1,6 @@
 ---
 title: "Configuration documents"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/config-documents.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/config-documents.md"
 ---
 
 A configuration document declares forges, credentials, work sources, repositories, projects, urgencies, the tenant's
@@ -37,7 +37,7 @@ work_sources:
   - slug: blizzard
     name: Blizzard
     provider: github
-    locator: paul-gross/blizzard
+    locator: c5xlabs/winter-fleet
     forge: github
     credential: deploy
     annotate: true

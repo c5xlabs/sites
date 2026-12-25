@@ -1,6 +1,6 @@
 ---
 title: "winter hub item"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/contracts/cli/hub.json"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/contracts/cli/hub.json"
 sidebar:
   label: "item"
 ---

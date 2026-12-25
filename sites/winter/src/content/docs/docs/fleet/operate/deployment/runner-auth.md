@@ -1,6 +1,6 @@
 ---
 title: "Runner authentication"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/runner-auth.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/runner-auth.md"
 ---
 
 Runner authentication is machine identity, a runner authenticating itself to the hub — distinct from human login

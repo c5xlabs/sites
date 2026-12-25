@@ -9,8 +9,8 @@ providers that used to be extensions are now built in.
 
 :::caution
 
-Winter Workspace is a release candidate. Try it on a copy of your workspace first, and read
-[the limits of this version](#limits-of-010-rc1).
+Try Winter Workspace on a copy of your workspace first, and read
+[the limits of this version](#limits-of-010).
 
 :::
 
@@ -47,7 +47,7 @@ Pin the version in `.winter/config.toml`:
 
 ```toml
 [versions]
-workspace = "0.1.0-rc.1"
+workspace = "0.1.0"
 ```
 
 Then replace the settings that Winter Workspace refuses:
@@ -68,10 +68,8 @@ While you move, `enable-legacy-winter = true` at the top of `.winter/config.toml
 the Python CLI, if you still have it installed. The [Python CLI's documentation](/legacy/getting-started/) stays
 available.
 
-## Limits of 0.1.0-rc.1
+## Limits of 0.1.0
 
-- Services under process-compose don't start unless the Python CLI is still available through `enable-legacy-winter`,
-  and tmux makes the same call. Docker isn't affected.
-- `setup` won't clone a missing standalone repository into a path under `.winter/`, such as `.winter/ext/github`.
-  Checkouts that are already there keep working. For a new clone, leave out `path`.
-- Terminal dashboard plugins written in Python don't run.
+- Services under process-compose or tmux are supported on Linux only. Docker isn't affected.
+- Terminal dashboard plugins written in Python, as a `plugin.py`, don't run. Declare each as a `winter-plugin.toml`
+  instead, as `winter workspace context dashboard` describes.

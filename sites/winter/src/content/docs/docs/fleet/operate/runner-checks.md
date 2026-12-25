@@ -1,6 +1,6 @@
 ---
 title: "Verify work with named runner checks"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/runner-checks.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/runner-checks.md"
 ---
 
 Use `mode: shell` when the commands themselves should decide where the chunk goes. The graph names checks; each project
@@ -64,7 +64,7 @@ with `revision`, `local` and `effective`; each effective definition includes `so
 
 ## Mint the example
 
-Download [verify-and-repair.yaml](https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/verify-and-repair.yaml) and run:
+Download [verify-and-repair.yaml](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/verify-and-repair.yaml) and run:
 
 ```sh
 winter hub graph mint verify-and-repair.yaml --tenant <tenant_id>

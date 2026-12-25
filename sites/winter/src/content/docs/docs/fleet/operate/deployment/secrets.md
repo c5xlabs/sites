@@ -1,6 +1,6 @@
 ---
 title: "Secrets"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/secrets.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/secrets.md"
 ---
 
 The hub stores named credentials, written once and never read back. A value is encrypted at rest under a hub key held

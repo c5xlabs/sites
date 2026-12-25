@@ -1,6 +1,6 @@
 ---
 title: "Rollback"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/rollback.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/rollback.md"
 ---
 
 Rolling back the compose deployment ([`docs/install.md`](/fleet/operate/install/)) is two moves: reverse the store to the older

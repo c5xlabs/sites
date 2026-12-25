@@ -1,7 +1,7 @@
 ---
 title: "Choose and activate a service provider"
 description: "Choose and activate a service provider"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/guide/service-orchestration.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/guide/service-orchestration.md"
 sidebar:
   label: "Choose and activate a service provider"
 ---
@@ -11,6 +11,9 @@ Type `winter workspace` where this page says `winter-workspace`, which is the pr
 A service provider starts, stops, and reports the services of a workspace. There are three backends: `docker`,
 `process-compose`, and `tmux`. Ask the user which of them runs each part of the application, going by how it already
 runs: containers under `docker`, host processes under `process-compose` or `tmux`. A workspace can use more than one.
+
+The `process-compose` and `tmux` providers are supported on Linux only for now, so choose neither for a workspace that is
+used on macOS; `%program% context service` says what fails there.
 
 ## Activation
 
@@ -40,6 +43,10 @@ is moved to the new name. Show the user both paths and move it.
 The keys of `config.toml`, all optional:
 
 - `project_prefix`: the prefix of the compose project names, in place of the workspace's service prefix.
+  A scope's compose project is `<prefix>-<scope>`. When it holds an uppercase letter, from the prefix or the
+  environment name, no docker command runs for that scope: compose would lowercase the name and act on another
+  project. `status` reports each selected service of the scope as `stopped`, since compose can hold no project of that
+  name, and every other docker action on the scope is refused.
 - `environment_compose_file`: the compose file of every feature environment.
 - `workspace_compose_file`: the compose file of the `workspace` scope.
 - `[[service]]`: one table per declared service, with a `name` that is unique across both scopes and a `scope` of
@@ -124,9 +131,10 @@ warning, unlike Docker's.
 
 ### Processes
 
-Every start of a process, in every scope, unlike tmux, first runs `winter env <scope> --resolve` in its shell, then
-exports its `[service.env]`, then runs its `cmd`. So `winter` must be on the `PATH` that `service up` runs with: the
-daemon inherits it.
+Every start of a process, in every scope, unlike tmux, first runs `env export <scope> --resolve` in its shell, then
+exports its `[service.env]`, then runs its `cmd`. The line names the `winter-workspace` executable that ran `service up`
+by its absolute path, so it needs nothing on `PATH`; that executable must stay in place while
+the services run.
 
 `depends_on` starts a service once each service it names is healthy, or started when that one has no probe, and a
 partial `up` starts the services it names with every service they depend on. A `[service.restart]` table alone sets the
@@ -134,7 +142,13 @@ restart policy, even `policy = "no"`. Without one, `[service.startup]` with `ret
 failure, up to `retries` times, `retry_delay` seconds apart, for the whole life of the process, not only its start.
 
 A repeated `up` updates the running daemon: a process whose declaration is unchanged keeps running with its pid, a
-changed one restarts, and one no longer declared is stopped and removed.
+changed one restarts, and one no longer declared is stopped and removed. A process that has ended is launched again.
+The daemon keeps running when every process has ended, so that status still reads how each ended, until
+`service down`.
+
+Plain `service up` only launches the processes. `service up --wait` passes once every selected process is running and
+none is unhealthy; a process that ended with exit code 0, such as a setup job, passes while stopped, and one that ended
+with any other code fails the wait.
 
 ### Probes
 
@@ -218,8 +232,22 @@ A new session has one pane, `0.0`, and the provider never splits it. A service w
 layout hook that makes it: `layout_hook` for the feature scope and `workspace_layout_hook` for the `workspace` scope.
 Without one, `up` tears the session down again and exits 1.
 
+A repeated `up` of a scope whose session runs, whole or of named services, launches each selected service whose pane is
+idle and leaves the running ones alone. It sends nothing to a service with an empty `cmd`, which only declares a pane to
+use by hand, names the selected services with no pane, and says the session is already running only when there was
+nothing to launch. Plain `up` only launches: a service that dies at once still leaves it at exit 0, and its notice says
+the services were launched, not started. `service up --wait` passes once every selected service is running and none is
+unhealthy; a service with an empty `cmd` passes while its pane is idle. A pane whose launch line has not yet reached the
+service's `cmd`, as while it sources the scope or the env file, reads `unknown`, not `running`, so the wait goes on.
+
+One `up` of a scope runs at a time. Another waits for it, saying so once, and fails when `--timeout` seconds are over;
+what the wait took is taken off the time a `depends_on` is waited for. A pane whose shell has been sent a launch line and
+has not read it yet is not idle: `up` gives the shell 5 seconds, or `--timeout` when that is less, and then sends a line
+that replaces the unread one, so a service is not launched twice.
+
 A service's launch line runs in its pane's shell. For a feature scope, and for a workspace service with a
-`[service.env]`, it first runs `winter env <scope> --resolve`, so `winter` must be on the pane's login-shell `PATH`.
+`[service.env]`, it first runs `env export <scope> --resolve` of the `winter-workspace` executable that ran `service up`,
+named by its absolute path, so the pane's login shell must be able to run that executable.
 
 ### Logs
 
@@ -252,27 +280,27 @@ each tree with `pgrep -P` and `kill`, then remove the session with `tmux -L wint
 
 ### Prerequisites
 
-The doctor checks of the tmux provider fail when `tmux` is not on `PATH` (`tmux -V`), when `winter` is not on a login
-shell's `PATH` (`$SHELL -l -c 'command -v winter'`), and when process inspection is missing (Linux, `pgrep`, and `ps`).
+The doctor checks of the tmux provider fail when `tmux` is not on `PATH` (`tmux -V`), when a login shell cannot run the
+executable that panes load their scope with (`$SHELL -l -c '<executable> --version'`), and when process inspection is missing (Linux, `pgrep`, and `ps`).
 Every other check only warns. The server loads `~/.tmux.conf`, whose `base-index` and `pane-base-index` move the pane
 numbers a `target` names, so leave them at 0.
 
 ## Use the result
 
-Before starting services in a scratch workspace, create the feature environment with `winter-workspace env create alpha`
-if it does not exist, then run `winter-workspace provision alpha` and verify it succeeds. See
-[`winter-workspace context env/create`](/workspace/reference/env/create/) and [`winter-workspace context provision`](/workspace/reference/provision/). Startup does not check that
+Before starting services in a scratch workspace, create the feature environment with `%program% env create alpha`
+if it does not exist, then run `%program% provision alpha` and verify it succeeds. See
+`%program% context env/create` and `%program% context provision`. Startup does not check that
 provisioning succeeded.
 
 With a provider active and `alpha` provisioned:
 
-- `winter-workspace service up alpha` starts the services of the feature environment `alpha`, after the workspace's
-  shared services. [`winter-workspace context service/up`](/workspace/reference/service/up/) gives the patterns and options.
-- `winter-workspace service status` reports the state of every service. [`winter-workspace context service/status`](/workspace/reference/service/status/) says
+- `%program% service up alpha` starts the services of the feature environment `alpha`, after the workspace's
+  shared services. `%program% context service/up` gives the patterns and options.
+- `%program% service status` reports the state of every service. `%program% context service/status` says
   how to read it.
-- `winter-workspace service down alpha` stops the services of `alpha` and leaves the shared ones running.
-  [`winter-workspace context service/down`](/workspace/reference/service/down/) gives the patterns.
+- `%program% service down alpha` stops the services of `alpha` and leaves the shared ones running.
+  `%program% context service/down` gives the patterns.
 
 With none active, each of these exits 1 and names the configuration files that would activate one.
 
-Return to [`winter-workspace context guide/walkthrough`](/workspace/reference/guide/walkthrough/) for any step left.
+Return to `%program% context guide/walkthrough` for any step left.

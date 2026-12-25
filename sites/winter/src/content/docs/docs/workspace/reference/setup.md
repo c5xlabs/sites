@@ -1,23 +1,35 @@
 ---
 title: "winter workspace setup"
 description: "Reconcile the workspace and optionally all feature environments"
-editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0-rc.1/crates/core/topics/setup.md"
+editUrl: "https://github.com/c5xlabs/winter-workspace/blob/v0.1.0/crates/core/topics/setup.md"
 sidebar:
   label: "setup"
 ---
 
 Type `winter workspace` where this page says `winter-workspace`, which is the program it runs.
 
-Run `winter-workspace setup` from an existing workspace to reconcile its declared source checkouts and standalone
-repositories. `winter-workspace setup --all` reconciles the workspace and then every environment it finds, as
+Run `%program% setup` from an existing workspace to reconcile its declared source checkouts and standalone
+repositories. `%program% setup --all` reconciles the workspace and then every environment it finds, as
 [Every environment](#every-environment) describes. `--json` prints one event per line as it happens, rather than human rows.
-To create or reconcile a single feature environment, read [`winter-workspace context env/create`](/workspace/reference/env/create/).
+To create or reconcile a single feature environment, read `%program% context env/create`.
+
+## One run at a time
+
+Once the configuration loads, both forms create `.winter/setup.lock` under the workspace root if it is missing and hold
+an exclusive lock on it for the rest of the run; that file is the one thing written before the steps below. A second
+`setup` of the same workspace says once on stderr that it is waiting, then waits for the first to end and does its own
+work; Ctrl-C ends the wait. The lock goes with the process, however it ends, so a killed run leaves no wait behind. A
+nested workspace has a lock of its own, so its `setup` never waits on its parent. The dashboard's setup and setup-all
+actions take the same lock without this notice; `%program% context dashboard` says what they show. Other commands take
+no lock. A configured `cmd` or hook that runs `setup` of its own workspace waits on the run that started it until that
+run is ended, with Ctrl-C for a command.
 
 ## Order and effects
 
 The command loads the workspace configuration before changing anything, then runs:
 
-1. **Projects:** create `projects/`, maintain workspace exclude blocks, and reconcile each declared project there.
+1. **Projects:** create `projects/`, maintain workspace exclude blocks, as [Workspace excludes](#workspace-excludes)
+   describes, and reconcile each declared project there.
    After project reconciliation, project workspace-authored skills from the configured skills directory into
    `.claude/skills`, `.codex/skills`, and `.opencode/skill`, using the workspace prefix (`ws` by default). Claude and
    Codex receive relative links; OpenCode receives copies with installed frontmatter names. This runs under every
@@ -30,14 +42,16 @@ The command loads the workspace configuration before changing anything, then run
    target's success.
 3. **Workspace hooks:** run each adopted extension's `on_workspace_reconcile` once, in extension order, with the
    workspace root as working directory, as [Workspace hooks](#workspace-hooks) describes.
-4. **Safety rules:** refresh an existing managed safety block in `AGENTS.md`. An unowned file is not adopted or
-   replaced; a conflicting block is reported without replacement.
+4. **Safety rules:** refresh an existing managed safety block in `AGENTS.md`, as [Safety block](#safety-block)
+   describes. An unowned file is not adopted or replaced; a conflicting block is reported without replacement.
 
 For each repository, in order:
 
 1. Clone a missing checkout from its declared URL, or verify that an existing location is a Git worktree root with the
    declared origin URL. A missing standalone is refused if its destination escapes the workspace, occupies a reserved
-   directory, or overlaps another declared repository.
+   location, or overlaps another declared repository. With symbolic links followed, `projects/` and `.winter` are
+   reserved, except below `.winter/ext/`: a standalone may be cloned to `.winter/ext/<name>`, never to `.winter`
+   itself, `.winter/ext`, `.winter/config/<name>`, or anywhere else under `.winter`.
 2. Apply the configured Git identity.
 3. Append configured Git excludes that are not already present.
 4. Run each configured `cmd` through `/bin/sh` in declaration order, from the checkout, streaming its output.
@@ -46,11 +60,29 @@ For each repository, in order:
 At most four repositories run at once. Events from different repositories may interleave; each repository's steps stay
 ordered. A failed step prevents that repository's later steps, not other repositories, finalization, or safety refresh.
 
+## Workspace excludes
+
+The workspace exclude file is `info/exclude` under the git directory of the workspace root; a root that is not a git
+repository gets none. Setup keeps these blocks in it whatever `adopt_extensions` says, creating a missing one and
+leaving an unchanged file unchanged:
+
+- `winter-dir/projects`: `/projects/`.
+- `winter-workspace/artifacts`: the machine-local files winter writes at the root, `/.winter/logs/`,
+  `/.winter/setup.lock`, `/.winter/state.toml`, `/.winter/process-compose/`, and `/AGENTS.winter.md`.
+- `winter-config`: `.winter/config/**/*.local.*` and `/.winter/config.local.toml`.
+- `winter-workspace/workspace-skills`: the workspace skill projections of the prefix.
+
+`AGENTS.winter.md` is excluded because setup regenerates it; the committed `AGENTS.md` imports it.
+`.winter/config.lock` is deliberately not excluded: it records the pins every clone of the workspace shares, so it is
+committed. Each extension's
+block is described under [Extensions](#extensions). Lines outside the blocks, and blocks winter does not own, are left
+as they are.
+
 ## Extensions
 
 Legacy service entrypoints declared through `orchestrate_services`, `[provides]`, or `[implements]` are not run.
 Legacy service registration suppresses all lifecycle hooks, including `on_workspace_reconcile` and `on_env_init`.
-For the exact predicate and unaffected contributions, see [`winter-workspace context env/destroy`](/workspace/reference/env/destroy/).
+For the exact predicate and unaffected contributions, see `%program% context env/destroy`.
 
 Each standalone adopted as an extension has its skills and then its agents projected once its checkout succeeds, and
 each project adopted as an extension once every standalone has finished:
@@ -101,14 +133,34 @@ its own in the workspace exclude file, named for the repository, and writes `AGE
   row at the defaults of its kind. The workspace hook step then reports the manifest again for an adopted extension,
   and that report fails the run.
 - `AGENTS.winter.md` holds one row per repository that delivers context: an `@` import for an eager standalone, a link
-  for a lazy one, and a `<env>/<name>/` path for a project. A harness reads it only where the authored `AGENTS.md`
-  imports it, as `@AGENTS.winter.md`; winter never adds that import.
+  for a lazy one, and a `<env>/<name>/` path for a project. A harness reads it only where `AGENTS.md` imports it, as
+  `@AGENTS.winter.md`; the safety refresh places that import, as [Safety block](#safety-block) describes.
 - The run reports each exclude block it creates, updates, or removes (`exclude_block_created`, `exclude_block_updated`,
   `exclude_block_removed`) and the context file when it writes it (`agents_winter_updated`). A block or file left as it
   is has no event.
 - With `adopt_extensions = "none"`, every extension's block and `AGENTS.winter.md` stay as they are.
 - Withdrawing the last row leaves `AGENTS.winter.md` in place with its last rows, and `CLAUDE.winter.md` is never read,
   written, or removed: delete either by hand once it is no longer wanted.
+
+## Safety block
+
+The managed block `winter-workspace/safety` of `AGENTS.md` holds the safety rules and, while `AGENTS.winter.md` exists,
+ends with the line `@AGENTS.winter.md`. Setup refreshes the block only where `AGENTS.md` already holds it; `init`
+places it. Every line outside the markers stays byte for byte, and a repeat leaves an unchanged file unchanged. The file
+is committed, so the block names commands as `winter workspace …`, however the program was invoked; a block that named
+them otherwise is refreshed to it.
+
+- An `@AGENTS.winter.md` or `@./AGENTS.winter.md` token anywhere in a line outside the markers already imports the
+  file, as in `- IMPORTANT: @AGENTS.winter.md — generated`, so the block holds no second import. The token starts the
+  line or follows whitespace, and ends the line or meets whitespace or punctuation, so `@AGENTS.winter.md.bak` is not
+  one. A token inside a fenced code block or an inline code span is an example, not an import; a fence closes only
+  on a run of its own character at least as long as the one that opened it.
+- `import_agents_winter = false` in the configuration keeps the import out of the block and removes one placed
+  earlier. The key is a boolean and defaults to `true`.
+- With no `AGENTS.winter.md`, the block holds no import.
+
+`%program% doctor` warns when `AGENTS.winter.md` exists and `AGENTS.md` does not import it. With
+`import_agents_winter = false` its remedy names only the line to add by hand.
 
 ## Workspace hooks
 
@@ -158,14 +210,14 @@ No form creates a workspace, prunes checkouts, provisions resources, or starts s
 the [workspace hooks](#workspace-hooks) and leaves feature environments and nested workspaces alone. It maintains workspace-owned skill
 projections and their exclude block; removed workspace skills withdraw their owned projections.
 
-Read [`winter-workspace context prune`](/workspace/reference/prune/) to remove checkouts and links that no configuration declares any more.
+Read `%program% context prune` to remove checkouts and links that no configuration declares any more.
 
 ## Help
 
 ```text
 Reconcile workspace repositories and managed content
 
-Usage: winter-workspace setup [OPTIONS]
+Usage: winter workspace setup [OPTIONS]
 
 Options:
       --all   Also reconcile every feature environment found

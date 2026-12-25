@@ -1,6 +1,6 @@
 ---
 title: "Observability"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/observability.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/observability.md"
 ---
 
 ## The operational event log

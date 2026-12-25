@@ -1,6 +1,6 @@
 ---
 title: "Recovery"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/recovery.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/recovery.md"
 ---
 
 ## Diagnosing a transition
@@ -9,7 +9,7 @@ Run `winter hub chunk get <chunk>` and inspect the transition history and its re
 selected an edge. A reason may be absent, including on older transitions; absence is not evidence of a successful
 judgement. Compare the movement with the graph and investigate the underlying issue before choosing a recovery action.
 For what a transition records, see
-[the domain owner](https://github.com/paul-gross/blizzard-context/blob/master/domain/work/transitions.md).
+[the domain owner](https://github.com/c5xlabs/winter-fleet-context/blob/master/domain/work/transitions.md).
 
 ## Graceful restart
 
@@ -182,7 +182,7 @@ whole daemon process rather than arming a registry crash point, plus one registr
 pass: each runs the real build-then-deliver scenario with hub and runner as real subprocesses, restarts a whole daemon
 from the same store directory (systemd's job, done by hand in the test), and asserts the chunk still converges and lands
 exactly once, the facts-level invariant checker green after the crash and after recovery. In
-[tests/crash/test_kill9_sweep.py](https://github.com/paul-gross/blizzard/blob/v0.7.0/tests/crash/test_kill9_sweep.py):
+[tests/crash/test_kill9_sweep.py](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/tests/crash/test_kill9_sweep.py):
 
 - `test_graceful_restart_resumes_in_flight_session` gracefully restarts the supervisor while a worker is in flight; the
   shutdown marks the lease and the restart RESUMEs the same session in place, landing the chunk once without re-running
@@ -205,11 +205,11 @@ the hub's own pass boundaries: the effect writer's `action.after-effect.before-w
 and its turn, `flow.after-turn-start.before-pass` between a turn's start and its pass, `flow.after-poll.before-turn-end`
 inside the transaction holding a pending pass's poll row and its turn's end, and `flow.boot.after-interrupt` between a
 tenant's interrupted turns and its line reconciliation at boot — is `mise run crash-sweep`. For when release CI runs the
-full sweep or borrows candidate proof, see [the release workflow operator reference](https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/ci.md#trigger-workflows). Only a
+full sweep or borrows candidate proof, see [the release workflow operator reference](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/ci.md#trigger-workflows). Only a
 patch whose tagged tree carries no root `fleet-cli-release.toml`, and that has no matching candidate, may run the full
 sweep in its own tag run in lieu of a candidate; a patch on a marked tree requires its candidate's proof
-([the release workflow operator reference](https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/ci.md#trigger-workflows)).
+([the release workflow operator reference](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/ci.md#trigger-workflows)).
 
-[tests/guards/test_systemd_units.py](https://github.com/paul-gross/blizzard/blob/v0.7.0/tests/guards/test_systemd_units.py) guards the unit files, holding their
+[tests/guards/test_systemd_units.py](https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/tests/guards/test_systemd_units.py) guards the unit files, holding their
 `ExecStart` to the real shipped entry points and asserting the `Restart=` and boot-enable directives this contract
 depends on.

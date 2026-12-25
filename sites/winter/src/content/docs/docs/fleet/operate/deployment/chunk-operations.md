@@ -1,6 +1,6 @@
 ---
 title: "Chunk operations"
-editUrl: "https://github.com/paul-gross/blizzard/blob/v0.7.0/docs/deployment/chunk-operations.md"
+editUrl: "https://github.com/c5xlabs/winter-fleet/blob/v0.7.1/docs/deployment/chunk-operations.md"
 ---
 
 Moving a chunk between graphs, placing it within the ready queue or the backlog, editing what an unclaimed chunk will
