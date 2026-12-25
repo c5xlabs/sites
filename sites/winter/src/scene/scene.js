@@ -242,7 +242,7 @@ export async function start({ canvas, plate, hero, images }) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   let hasLake = 0, lakeAt = 0;
   const loadLake = () => texture(gl, 3, phone ? images.lakePhone : images.lake, { repeat: true })
-    .then(() => { lakeAt = performance.now(); });
+    .then(() => { lakeAt = performance.now() - (paused ? 700 : 0); wake(); });
 
   const quad = gl.createVertexArray(); gl.bindVertexArray(quad);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -302,10 +302,11 @@ export async function start({ canvas, plate, hero, images }) {
 
   function draw(now) {
     frame = 0; if (!running) return;
-    const gap = now - last; last = now; const dt = Math.min(.05, gap / 1000); clock += dt;
-    if (gap < 250) govern(gap);
+    // Paused, time stands still: a frame redraws the same moment where the page now is, and asks for no next one.
+    const gap = now - last; last = now; const dt = paused ? 0 : Math.min(.05, gap / 1000); clock += dt;
+    if (gap < 250 && !paused) govern(gap);
     if (lakeAt) hasLake = ease((now - lakeAt) / 700);
-    const since = (now - began) / 1000, scroll = Math.max(0, scrollY), p = Math.min(1, scroll / heroHeight);
+    const since = ((paused ? pausedAt : now) - began) / 1000, scroll = Math.max(0, scrollY), p = Math.min(1, scroll / heroHeight);
     const idle = 1 - ease((2600 - (now - pointer.seen)) / 1400), inHero = pointer.y + scroll < heroHeight;
     // Where the lamp points: at the pointer, or on its own slow way along the word.
     const toWorld = 18.1 / 1950 / view.scale;
@@ -337,7 +338,7 @@ export async function start({ canvas, plate, hero, images }) {
     if (canvas.style.opacity !== '1') canvas.style.opacity = '1';
     // Under the ice nothing moves by itself: draw only while something changes.
     const still = scroll >= heroHeight && now - Math.max(pointer.seen, lastScroll) > 1200 && !(lakeAt && hasLake < 1);
-    if (!still) frame = requestAnimationFrame(draw); else running = false;
+    if (!still && !paused) frame = requestAnimationFrame(draw); else running = false;
   }
   function govern(gap) {
     stats.frames.push(gap); if (stats.frames.length > 600) stats.frames.shift();
@@ -346,19 +347,20 @@ export async function start({ canvas, plate, hero, images }) {
     if (mid > 21 && (quality > .7 || share > .5)) { quality = Math.max(.7, quality * .84); share = Math.max(.5, share * .85); resize(); }
   }
   let lastScroll = -1e9, onScreen = true;
-  let paused = false;
-  function wake() { if (paused || running || document.hidden || !onScreen) return; running = true; last = performance.now(); if (!frame) frame = requestAnimationFrame(draw); }
+  let paused = false, pausedAt = 0, lost = false;
+  function wake() { if (lost || running || document.hidden || !onScreen) return; running = true; last = performance.now(); if (!frame) frame = requestAnimationFrame(draw); }
   function rest() { running = false; cancelAnimationFrame(frame); frame = 0; }
   addEventListener('scroll', () => { lastScroll = performance.now(); wake(); }, { passive: true });
   document.addEventListener('visibilitychange', () => document.hidden ? rest() : wake());
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); rest(); canvas.style.display = 'none'; document.documentElement.dataset.scene = 'still'; });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; rest(); canvas.style.display = 'none'; document.documentElement.dataset.scene = 'still'; });
   new ResizeObserver(resize).observe(canvas); new ResizeObserver(resize).observe(hero);
   resize();
   return {
     loadLake, stats, pointer,
-    /** Stops drawing until `resume()`; nothing else wakes it meanwhile. */
-    pause() { paused = true; rest(); },
-    resume() { paused = false; wake(); },
+    /** Holds the scene at its current moment until `resume()`. Scrolling and resizing still redraw that moment, so
+        what lies behind the page keeps up with it. */
+    pause() { if (paused) return; paused = true; pausedAt = performance.now(); rest(); wake(); },
+    resume() { if (!paused) return; began += performance.now() - pausedAt; paused = false; rest(); wake(); },
     get paused() { return paused; },
   };
 }

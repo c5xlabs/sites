@@ -195,9 +195,10 @@ winter-fleet runner host runner<i>  # pulls work until you stop it</i></code></p
 	.hero { position: relative; height: var(--h); overflow: hidden; }
 	/* The live scene, shown only once the head script finds it can run, and the picture laid over it as it starts. */
 	#scene { display: none; position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; opacity: 0; transition: opacity 0.5s; pointer-events: none; z-index: -1; }
-	:global([data-scene='live']) #scene { display: block; }
-	:global([data-scene='live']) .still { display: none; }
-	:global([data-scene='live'] header) { animation: in 1.2s 0.5s both; }
+	/* The still picture stays until the scene has drawn over it, so a scene that never arrives leaves the page whole. */
+	:global(:is([data-scene='live'], [data-scene='running'])) #scene { display: block; }
+	:global([data-scene='running']) .still { display: none; }
+	:global(:is([data-scene='live'], [data-scene='running']) header) { animation: in 1.2s 0.5s both; }
 	@keyframes in { from { opacity: 0; } }
 	.still, :global(.plate) { position: absolute; z-index: -2; width: var(--w); max-width: none; height: auto; aspect-ratio: 9 / 5; left: calc(50% - var(--w) * 0.5); top: calc(50% - var(--w) * 0.27778); }
 	.hero::after { content: ''; position: absolute; inset: auto 0 0; height: 42%; z-index: -1; background: linear-gradient(#02050800, #020508b8 72%, #020508a0 calc(100% - 64px), #02050800); }
