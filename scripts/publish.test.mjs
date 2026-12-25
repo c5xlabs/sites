@@ -38,7 +38,83 @@ globalThis.fetch = async (url) => {
 	const ids = history ? [] : Array.from({ length: 21 }, (_, i) => id(21 - i));
 	write('state', JSON.stringify({ records: ids, copies: ids, objects: { 'live/index.html': page.replace(commit, id(99)) } }));
 	write('aws', `#!/usr/bin/env python3
-import json, os, sys, subprocess, fnmatch
+import fnmatch, json, os, sys
+
+def command(a):
+    body = sys.stdin.read() if a[2] == '-' else None
+    with open('calls', 'a') as log:
+        print(json.dumps([a, body]), file=log)
+    if 'EXPECTED_BUCKET' in os.environ:
+        bucket = os.environ['EXPECTED_BUCKET']
+        if a[0] == 's3api': assert a[3] == bucket
+        if a[0] == 'cloudfront': assert a[3] == os.environ['EXPECTED_DISTRIBUTION']
+        for arg in a:
+            if arg.startswith('s3://'): assert arg.split('/')[2] == bucket
+    state = json.load(open('state'))
+    if a[1] == 'create-invalidation':
+        print(json.dumps({'Invalidation': {'Id': 'pending', 'Status': 'InProgress'}}))
+    elif a[1] == 'wait':
+        if os.environ['FAIL_KEY'] == 'timeout':
+            sys.exit(255)
+    elif a[1] == 'list-objects-v2':
+        assert '--no-paginate' in a and int(a[a.index('--max-keys') + 1]) <= 100
+        if a[5] != 'releases/':
+            keys = [key for key in state['objects'] if key.startswith(a[5])]
+            if a[5] == 'live/':
+                keys.extend(['live/seed.html', 'live/_astro/old.js'])
+            page = {}
+            if a[5].startswith('pr-'):
+                if '--continuation-token' in a:
+                    assert a[-1] == 'obsolete'
+                    keys = [k for k in keys if k.endswith('/old')]
+                else:
+                    keys = [k for k in keys if not k.endswith('/old')]
+                    page['NextContinuationToken'] = 'obsolete'
+            page['Contents'] = [{'Key': key} for key in keys]
+            print(json.dumps(page))
+        else:
+            assert a[5] == 'releases/' and a[a.index('--delimiter') + 1] == '/'
+            if '--continuation-token' not in a:
+                print(json.dumps({'CommonPrefixes': [{'Prefix': 'releases/'+s+'/'} for s in state['copies']],
+                                  'NextContinuationToken': 'records'}))
+            else:
+                assert a[a.index('--continuation-token') + 1] == 'records'
+                print(json.dumps({'Contents': [{'Key': 'releases/'+s+'.json'} for s in state['records']]}))
+    elif a[1] == 'delete-object':
+        state['objects'].pop(a[5], None)
+        if a[5].startswith('releases/'):
+            state['records'].remove(a[5].split('/')[1][:-5])
+        json.dump(state, open('state', 'w'))
+    elif a[1] == 'rm':
+        if os.environ['FAIL_KEY'] == 'prune':
+            sys.exit(1)
+        state['copies'].remove(a[2].split('/')[-2])
+        prefix = a[2].split('/', 3)[3]
+        state['objects'] = {k: v for k, v in state['objects'].items() if not k.startswith(prefix)}
+        json.dump(state, open('state', 'w'))
+    elif a[1] == 'cp' and a[3] == '-':
+        key = a[2].split('/', 3)[3]
+        if key in state['objects']:
+            sys.stdout.write(state['objects'][key])
+            sys.exit()
+        sha = a[2].split('/')[-1][:-5]
+        day = 23 - int(sha)
+        print(json.dumps(dict(commit=sha, published_at='2099-01-%02dT00:00:00Z' % day)))
+    elif a[1] == 'cp' and a[3].endswith('/' + os.environ['FAIL_KEY']):
+        sys.exit(a[3])
+    elif a[1] == 'cp':
+        key = a[3].split('/', 3)[3]
+        if a[2].startswith('s3://'):
+            state['objects'][key] = state['objects'][a[2].split('/', 3)[3]]
+        else:
+            state['objects'][key] = body if body is not None else open(a[2]).read()
+        if key.startswith('releases/'):
+            group = 'records' if body is not None else 'copies'
+            sha = key.split('/')[1].removesuffix('.json')
+            if sha not in state[group]:
+                state[group].append(sha)
+        json.dump(state, open('state', 'w'))
+
 a = sys.argv[1:]
 if a[:2] == ['s3', 'cp'] and '--recursive' in a:
     assert a[4:8] == ['--recursive', '--only-show-errors', '--exclude', '*']
@@ -57,81 +133,9 @@ if a[:2] == ['s3', 'cp'] and '--recursive' in a:
         print(json.dumps([dest, patterns]), file=log)
     for path in sorted(paths):
         if any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns):
-            subprocess.run([sys.executable, sys.argv[0], 's3', 'cp', source+path, dest+path, *a[i:]], check=True)
-    sys.exit()
-body = sys.stdin.read() if a[2] == '-' else None
-with open('calls', 'a') as log:
-    print(json.dumps([a, body]), file=log)
-if 'EXPECTED_BUCKET' in os.environ:
-    bucket = os.environ['EXPECTED_BUCKET']
-    if a[0] == 's3api': assert a[3] == bucket
-    if a[0] == 'cloudfront': assert a[3] == os.environ['EXPECTED_DISTRIBUTION']
-    for arg in a:
-        if arg.startswith('s3://'): assert arg.split('/')[2] == bucket
-state = json.load(open('state'))
-if a[1] == 'create-invalidation':
-    print(json.dumps({'Invalidation': {'Id': 'pending', 'Status': 'InProgress'}}))
-elif a[1] == 'wait':
-    if os.environ['FAIL_KEY'] == 'timeout':
-        sys.exit(255)
-elif a[1] == 'list-objects-v2':
-    assert '--no-paginate' in a and int(a[a.index('--max-keys') + 1]) <= 100
-    if a[5] != 'releases/':
-        keys = [key for key in state['objects'] if key.startswith(a[5])]
-        if a[5] == 'live/':
-            keys.extend(['live/seed.html', 'live/_astro/old.js'])
-        page = {}
-        if a[5].startswith('pr-'):
-            if '--continuation-token' in a:
-                assert a[-1] == 'obsolete'
-                keys = [k for k in keys if k.endswith('/old')]
-            else:
-                keys = [k for k in keys if not k.endswith('/old')]
-                page['NextContinuationToken'] = 'obsolete'
-        page['Contents'] = [{'Key': key} for key in keys]
-        print(json.dumps(page))
-    else:
-        assert a[5] == 'releases/' and a[a.index('--delimiter') + 1] == '/'
-        if '--continuation-token' not in a:
-            print(json.dumps({'CommonPrefixes': [{'Prefix': 'releases/'+s+'/'} for s in state['copies']],
-                              'NextContinuationToken': 'records'}))
-        else:
-            assert a[a.index('--continuation-token') + 1] == 'records'
-            print(json.dumps({'Contents': [{'Key': 'releases/'+s+'.json'} for s in state['records']]}))
-elif a[1] == 'delete-object':
-    state['objects'].pop(a[5], None)
-    if a[5].startswith('releases/'):
-        state['records'].remove(a[5].split('/')[1][:-5])
-    json.dump(state, open('state', 'w'))
-elif a[1] == 'rm':
-    if os.environ['FAIL_KEY'] == 'prune':
-        sys.exit(1)
-    state['copies'].remove(a[2].split('/')[-2])
-    prefix = a[2].split('/', 3)[3]
-    state['objects'] = {k: v for k, v in state['objects'].items() if not k.startswith(prefix)}
-    json.dump(state, open('state', 'w'))
-elif a[1] == 'cp' and a[3] == '-':
-    key = a[2].split('/', 3)[3]
-    if key in state['objects']:
-        sys.stdout.write(state['objects'][key])
-        sys.exit()
-    sha = a[2].split('/')[-1][:-5]
-    day = 23 - int(sha)
-    print(json.dumps(dict(commit=sha, published_at='2099-01-%02dT00:00:00Z' % day)))
-elif a[1] == 'cp' and a[3].endswith('/' + os.environ['FAIL_KEY']):
-    sys.exit(a[3])
-elif a[1] == 'cp':
-    key = a[3].split('/', 3)[3]
-    if a[2].startswith('s3://'):
-        state['objects'][key] = state['objects'][a[2].split('/', 3)[3]]
-    else:
-        state['objects'][key] = body if body is not None else open(a[2]).read()
-    if key.startswith('releases/'):
-        group = 'records' if body is not None else 'copies'
-        sha = key.split('/')[1].removesuffix('.json')
-        if sha not in state[group]:
-            state[group].append(sha)
-    json.dump(state, open('state', 'w'))
+            command(['s3', 'cp', source+path, dest+path, *a[i:]])
+else:
+    command(a)
 `);
 	const bucket = randomUUID();
 	const distribution = randomUUID();
