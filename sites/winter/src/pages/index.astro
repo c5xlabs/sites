@@ -1,9 +1,12 @@
 ---
-// Winter's front page, built from its approved design in `design/winter/`, in the still form that design shows without
-// WebGL, without scripts, or with reduced motion. Its "Copy" buttons wait, hidden, for the script at its end.
+// Winter's front page, built from its approved design in `design/winter/`. With WebGL 2 and no wish for reduced motion,
+// a live scene plays behind it; otherwise it is the still form that design shows. Its "Copy" buttons wait, hidden, for
+// the script at its end.
 import Header from '@c5xlabs/look/Header.astro';
 import by from '@c5xlabs/look/marks/horizontal-on-dark.svg?url';
 import Page from '@c5xlabs/look/Page.astro';
+import plateAvifPhone from '../images/plate-m.avif?url';
+import plateAvif from '../images/plate.avif?url';
 import slab1Avif from '../images/slab-1.avif?url';
 import slab1Webp from '../images/slab-1.webp?url';
 import slab2Avif from '../images/slab-2.avif?url';
@@ -21,6 +24,18 @@ import stillJpg from '../images/still.jpg?url';
 	previewDescription="Every agent in an environment of its own. Work that moves without you handing it out."
 	image={stillJpg}
 >
+	<!-- Where the live scene can run, mark the page for it and fetch the picture it starts from right away. -->
+	<script is:inline slot="head" define:vars={{ plate: plateAvif, platePhone: plateAvifPhone }}>
+		try {
+			if (matchMedia('(prefers-reduced-motion: no-preference)').matches && document.createElement('canvas').getContext('webgl2')) {
+				document.documentElement.dataset.scene = 'live';
+				const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', type: 'image/avif', fetchPriority: 'high' });
+				link.href = Math.min(innerWidth, screen.width) < 700 ? platePhone : plate;
+				document.head.append(link);
+			}
+		} catch {}
+	</script>
+	<canvas id="scene" aria-hidden="true"></canvas>
 	<a class="skip" href="#solves">Skip to content</a>
 	<Header
 		links={[
@@ -39,7 +54,7 @@ import stillJpg from '../images/still.jpg?url';
 <section class="hero" aria-label="Winter">
 <picture><source srcset={stillAvif} type="image/avif"><img class="still" src={stillJpg} width="1800" height="1000" fetchpriority="high" alt="The word Winter carved in ice on a frozen lake at night, snow falling through the light of a lamp."></picture>
 <div class="in">
-<h1>Winter gives agents the tools to orchestrate software development.</h1>
+<h1 data-quiet>Winter gives agents the tools to orchestrate software development.</h1>
 <div class="more"><p>Every agent gets a whole environment. Work moves from your backlog to merged code, and you decide where to step in.</p>
 <div class="go"><a href="/docs/">Read the docs</a><a class="gold" href="#start">Install Winter</a></div></div>
 </div>
@@ -157,6 +172,9 @@ winter-fleet runner host runner<i>  # pulls work until you stop it</i></code></p
 <nav aria-label="Footer"><ul><li><a href="/docs/">Docs</a></li><li><a href="https://discord.gg/u3g9JTy3CQ">Discord</a></li><li><a href="https://github.com/c5xlabs/winter">winter</a></li><li><a href="https://github.com/c5xlabs/winter-workspace">winter-workspace</a></li><li><a href="https://github.com/c5xlabs/winter-fleet">winter-fleet</a></li></ul></nav></div>
 <div class="end"><a href="https://c5xlabs.com/"><img src={by} alt="C5X Labs" width="109" height="26"></a></div></footer>
 	</main>
+	<script>
+		import '../scene/boot.js';
+	</script>
 </Page>
 
 <script>
@@ -206,7 +224,14 @@ winter-fleet runner host runner<i>  # pulls work until you stop it</i></code></p
 
 	/* The opening: the still picture, the heading at the top, and the bottom row. */
 	.hero { position: relative; height: var(--h); overflow: hidden; }
-	.still { position: absolute; z-index: -2; width: var(--w); max-width: none; height: auto; aspect-ratio: 9 / 5; left: calc(50% - var(--w) * 0.5); top: calc(50% - var(--w) * 0.27778); }
+	/* The live scene, shown only once the head script finds it can run, and the picture laid over it as it starts. */
+	#scene { display: none; position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; opacity: 0; transition: opacity 0.5s; pointer-events: none; z-index: -1; }
+	/* The still picture stays until the scene has drawn over it, so a scene that never arrives leaves the page whole. */
+	:global(:is([data-scene='live'], [data-scene='running'])) #scene { display: block; }
+	:global([data-scene='running']) .still { display: none; }
+	:global(:is([data-scene='live'], [data-scene='running']) header) { animation: in 1.2s 0.5s both; }
+	@keyframes in { from { opacity: 0; } }
+	.still, :global(.plate) { position: absolute; z-index: -2; width: var(--w); max-width: none; height: auto; aspect-ratio: 9 / 5; left: calc(50% - var(--w) * 0.5); top: calc(50% - var(--w) * 0.27778); }
 	.hero::after { content: ''; position: absolute; inset: auto 0 0; height: 42%; z-index: -1; background: linear-gradient(#02050800, #020508b8 72%, #020508a0 calc(100% - 64px), #02050800); }
 	.hero > .in { position: absolute; inset: 0; padding: clamp(80px, 13vh, 130px) var(--pad) clamp(34px, 6vh, 64px); display: flex; flex-direction: column; justify-content: space-between; }
 	h1 { font-size: clamp(28px, 3.1vw, 50px); max-width: 17em; color: #f6f0fc; text-shadow: 0 0 18px #000; }
@@ -294,7 +319,7 @@ winter-fleet runner host runner<i>  # pulls work until you stop it</i></code></p
 
 	/* Where the picture no longer fills the screen, its edges fade into the night, as on the studio page. */
 	@media (max-aspect-ratio: 1224/1000) {
-		.still { -webkit-mask: linear-gradient(#0000, #000 14%, #000 74%, #0000); mask: linear-gradient(#0000, #000 14%, #000 74%, #0000); }
+		.still, :global(.plate) { -webkit-mask: linear-gradient(#0000, #000 14%, #000 74%, #0000); mask: linear-gradient(#0000, #000 14%, #000 74%, #0000); }
 	}
 	@media (max-width: 860px) {
 		.slabs { grid-template-columns: 1fr; gap: 0; max-width: 400px; margin-inline: auto; }
@@ -319,6 +344,10 @@ winter-fleet runner host runner<i>  # pulls work until you stop it</i></code></p
 	}
 	@media (max-width: 360px) {
 		h1 { font-size: 25px; }
+	}
+	@media print {
+		#scene { display: none !important; }
+		.still { display: block !important; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		:global(html) { scroll-behavior: auto; }
