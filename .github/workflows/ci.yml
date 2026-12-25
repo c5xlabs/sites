@@ -54,7 +54,20 @@ jobs:
         run: |
           npx playwright install --with-deps chromium --only-shell
           npm run test:forwarding
-      # The same, for a build that names its commit.
+
+  # Start the shards as soon as the release is ready, independently of the development build and its fixtures.
+  release:
+    name: Release build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - name: Build with a release
         run: npm run build
         env:
@@ -63,6 +76,8 @@ jobs:
         run: npm run check:links
         env:
           RELEASE: ${{ env.CHECK_SHA }}
+      - if: inputs.preview-sha
+        run: npx playwright install --with-deps chromium --only-shell
       - name: Check forwarding on the preview release
         if: inputs.preview-sha
         run: npm run test:forwarding
@@ -116,7 +131,7 @@ jobs:
         run: npm run check:speed -- sites/winter/dist
 
   winter-pages:
-    needs: build
+    needs: release
     name: Winter pages (${{ matrix.index }})
     runs-on: ubuntu-latest
     strategy:
