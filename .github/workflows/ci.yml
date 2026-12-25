@@ -160,7 +160,7 @@ jobs:
   winter-pages:
     needs: release
     name: Winter pages (${{ matrix.index }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       matrix:
@@ -197,7 +197,7 @@ jobs:
     name: Pages
     needs: [release, build, fixtures, front-pages, winter-pages]
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     steps:
       - name: Require the complete set of Winter reports
         if: needs.winter-pages.result != 'success'
