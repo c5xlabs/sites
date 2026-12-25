@@ -23,7 +23,7 @@ const DENSITY = { 390: 3, 1440: 1 };
 // How long a page stays open once its network is idle, so that a request made a little later is seen.
 const LINGER_MS = 3000;
 // How many pages are open at once.
-const CONCURRENCY = 6;
+const CONCURRENCY = 8;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
 /**
