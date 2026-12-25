@@ -1,5 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { refresh } from './pages/redirects.mjs';
+import { folderAddress } from './pages/serve.mjs';
 import { addresses, directory, manifest, winter } from './old-addresses.mjs';
 
 const output = process.argv[2];
@@ -13,10 +15,14 @@ function destination(path) {
 		if (seen.has(page)) throw new Error(`redirect cycle at ${page}`);
 		seen.add(page);
 		const html = readFileSync(join('sites/winter/dist', page, 'index.html'), 'utf8');
-		const refresh = html.match(/<meta http-equiv="refresh" content="\d+;\s*url=([^"]+)"/);
-		if (!refresh) return winter + page;
-		page = refresh[1];
-		if (!page.startsWith('/docs/') || !directory.test(page)) throw new Error(`unexpected redirect to ${page}`);
+		const link = refresh(html);
+		if (!link?.immediate) return winter + page;
+		const url = new URL(page, winter);
+		const next = new URL(link.target, URL.parse(link.base ?? '', url) ?? url);
+		page = folderAddress(next.pathname);
+		if (next.origin !== winter || next.search || next.hash || !page.startsWith('/docs/') || !directory.test(page)) {
+			throw new Error(`unexpected redirect to ${next.href}`);
+		}
 	}
 }
 

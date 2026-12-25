@@ -170,7 +170,8 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - if: needs.build.result != 'success' || needs.front-pages.result != 'success' || needs.winter-pages.result != 'success'
+      - name: Require the complete set of Winter reports
+        if: needs.winter-pages.result != 'success'
         run: exit 1
       - uses: actions/checkout@v4
         with:
@@ -186,6 +187,9 @@ jobs:
           path: reports
           merge-multiple: true
       - run: npm run check:pages -- --combine reports
+      - name: Require the build and front page checks
+        if: always() && (needs.build.result != 'success' || needs.front-pages.result != 'success')
+        run: exit 1
 
   imported:
     name: Imported pages

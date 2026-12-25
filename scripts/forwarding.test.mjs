@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,6 +27,19 @@ test('the link check names a missing old address even without an incoming link',
 	const missing = check();
 	assert.equal(missing.status, 1);
 	assert.match(missing.stderr, /old address \/getting-started\/: missing \/docs\/getting-started\//);
+});
+
+test('the old-address generator follows immediate refreshes but preserves delayed content', (t) => {
+	const cwd = scratch(t);
+	const docs = join(cwd, 'sites/winter/dist/docs');
+	cpSync('sites/winter/dist/docs', docs, { recursive: true });
+	writeFileSync(join(docs, 'index.html'), `<meta content="0.0;url='start'" http-equiv="refresh">`);
+	writeFileSync(join(docs, 'start/index.html'), '<meta http-equiv="refresh" content="60;url=/docs/">');
+	const output = join(cwd, 'old');
+	execFileSync(process.execPath, [join(process.cwd(), 'scripts/forward-docs.mjs'), output], {
+		cwd, env: {}, timeout: 30000, maxBuffer: 16384,
+	});
+	assert.ok(text(join(output, 'index.html')).includes(`content="0;url=${origin}/docs/start/"`));
 });
 
 test('forwarding pages served under /winter-docs/', async (t) => {

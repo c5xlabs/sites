@@ -21,6 +21,10 @@ Run from the repository root, after `npm install`.
 [CI](../../.github/workflows/ci.yml) runs them all on every push and pull request, checking every page of both sites,
 including Winter's documentation. Only the two front pages have a speed limit. Change a tool version in both files.
 
+- For the ten-minute CI budget, inspect the first attempt of the standalone `CI` push run for the exact commit. Use
+  `gh run view RUN_ID --json headSha,event,attempt,createdAt,updatedAt,conclusion`. Require the expected SHA, `push`,
+  attempt 1 and success. From `createdAt` to completion (`updatedAt`) must be at most 600 seconds, including queue time.
+  A rerun does not establish this result.
 - The markdown checks cover every `.md` file written here, and skip the generated pages and `.mdx`, which the formatter
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
   can.
@@ -112,7 +116,9 @@ destination must contain the word in its text even though it is absent from the 
 ## Tools
 
 `tool:chromium` — `npx playwright install chromium` installs the browser for the forwarding test and the page checks.
-`sites:speed` needs the full browser, not only `--only-shell`.
+`sites:speed` needs the full browser, not only `--only-shell`. The page checks need `openssl` on the path for an
+in-memory HTTPS certificate. Chromium resolves the published host to the local build so scripts see the published origin
+and the browser follows folder redirects itself.
 
 `tool:dev-server` — `npm run dev:studio` or `npm run dev:winter` serves a site locally and reloads on a change.
 

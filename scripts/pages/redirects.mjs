@@ -4,7 +4,7 @@ import { parse } from 'parse5';
 import { folderAddress, hostedFile } from './serve.mjs';
 
 // Walk the document, not comments, script text or the separate contents of a template.
-function refresh(html) {
+export function refresh(html) {
 	let base;
 	let delayed;
 	function visit(node) {
@@ -16,7 +16,9 @@ function refresh(html) {
 				if (match) {
 					let target = match[2].trim();
 					if (/^['"]/.test(target)) target = target.slice(1).split(target[0])[0];
-					if (Number(match[1]) === 0) return { base, target, immediate: true };
+					if (Number(match[1]) === 0) {
+						return { base, target, immediate: true, fallback: node.parentNode.tagName === 'noscript' };
+					}
 					delayed ??= { base, target, immediate: false };
 				}
 			}
@@ -26,7 +28,9 @@ function refresh(html) {
 			if (result) return result;
 		}
 	}
-	return visit(parse(html)) ?? delayed;
+	// In a script forwarder the refresh belongs to the no-script document. Chromium must also
+	// confirm navigation with scripts on before the page can pass as a forwarder.
+	return visit(parse(html, { scriptingEnabled: false })) ?? delayed;
 }
 
 // Only a folder address resolves to an index. The next relative refresh uses the canonical address.
@@ -49,14 +53,18 @@ export function checkRedirects(dist, site, pages, files) {
 		return cache.get(file);
 	}
 	const redirects = [];
+	const fallbacks = new Set();
 	const targets = new Map();
+	const chains = new Map();
 	const failures = [];
 	for (const file of files) {
 		let link = targetOf(file);
 		if (!link) continue;
 		if (link.immediate) redirects.push(file);
+		if (link.fallback) fallbacks.add(file);
 		const seen = new Set([file]);
 		let url = new URL(file.replace(/(^|\/)index\.html$/, '$1'), site);
+		const chain = [url.href];
 		while (link) {
 			const { target, base } = link;
 			url = URL.parse(target, URL.parse(base ?? '', url) ?? url);
@@ -77,9 +85,11 @@ export function checkRedirects(dist, site, pages, files) {
 			if (seen.size === 1) targets.set(file, url);
 			url = new URL(url);
 			url.pathname = folderAddress(url.pathname);
+			chain.push(url.href);
 			seen.add(next);
 			link = targetOf(next);
 		}
+		if (chain.length > 1 && !link?.immediate) chains.set(file, chain);
 	}
-	return { redirects, targets, failures };
+	return { redirects, targets, chains, fallbacks, failures };
 }

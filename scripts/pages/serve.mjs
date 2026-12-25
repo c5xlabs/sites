@@ -2,7 +2,9 @@
 // missing address with `404.html` and status 404.
 // `delays` maps a path to the milliseconds its response waits, so a test can hold back one file.
 import { createReadStream, existsSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
 import { extname, join, normalize } from 'node:path';
 
 const TYPES = {
@@ -37,9 +39,20 @@ export function hostedFile(pathname) {
 	return decodeURIComponent(canonical.slice(1)) + (canonical.endsWith('/') ? 'index.html' : '');
 }
 
+// Match the published protocol without writing a certificate or installing a trusted root.
+function listener(secure) {
+	if (!secure) return createServer();
+	const pem = execFileSync('openssl', [
+		'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes',
+		'-subj', '/CN=localhost', '-keyout', '-', '-out', '-',
+	], { stdio: 'pipe', timeout: 5000 });
+	return createSecureServer({ key: pem, cert: pem });
+}
+
 /** Starts the server. Resolves to its `origin` and a `close` function. */
-export async function serve(dist, { delays = {} } = {}) {
-	const server = createServer((request, response) => {
+export async function serve(dist, { delays = {}, secure = false } = {}) {
+	const server = listener(secure);
+	server.on('request', (request, response) => {
 		let path;
 		let file;
 		try {
@@ -74,7 +87,7 @@ export async function serve(dist, { delays = {} } = {}) {
 	});
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 	return {
-		origin: `http://127.0.0.1:${server.address().port}`,
+		origin: `${secure ? 'https' : 'http'}://127.0.0.1:${server.address().port}`,
 		close: () => new Promise((resolve) => server.close(resolve)),
 	};
 }

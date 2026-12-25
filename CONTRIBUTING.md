@@ -16,12 +16,12 @@
 - **Required checks**: `Markdown`, `Build`, `Pages`, and `Imported pages`, enforced on pull requests. No approval is
   required.
 
-In the standalone `CI` workflow, `Pages` combines Winter shard reports only after its prerequisite jobs succeed. Retry a
-failed prerequisite first. For a transient browser failure recorded in a successful shard, rerun that shard and its
-dependent jobs using the release build (kept for one day). Rerun only `Pages` to retry report download or comparison;
-that needs just the reports (kept for 30 days). If a required artifact has expired, rerun all jobs. For a page fault,
-fix the source and push a new commit. To refresh a pull request preview, follow
-[Previewing a pull request](#previewing-a-pull-request) instead.
+In the standalone `CI` workflow, `Pages` combines the reports when all Winter shards succeed, even if the build or front
+page checks fail. All three jobs must succeed for `Pages` to pass. Retry a failed prerequisite first. For a transient
+browser failure recorded in a successful shard, rerun that shard and its dependent jobs using the release build (kept
+for one day). Rerun only `Pages` to retry report download or comparison; that needs just the reports (kept for 30 days).
+If a required artifact has expired, rerun all jobs. For a page fault, fix the source and push a new commit. To refresh a
+pull request preview, follow [Previewing a pull request](#previewing-a-pull-request) instead.
 
 ### Previewing a pull request
 
@@ -69,7 +69,9 @@ tag at <https://c5xlabs.com/> names it within ten minutes.
 
 ### Retrying a publish
 
-- Retry the failed job while its studio artifact is available (one day). After expiry, start a fresh run on `master`.
+- For failed checks, follow the [CI retry guidance](#delivery): the browser jobs use `checked-sites` and the comparison
+  uses shard reports. For a failed deployment, retry the deployment job while its `studio` artifact is available (one
+  day). After expiry, start a fresh run on `master`.
 - Retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish runs even at that tip.
   To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
 - Keep the publish workflow's run numbering intact. Before changing live files, every publish or restore records its run

@@ -74,6 +74,20 @@ describe('sites:pages', () => {
 		assert.deepEqual(await checkPages(site(), ADDRESS), []);
 	});
 
+	test('uses the published origin for absolute assets and origin-dependent requests', async () => {
+		const dist = site({
+			head: `<link rel="stylesheet" href="${ADDRESS}/local.css">`,
+			files: { 'local.css': 'body { --loaded: yes; }' },
+			body: `<script>
+				if (location.origin === '${ADDRESS}' && getComputedStyle(document.body).getPropertyValue('--loaded').trim() === 'yes') {
+					fetch('https://elsewhere.test/tracking');
+				}
+			</script>`,
+		});
+		assert.deepEqual(await checkPages(dist, ADDRESS), [390, 1440].map((width) =>
+			`index.html at ${width} px: request to another host: https://elsewhere.test/tracking`));
+	});
+
 	const faults = [
 		['too little contrast', { body: '<p style="color: #2a2236">Words nobody can read.</p>' }, /accessibility color-contrast/],
 		['a picture without a text equivalent', { body: '<img src="/preview.png" width="40" height="40">' }, /accessibility image-alt/],
@@ -101,6 +115,8 @@ describe('sites:pages', () => {
 		writeFileSync(join(dist, file), readFileSync(join(dist, 'index.html'), 'utf8').replace(/<meta name="description".*>/, ''));
 		const reports = await Promise.all([0, 1].map((index) => scan(dist, ADDRESS, [], index, 2)));
 		assert.throws(() => summarize(reports.slice(1)), /Incomplete/);
+		const missingDesktop = { ...reports[0], results: reports[0].results.filter(({ width }) => width !== 1440) };
+		assert.throws(() => summarize([missingDesktop, reports[1]]), /Incomplete .*1440 px/);
 		assert.throws(() => summarize([...reports, reports[0]]), /overlapping/);
 		assert.throws(() => summarize([reports[0], { ...reports[1], pages: [file] }]), /different files/);
 		const { total, failures } = summarize(reports);
@@ -128,6 +144,16 @@ describe('sites:pages', () => {
 			'a.html: redirect: cycle at a.html', 'b.html: redirect: cycle at b.html', 'broken.html: redirect: invalid target /gone/',
 		]);
 		for (const width of [390, 1440]) assert.ok(failures.includes(`inert.html at ${width} px: link preview: no title`));
+	});
+
+	test('a no-script refresh without a scripted forward still gets viewport checks', async () => {
+		const dist = site({ head: '<noscript><meta http-equiv="refresh" content="0;url=/other.html"></noscript>',
+			body: '<img src="/preview.png">', files: { 'other.html': '<title>Other</title>' } });
+		const report = await scan(dist, ADDRESS, ['index.html']);
+		assert.deepEqual(report.redirects, []);
+		for (const width of [390, 1440]) {
+			assert.ok(summarize([report]).failures.some((line) => line.startsWith(`index.html at ${width} px: accessibility image-alt:`)));
+		}
 	});
 
 	test('link-only checks agree with Chromium on bases and immediate refresh syntax', async () => {
@@ -219,6 +245,15 @@ describe('sites:pages', () => {
 			.replace('content="Shared"', 'content="Delayed preview"')
 			.replace('</head>', '<meta http-equiv="refresh" content="2;url=/?from=docs"></head>')
 			.replace('</main>', '<img src="/preview.png"></main>'));
+		writeFileSync(join(dist, 'docs/paired.html'), `<script>location.replace('/')</script>
+			<noscript><meta http-equiv="refresh" content="0;url=/"></noscript><a href="/">Moved</a>`);
+		mkdirSync(join(dist, 'docs/guide'));
+		writeFileSync(join(dist, 'start.html'), '<meta http-equiv="refresh" content="0;url=/docs/guide?from=start#intro">');
+		writeFileSync(join(dist, 'docs/guide/index.html'), `<script>
+			if (location.pathname === '/docs/guide/' && location.search === '?from=start' && location.hash === '#intro') {
+				location.replace('/missing/');
+			}
+		</script><meta http-equiv="refresh" content="0;url=/">`);
 		const reports = join(dist, 'reports');
 		mkdirSync(reports);
 		// Keep browser ownership in the test process. Only the report reader needs a real exit status.
@@ -231,7 +266,10 @@ describe('sites:pages', () => {
 		});
 		assert.ifError(result.error);
 		assert.equal(result.status, 1, result.stderr);
-		assert.match(result.stdout, /4 pages checked .* 1 redirects/);
+		assert.match(result.stdout, /7 pages checked .* 4 redirects/);
+		assert.doesNotMatch(result.stderr, /docs\/paired\.html|docs\/guide\/index\.html/);
+		assert.match(result.stderr, /start\.html: redirect: .*missing\/ \(404\).*scripts enabled/);
+		assert.doesNotMatch(result.stderr, /start\.html: redirect: .*scripts blocked/);
 		assert.match(result.stderr, /docs\/old\/index.html: redirect: .*missing\/ \(404\).*scripts enabled/);
 		assert.doesNotMatch(result.stderr, /docs\/old\/index.html: redirect: .*scripts blocked/);
 		for (const width of [390, 1440]) {
