@@ -85,7 +85,7 @@ async function combineFailure(dist) {
 	return result;
 }
 
-describe('sites:pages', () => {
+describe('sites:pages', { concurrency: 2 }, () => {
 	test('passes a page without faults', async () => {
 		assert.deepEqual(await checkPages(site(), ADDRESS), []);
 	});
