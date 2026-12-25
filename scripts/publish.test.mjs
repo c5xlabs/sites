@@ -11,10 +11,11 @@ const commit = 'f'.repeat(40);
 const page = `<meta name="release" content="${commit}">`;
 const files = {
 	'_astro/a.woff2': 'font/woff2', '_astro/b.avif': 'image/avif', '_astro/c.mjs': 'text/javascript',
-	'a.webp': 'image/webp', 'robots.txt': 'text/plain', 'map.xml': 'application/xml',
+	'a.webp': 'image/webp', 'client.mjs': 'text/javascript', 'robots.txt': 'text/plain', 'map.xml': 'application/xml',
 	'pagefind/en.pf_meta': 'application/octet-stream', 'pagefind/chunk.pf_fragment': 'application/octet-stream',
 	'pagefind/wasm.en.pagefind': 'application/octet-stream',
-	'pagefind/data.pf_index': 'application/octet-stream', 'index.html': 'text/html', '404.html': 'text/html',
+	'pagefind/data.pf_index': 'application/octet-stream',
+	'docs/[intro]/index.html': 'text/html', 'index.html': 'text/html', '404.html': 'text/html',
 };
 const id = (n) => String(n).padStart(40, '0');
 
