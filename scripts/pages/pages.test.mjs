@@ -1,6 +1,8 @@
 // `sites:pages-test`: the page and speed checks fail a page for each fault the spec names, and pass one without it.
 // Run with `node --test scripts/pages/pages.test.mjs`.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -105,12 +107,45 @@ describe('sites:pages', () => {
 		assert.ok(failures.includes(`index.html: link preview: same title as ${file}`));
 	});
 
-	test('checks only the target of a redirect page', async () => {
-		const redirect = '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><title>Redirecting</title>';
-		const dist = site({ files: { 'old.html': redirect, 'broken.html': redirect.replace('url=/', 'url=/gone/') } });
-		assert.deepEqual(summarize([await scan(dist, ADDRESS, [])]), {
-			total: 3, redirects: 2, failures: ['broken.html: redirect: invalid target /gone/'],
-		});
+	test('only active redirects skip viewport checks, and chains must end at a page', async () => {
+		const redirect = (target) => `<meta content="0;url=${target}" http-equiv="refresh">`;
+		const dist = site({ files: {
+			'old.html': redirect('/docs/guide'),
+			'broken.html': redirect('/gone/'),
+			'a.html': redirect('b.html'),
+			'b.html': redirect('a.html'),
+			'inert.html': '<!-- <meta http-equiv="refresh" content="0;url=/"> -->'
+				+ '<template><meta http-equiv="refresh" content="0;url=/"></template><h1>Visible</h1>',
+		} });
+		mkdirSync(join(dist, 'docs/guide'), { recursive: true });
+		writeFileSync(join(dist, 'docs/guide/index.html'), redirect('/'));
+		const { total, redirects, failures } = summarize([await scan(dist, ADDRESS)]);
+		assert.equal(total, 7);
+		assert.equal(redirects, 5);
+		assert.deepEqual(failures.filter((line) => line.includes(': redirect:')), [
+			'a.html: redirect: cycle at a.html', 'b.html: redirect: cycle at b.html', 'broken.html: redirect: invalid target /gone/',
+		]);
+		for (const width of [390, 1440]) assert.ok(failures.includes(`inert.html at ${width} px: link preview: no title`));
+	});
+
+	test('the combined CLI rejects duplicate share previews across shards with distinct document metadata', () => {
+		const dist = site({ head: '<meta property="og:title" content="Shared"><meta property="og:description" content="Same">' });
+		const html = readFileSync(join(dist, 'index.html'), 'utf8');
+		writeFileSync(join(dist, 'other.html'), html.replace('A fixture page', 'Other title').replace('A page that passes every check.', 'Other description'));
+		const reports = join(dist, 'reports');
+		mkdirSync(reports);
+		const cli = fileURLToPath(new URL('./check-pages.mjs', import.meta.url));
+		const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+		for (const index of ['0', '1']) {
+			const shard = run(dist, ADDRESS, '--shard', index, '2', join(reports, `${index}.json`));
+			assert.equal(shard.status, 0, shard.stderr);
+		}
+		const result = run('--combine', reports);
+		assert.equal(result.status, 1);
+		assert.match(result.stdout, /2 pages checked .* 2 failures/);
+		for (const key of ['og:title', 'og:description']) {
+			assert.ok(result.stderr.includes(`other.html: link preview: same ${key} as index.html`), result.stderr);
+		}
 	});
 
 	test('checks only the pages it is given', async () => {

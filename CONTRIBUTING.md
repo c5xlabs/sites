@@ -16,6 +16,9 @@
 - **Required checks**: `Markdown`, `Build`, `Pages`, and `Imported pages`, enforced on pull requests. No approval is
   required.
 
+The `Pages` job combines reports from all Winter page jobs. Rerun failed jobs while the reports are available (up to 30
+days). If any reports have expired, rerun all jobs so every shard uploads a fresh report.
+
 ### Previewing a pull request
 
 When `HOSTING` is `ready`, [Preview](.github/workflows/preview.yml) builds both sites for a pull request from this

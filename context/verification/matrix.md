@@ -32,12 +32,14 @@ including Winter's documentation. Only the two front pages have a speed limit. C
 - The page, speed, and page-test checks need `tool:chromium`. Each check takes the site to check: its built directory,
   and for `sites:pages` its address, then optionally the pages to check, as files of the directory.
 - `sites:pages` reports the number checked, which must equal the number of HTML files built for a full run. An immediate
-  redirect counts once and only its target is checked. CI splits Winter by file, then checks that the reports cover
-  every file once at each width and compares previews across the whole site. The check opens each non-redirect in
+  redirect counts once. The check follows its link until it reaches a built page, failing on a missing target or loop.
+  The destination gets its own viewport checks in the full run. CI splits Winter by file, then checks that the reports
+  cover every non-redirect once at each width and compares both document and Open Graph titles and descriptions across
+  the whole site. Missing Open Graph text falls back to the document text. The check opens each non-redirect in
   Chromium, dark, at 390 pixels wide on a dense phone screen and at 1440, and fails on any WCAG 2.2 A or AA violation
   axe finds; a missing title or description, or one another page has; a preview picture that is not on the site's
-  address or does not load from the site; a request to another host while the page loads, scrolls to its end, and stays
-  open three seconds more, with scripts on or blocked; and a word or link that is hidden, transparent, or missing with
+  address or does not load from the site; a request to another host during load and scrolling with scripts on or
+  blocked, or during three more seconds with scripts on; and a word or link that is hidden, transparent, or missing with
   scripts blocked but seen with them. It does not see a request made later or as the page closes, or words a script
   moves on screen. Each failure names the page, the rule and, for a viewport check, the width.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
@@ -97,9 +99,9 @@ Owed after changing a page, its design, or a site's configuration. In the site `
 changed page at 390 and 1440 pixels wide, with scripts on and off, and with reduced motion requested. A pass shows its
 words, links, and pictures as intended each time; a designed page matches the pictures in its `design/` folder.
 
-For documentation search, serve the built Winter site so Pagefind has an index. At both widths on `/docs/`, use Ctrl+K
-(Command+K on Mac), type `symlinks`, Tab to a result and press Enter. The destination must contain the word in its text
-even though it is absent from the page title.
+For documentation search, run `npm run build` then `npm run preview --workspace @c5xlabs/winter` so Pagefind has an
+index. At both widths on `/docs/`, use Ctrl+K (Command+K on Mac), type `symlinks`, Tab to a result and press Enter. The
+destination must contain the word in its text even though it is absent from the page title.
 
 **Gap**: no command checks how a chat or social site renders a link preview, only that its parts are there.
 

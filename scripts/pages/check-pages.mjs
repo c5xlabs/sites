@@ -14,6 +14,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { checkRedirects } from './redirects.mjs';
 import { serve } from './serve.mjs';
 
 export const WIDTHS = [390, 1440];
@@ -106,10 +107,17 @@ async function checkPage(browser, server, site, file, width) {
 			head = await page.evaluate(() => ({
 				title: document.title.trim(),
 				description: document.querySelector('meta[name="description"]')?.content?.trim(),
+				'og:title': document.querySelector('meta[property="og:title"]')?.content?.trim(),
+				'og:description': document.querySelector('meta[property="og:description"]')?.content?.trim(),
 				image: document.querySelector('meta[property="og:image"]')?.content?.trim(),
 			}));
 			if (!head.title) fail('link preview', 'no title');
 			if (!head.description) fail('link preview', 'no description');
+			for (const key of ['title', 'description']) {
+				const share = `og:${key}`;
+				if (head[share] === '') fail('link preview', `empty ${share}`);
+				head[share] ??= head[key];
+			}
 			if (!head.image) {
 				fail('link preview', 'no preview picture');
 			} else if (!URL.canParse(head.image) || new URL(head.image).origin !== site) {
@@ -175,19 +183,7 @@ export async function scan(dist, address, only = [], index = 0, count = 1) {
 	}
 	if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 	const files = pages.filter((_, i) => i % count === index);
-	const redirects = [];
-	const failures = [];
-	for (const file of files) {
-		const html = readFileSync(join(dist, file), 'utf8');
-		const match = html.match(/<meta\b[^>]*\shttp-equiv="refresh"\s+content="0;\s*url=([^"]*)"/i);
-		if (!match) continue;
-		redirects.push(file);
-		const target = URL.parse(match[1], new URL(file, site));
-		const path = target?.pathname.replace(/\/$/, '/index.html').slice(1);
-		if (!match[1] || target?.origin !== site || !pagesOnDisk.has(path) || path === file) {
-			failures.push(`${file}: redirect: invalid target ${match[1]}`);
-		}
-	}
+	const { redirects, failures } = checkRedirects(dist, site, pagesOnDisk, files);
 	const server = await serve(dist);
 	const browser = await chromium.launch();
 	const jobs = files.filter((file) => !redirects.includes(file)).flatMap((file) => WIDTHS.map((width) => ({ file, width })));
@@ -227,7 +223,7 @@ export function summarize(reports) {
 		}
 	}
 	// Each page has its own title and description, so a preview tells it from the others.
-	for (const key of ['title', 'description']) {
+	for (const key of ['title', 'description', 'og:title', 'og:description']) {
 		const owners = new Map();
 		for (const { file, width, head } of results) {
 			if (width !== WIDTHS[0] || !head[key]) continue;
@@ -244,7 +240,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const [dist, address, ...only] = process.argv.slice(2);
 	let reports;
 	if (dist === '--combine') {
-		reports = readdirSync(address).filter((file) => file.endsWith('.json'))
+		reports = readdirSync(address).filter((file) => file.endsWith('.json')).sort()
 			.map((file) => JSON.parse(readFileSync(join(address, file), 'utf8')));
 	} else if (only[0] === '--shard') {
 		const [, index, count, output] = only;

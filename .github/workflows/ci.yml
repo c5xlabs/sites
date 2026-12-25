@@ -141,7 +141,8 @@ jobs:
           name: pages-${{ matrix.index }}
           path: pages-${{ matrix.index }}.json
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: 30
 
   pages:
     name: Pages
