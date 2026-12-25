@@ -6,21 +6,20 @@ The verification methods for a change to this repository.
 
 Run from the repository root, after `npm install`.
 
-| Method                  | Command                                                                                                                                                                        |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sites:markdown-format` | `npx --yes dprint@0.55.2 check`                                                                                                                                                |
-| `sites:markdown-lint`   | `uvx rumdl@0.2.54 check .`                                                                                                                                                     |
-| `sites:links`           | `npm run build && npm run check:links`                                                                                                                                         |
-| `sites:publish-test`    | `npm run test:publish`                                                                                                                                                         |
-| `sites:forwarding-test` | `npm run build && npm run test:forwarding`                                                                                                                                     |
-| `sites:imported-pages`  | `npm run sync && git add --all && git diff --cached --exit-code --stat`                                                                                                        |
-| `sites:pages`           | `npm run build && npm run check:pages -- sites/studio/dist https://c5xlabs.com`, and `npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com index.html 404.html` |
-| `sites:speed`           | `npm run build && npm run check:speed -- sites/studio/dist`, and `npm run check:speed -- sites/winter/dist`                                                                    |
-| `sites:pages-test`      | `npm run test:pages`                                                                                                                                                           |
+| Method                  | Command                                                                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sites:markdown-format` | `npx --yes dprint@0.55.2 check`                                                                                                                            |
+| `sites:markdown-lint`   | `uvx rumdl@0.2.54 check .`                                                                                                                                 |
+| `sites:links`           | `npm run build && npm run check:links`                                                                                                                     |
+| `sites:publish-test`    | `npm run test:publish`                                                                                                                                     |
+| `sites:forwarding-test` | `npm run build && npm run test:forwarding`                                                                                                                 |
+| `sites:imported-pages`  | `npm run sync && git add --all && git diff --cached --exit-code --stat`                                                                                    |
+| `sites:pages`           | `npm run build && npm run check:pages -- sites/studio/dist https://c5xlabs.com`, and `npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com` |
+| `sites:speed`           | `npm run build && npm run check:speed -- sites/studio/dist`, and `npm run check:speed -- sites/winter/dist`                                                |
+| `sites:pages-test`      | `npm run test:pages`                                                                                                                                       |
 
-[CI](../../.github/workflows/ci.yml) runs them all on every push and pull request, the page and speed checks on the
-studio site and on Winter's front page and not-found page, but not on the documentation, which is published elsewhere
-for now. Change a tool version in both files.
+[CI](../../.github/workflows/ci.yml) runs them all on every push and pull request, checking every page of both sites,
+including Winter's documentation. Only the two front pages have a speed limit. Change a tool version in both files.
 
 - The markdown checks cover every `.md` file written here, and skip the generated pages and `.mdx`, which the formatter
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
@@ -32,17 +31,19 @@ for now. Change a tool version in both files.
   a file of its own site. Run both commands with the same `RELEASE` to check a given commit.
 - The page, speed, and page-test checks need `tool:chromium`. Each check takes the site to check: its built directory,
   and for `sites:pages` its address, then optionally the pages to check, as files of the directory.
-- `sites:pages` opens every page it is given, or every page but a redirect, in Chromium, dark, at 390 pixels wide on a
-  dense phone screen and at 1440, and fails on any WCAG 2.2 A or AA violation axe finds; a missing title or description,
-  or one another page has; a preview picture that is not on the site's address or does not load from the site; a request
-  to another host while the page loads, scrolls to its end, and stays open three seconds more, with scripts on or
-  blocked; and a word or link that is hidden, transparent, or missing with scripts blocked but seen with them. It does
-  not see a request made later or as the page closes, or words a script moves on screen. Each failure names the page,
-  the width, and the rule.
+- `sites:pages` reports the number checked, which must equal the number of HTML files built for a full run. An immediate
+  redirect counts once and only its target is checked. CI splits Winter by file, then checks that the reports cover
+  every file once at each width and compares previews across the whole site. The check opens each non-redirect in
+  Chromium, dark, at 390 pixels wide on a dense phone screen and at 1440, and fails on any WCAG 2.2 A or AA violation
+  axe finds; a missing title or description, or one another page has; a preview picture that is not on the site's
+  address or does not load from the site; a request to another host while the page loads, scrolls to its end, and stays
+  open three seconds more, with scripts on or blocked; and a word or link that is hidden, transparent, or missing with
+  scripts blocked but seen with them. It does not see a request made later or as the page closes, or words a script
+  moves on screen. Each failure names the page, the rule and, for a viewport check, the width.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
-- `sites:pages-test` gives `sites:pages` a page for each fault it must catch, and `sites:speed` a page whose main
-  picture is delayed by three seconds.
+- `sites:pages-test` gives `sites:pages` a page for each fault it must catch, including a nested documentation page with
+  no description, and `sites:speed` a page whose main picture is delayed by three seconds.
 - The publish test requires Python 3 for a stand-in `aws` command. In preview mode it checks both PR folders,
   revalidation, paginated cleanup, and waiting for invalidation, including a failed wait. In production it checks that
   only studio files are uploaded, in order and with the right headers, that a failed upload stops before deletion, and
@@ -95,6 +96,10 @@ Expect no difference: every `index.html` including redirects, once in path order
 Owed after changing a page, its design, or a site's configuration. In the site `tool:dev-server` serves, open each
 changed page at 390 and 1440 pixels wide, with scripts on and off, and with reduced motion requested. A pass shows its
 words, links, and pictures as intended each time; a designed page matches the pictures in its `design/` folder.
+
+For documentation search, serve the built Winter site so Pagefind has an index. At both widths on `/docs/`, use Ctrl+K
+(Command+K on Mac), type `symlinks`, Tab to a result and press Enter. The destination must contain the word in its text
+even though it is absent from the page title.
 
 **Gap**: no command checks how a chat or social site renders a link preview, only that its parts are there.
 

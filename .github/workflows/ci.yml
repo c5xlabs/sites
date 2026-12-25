@@ -87,8 +87,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  pages:
-    name: Pages
+  front-pages:
+    name: Studio, speed and page fixtures
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -110,13 +110,61 @@ jobs:
         run: npm run check:pages -- sites/studio/dist https://c5xlabs.com
       - name: Check the studio front page's speed
         run: npm run check:speed -- sites/studio/dist
-      # Winter's front page and not-found page; the documentation is published elsewhere for now.
       - name: Build the Winter site
         run: npm run build --workspace @c5xlabs/winter
-      - name: Check Winter's front page and not-found page
-        run: npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com index.html 404.html
       - name: Check Winter's front page's speed
         run: npm run check:speed -- sites/winter/dist
+
+  winter-pages:
+    name: Winter pages (${{ matrix.index }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run build --workspace @c5xlabs/winter
+      - run: >-
+          npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com
+          --shard ${{ matrix.index }} ${{ strategy.job-total }} pages-${{ matrix.index }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages-${{ matrix.index }}
+          path: pages-${{ matrix.index }}.json
+          if-no-files-found: error
+          retention-days: 1
+
+  pages:
+    name: Pages
+    needs: [front-pages, winter-pages]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.front-pages.result != 'success' || needs.winter-pages.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pages-*
+          path: reports
+          merge-multiple: true
+      - run: npm run check:pages -- --combine reports
 
   imported:
     name: Imported pages

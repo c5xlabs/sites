@@ -6,9 +6,11 @@
 //   no scripts     every word and link is still there with scripts blocked
 // Usage: node scripts/pages/check-pages.mjs <dist directory> <site address> [page ...]
 // Naming pages, as files under the directory such as `index.html` or `404.html`, checks only those.
+// CI runs <dist> <address> --shard <zero-based index> <count> <report.json> for each shard, then
+// --combine <report directory> to judge the site as a whole.
 // Each failure is printed as `<page> at <width> px: <rule>: <detail>`.
 import AxeBuilder from '@axe-core/playwright';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
@@ -155,21 +157,40 @@ async function checkPage(browser, server, site, file, width) {
 /** Checks the built site in `dist`, published at `address`, or only the files `only` names. Resolves to the failures,
  * one line each. */
 export async function checkPages(dist, address, only = []) {
+	return summarize([await scan(dist, address, only)]).failures;
+}
+
+export async function scan(dist, address, only = [], index = 0, count = 1) {
+	if (!Number.isInteger(count) || !Number.isInteger(index) || index < 0 || index >= count) {
+		throw new Error(`Invalid page shard ${index} of ${count}`);
+	}
 	dist = resolve(dist);
 	const site = new URL(address).origin;
-	// A redirect page sends its reader to another address at once, so it has no content of its own; `sites:links` checks its target.
-	const pages = readdirSync(dist, { recursive: true })
-		.filter((file) => file.endsWith('.html'))
-		.filter((file) => !/<meta\b[^>]*\shttp-equiv="refresh"\s+content="0;\s*url=/i.test(readFileSync(join(dist, file), 'utf8')))
+	const pagesOnDisk = new Set(readdirSync(dist, { recursive: true }).filter((file) => file.endsWith('.html')));
+	const pages = [...pagesOnDisk]
 		.filter((file) => !only.length || only.includes(file))
 		.sort();
 	for (const file of only) {
 		if (!pages.includes(file)) throw new Error(`no page ${file} in ${dist}`);
 	}
 	if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
+	const files = pages.filter((_, i) => i % count === index);
+	const redirects = [];
+	const failures = [];
+	for (const file of files) {
+		const html = readFileSync(join(dist, file), 'utf8');
+		const match = html.match(/<meta\b[^>]*\shttp-equiv="refresh"\s+content="0;\s*url=([^"]*)"/i);
+		if (!match) continue;
+		redirects.push(file);
+		const target = URL.parse(match[1], new URL(file, site));
+		const path = target?.pathname.replace(/\/$/, '/index.html').slice(1);
+		if (!match[1] || target?.origin !== site || !pagesOnDisk.has(path) || path === file) {
+			failures.push(`${file}: redirect: invalid target ${match[1]}`);
+		}
+	}
 	const server = await serve(dist);
 	const browser = await chromium.launch();
-	const jobs = pages.flatMap((file) => WIDTHS.map((width) => ({ file, width })));
+	const jobs = files.filter((file) => !redirects.includes(file)).flatMap((file) => WIDTHS.map((width) => ({ file, width })));
 	const results = new Array(jobs.length);
 	try {
 		let next = 0;
@@ -185,7 +206,26 @@ export async function checkPages(dist, address, only = []) {
 		await browser.close();
 		await server.close();
 	}
-	const failures = results.flatMap((result) => result.failures);
+	return { pages, redirects, results, failures };
+}
+
+// Check coverage and preview uniqueness across all workers, including pages in different CI jobs.
+export function summarize(reports) {
+	if (!reports.length) throw new Error('No page reports to combine');
+	const { pages } = reports[0];
+	const manifest = JSON.stringify(pages);
+	if (reports.some((report) => JSON.stringify(report.pages) !== manifest)) {
+		throw new Error('Page reports came from builds with different files');
+	}
+	const redirects = reports.flatMap((report) => report.redirects);
+	const results = reports.flatMap((report) => report.results);
+	const failures = reports.flatMap((report) => report.failures).concat(results.flatMap((result) => result.failures));
+	for (const width of WIDTHS) {
+		const checked = results.filter((result) => result.width === width).map((result) => result.file);
+		if (JSON.stringify([...checked, ...redirects].sort()) !== manifest) {
+			throw new Error(`Incomplete or overlapping page checks at ${width} px`);
+		}
+	}
 	// Each page has its own title and description, so a preview tells it from the others.
 	for (const key of ['title', 'description']) {
 		const owners = new Map();
@@ -197,14 +237,27 @@ export async function checkPages(dist, address, only = []) {
 			for (const file of files.slice(1)) failures.push(`${file}: link preview: same ${key} as ${files[0]}`);
 		}
 	}
-	return failures;
+	return { failures, total: pages.length, redirects: redirects.length };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const [dist, address, ...only] = process.argv.slice(2);
-	if (!dist || !address) throw new Error('name the directory of a built site and its address');
-	const failures = await checkPages(dist, address, only);
+	let reports;
+	if (dist === '--combine') {
+		reports = readdirSync(address).filter((file) => file.endsWith('.json'))
+			.map((file) => JSON.parse(readFileSync(join(address, file), 'utf8')));
+	} else if (only[0] === '--shard') {
+		const [, index, count, output] = only;
+		const report = await scan(dist, address, [], Number(index), Number(count));
+		writeFileSync(output, JSON.stringify(report));
+		console.log(`${output}: ${report.results.length} viewport checks, ${report.redirects.length} redirects`);
+		process.exit(0);
+	} else {
+		if (!dist || !address) throw new Error('name the directory of a built site and its address');
+		reports = [await scan(dist, address, only)];
+	}
+	const { failures, total, redirects } = summarize(reports);
 	for (const line of failures) console.error(line);
-	console.log(`${dist}: pages checked at ${WIDTHS.join(' and ')} px, ${failures.length} failures`);
+	console.log(`${dist === '--combine' ? address : dist}: ${total} pages checked (${total - redirects} at ${WIDTHS.join(' and ')} px, ${redirects} redirects), ${failures.length} failures`);
 	process.exit(failures.length ? 1 : 0);
 }

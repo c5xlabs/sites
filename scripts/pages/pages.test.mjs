@@ -1,11 +1,11 @@
 // `sites:pages-test`: the page and speed checks fail a page for each fault the spec names, and pass one without it.
 // Run with `node --test scripts/pages/pages.test.mjs`.
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { checkPages } from './check-pages.mjs';
+import { checkPages, scan, summarize } from './check-pages.mjs';
 import { measureSpeed } from './check-speed.mjs';
 
 const ADDRESS = 'https://example.test';
@@ -90,9 +90,27 @@ describe('sites:pages', () => {
 			/no scripts: link to .*\/later only appears with scripts/,
 		],
 	];
-	test('skips a redirect page', async () => {
+	test('names a nested documentation page and the rule it broke at both widths', async () => {
+		const dist = site();
+		mkdirSync(join(dist, 'docs/guide'), { recursive: true });
+		const file = 'docs/guide/index.html';
+		writeFileSync(join(dist, file), readFileSync(join(dist, 'index.html'), 'utf8').replace(/<meta name="description".*>/, ''));
+		const reports = await Promise.all([0, 1].map((index) => scan(dist, ADDRESS, [], index, 2)));
+		assert.throws(() => summarize(reports.slice(1)), /Incomplete/);
+		assert.throws(() => summarize([...reports, reports[0]]), /overlapping/);
+		assert.throws(() => summarize([reports[0], { ...reports[1], pages: [file] }]), /different files/);
+		const { total, failures } = summarize(reports);
+		assert.equal(total, 2);
+		for (const width of [390, 1440]) assert.ok(failures.includes(`${file} at ${width} px: link preview: no description`));
+		assert.ok(failures.includes(`index.html: link preview: same title as ${file}`));
+	});
+
+	test('checks only the target of a redirect page', async () => {
 		const redirect = '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><title>Redirecting</title>';
-		assert.deepEqual(await checkPages(site({ files: { 'old.html': redirect } }), ADDRESS), []);
+		const dist = site({ files: { 'old.html': redirect, 'broken.html': redirect.replace('url=/', 'url=/gone/') } });
+		assert.deepEqual(summarize([await scan(dist, ADDRESS, [])]), {
+			total: 3, redirects: 2, failures: ['broken.html: redirect: invalid target /gone/'],
+		});
 	});
 
 	test('checks only the pages it is given', async () => {

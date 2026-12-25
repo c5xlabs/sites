@@ -13,6 +13,8 @@ export function describe(body) {
 	for (const part of text.split(/\n\s*\n/)) {
 		const block = part.trim();
 		if (!block || /^[ \t]/.test(part.replace(/^\n+/, '')) || /^(#|import |export |<|\||[-*+] |\d+\. |>|:::|---)/.test(block)) continue;
+		// A shared cross-reference at the start of a settings page describes the linked page instead.
+		if (/^See \[settings resolution\]/.test(block)) continue;
 		const words = clean(block);
 		if (!words) {
 			afterPicture = true;
