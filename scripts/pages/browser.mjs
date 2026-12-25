@@ -22,7 +22,7 @@ export function reader(width, javaScriptEnabled) {
 }
 
 // Bound the number of open tabs while keeping diagnostics in manifest order.
-export async function runJobs(jobs, run) {
+export async function runJobs(jobs, run, concurrency = CONCURRENCY) {
 	const results = [];
 	let next = 0;
 	const worker = async () => {
@@ -31,7 +31,7 @@ export async function runJobs(jobs, run) {
 			results[index] = await run(jobs[index]);
 		}
 	};
-	await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+	await Promise.all(Array.from({ length: concurrency }, worker));
 	return results;
 }
 

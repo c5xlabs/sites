@@ -149,7 +149,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        index: [0, 1, 2]
+        index: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
