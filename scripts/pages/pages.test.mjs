@@ -79,6 +79,11 @@ describe('sites:pages', () => {
 		['a request to another host with scripts blocked', { body: '<noscript><img src="https://elsewhere.test/t.gif" alt=""></noscript>' }, /request to another host: https:\/\/elsewhere\.test\/t\.gif \(with scripts blocked\)/],
 		['a lazy picture from another host', { body: '<div style="height: 4000px"></div><img src="https://elsewhere.test/late.png" loading="lazy" alt="Late">' }, /request to another host: https:\/\/elsewhere\.test\/late\.png/],
 		['words only a script reveals', { body: '<p id="late" style="opacity: 0">Revealed later.</p><script>document.getElementById("late").style.opacity = 1;</script>' }, /no scripts: words only appear with scripts: Revealed later\./],
+		[
+			'words a script reveals while hidden from screen readers',
+			{ body: '<p id="late" aria-hidden="true" style="opacity: 0">Revealed later.</p><script>document.getElementById("late").style.opacity = 1;</script>' },
+			/no scripts: words only appear with scripts: Revealed later\./,
+		],
 		['a request to another host a little after load', { body: '<script>setTimeout(() => fetch("https://elsewhere.test/late"), 2000);</script>' }, /request to another host: https:\/\/elsewhere\.test\/late/],
 		['a picture from another host only a dense screen asks for', { body: '<picture><source media="(min-resolution: 2dppx)" srcset="https://elsewhere.test/dense.png"><img src="/preview.png" width="40" height="40" alt="A dot"></picture>' }, /request to another host: https:\/\/elsewhere\.test\/dense\.png/],
 		['a page with the title and description of another', { files: { 'copy.html': null } }, /^(copy|index)\.html: link preview: same title as (index|copy)\.html/],
@@ -90,6 +95,11 @@ describe('sites:pages', () => {
 			/no scripts: link to .*\/later only appears with scripts/,
 		],
 	];
+	test('passes words a script reveals in an element marked data-scripted', async () => {
+		const body = '<button type="button" hidden data-scripted>Pause</button><script>document.querySelector("button").hidden = false;</script>';
+		assert.deepEqual(await checkPages(site({ body }), ADDRESS), []);
+	});
+
 	test('skips a redirect page', async () => {
 		const redirect = '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><title>Redirecting</title>';
 		assert.deepEqual(await checkPages(site({ files: { 'old.html': redirect } }), ADDRESS), []);

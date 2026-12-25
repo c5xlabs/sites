@@ -37,8 +37,9 @@ for now. Change a tool version in both files.
   or one another page has; a preview picture that is not on the site's address or does not load from the site; a request
   to another host while the page loads, scrolls to its end, and stays open three seconds more, with scripts on or
   blocked; and a word or link that is hidden, transparent, or missing with scripts blocked but seen with them. It does
-  not see a request made later or as the page closes, or words a script moves on screen. Each failure names the page,
-  the width, and the rule.
+  not see a request made later or as the page closes, words a script moves on screen, or words in an element marked
+  `data-scripted`, which the page shows only with scripts on purpose. Each failure names the page, the width, and the
+  rule.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
 - `sites:pages-test` gives `sites:pages` a page for each fault it must catch, and `sites:speed` a page whose main
