@@ -3,7 +3,7 @@ name: CI
 on:
   workflow_call:
     inputs:
-      stage-studio:
+      stage-sites:
         type: boolean
       preview-sha:
         type: string
@@ -21,7 +21,7 @@ env:
 jobs:
   markdown:
     name: Markdown
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +34,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,7 +45,6 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci --no-audit --no-fund
-      - run: npm run test:publish
       - name: Build
         run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -53,17 +52,33 @@ jobs:
         run: npm run check:links
       - name: Check old documentation addresses
         run: npm run test:forwarding
+
+  # These tests build their own fixtures and need neither site artifact.
+  fixtures:
+    name: Publishing and page fixtures
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:publish
+      - run: npx playwright install --with-deps chromium
       - name: Test the page checks
         run: npm run test:pages
 
-  # Start the shards as soon as the release is ready, independently of the development build and its fixtures.
+  # Start the shards as soon as the release is ready, independently of the development build and fixtures.
   release:
     name: Release build
     outputs:
       artifact: ${{ steps.sites.outputs.artifact-id }}
       studio: ${{ steps.inventory.outputs.studio }}
       winter: ${{ steps.inventory.outputs.winter }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -104,18 +119,10 @@ jobs:
         id: sites
         with:
           name: ${{ inputs.preview-sha && 'preview' || 'checked-sites' }}
-          overwrite: true
+          overwrite: ${{ !inputs.stage-sites }}
           path: |
             sites/studio/dist/
             sites/winter/dist/
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        if: inputs.stage-studio
-        with:
-          name: studio
-          path: sites/studio/dist/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -123,7 +130,7 @@ jobs:
   front-pages:
     name: Studio and front page speed
     needs: release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -153,11 +160,11 @@ jobs:
   winter-pages:
     needs: release
     name: Winter pages (${{ matrix.index }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       matrix:
-        index: [0, 1, 2]
+        index: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -188,9 +195,9 @@ jobs:
 
   pages:
     name: Pages
-    needs: [release, build, front-pages, winter-pages]
+    needs: [release, build, fixtures, front-pages, winter-pages]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     steps:
       - name: Require the complete set of Winter reports
         if: needs.winter-pages.result != 'success'
@@ -212,13 +219,15 @@ jobs:
         env:
           PAGE_INVENTORY: ${{ needs.release.outputs.winter }}
           PAGE_ARTIFACT_ID: ${{ needs.release.outputs.artifact }}
-      - name: Require the build and front page checks
-        if: always() && (needs.build.result != 'success' || needs.front-pages.result != 'success')
+      - name: Require the build, fixtures and front page checks
+        if: >-
+          always() && (needs.build.result != 'success' || needs.fixtures.result != 'success' ||
+          needs.front-pages.result != 'success')
         run: exit 1
 
   imported:
     name: Imported pages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       GITHUB_TOKEN: ${{ github.token }}
     steps:

@@ -246,9 +246,11 @@ export async function scan(dist, address, only = [], index = 0, count = 1) {
 	return withBrowser(dist, site, async (browser, server) => {
 		const { redirects, failures } = await classifyRedirects(dist, site, pagesOnDisk, files, browser);
 		const jobs = files.filter((file) => !redirects.includes(file)).flatMap((file) => WIDTHS.map((width) => ({ file, width })));
+		// Keep the animated studio front page from competing with other tabs during image decoding.
+		const concurrency = site === 'https://c5xlabs.com' ? 1 : undefined;
 		const results = await runJobs(jobs, async ({ file, width }) => ({
 			file, width, ...(await checkPage(browser, server, site, file, width)),
-		}));
+		}), concurrency);
 		return { pages, redirects, results, failures };
 	});
 }

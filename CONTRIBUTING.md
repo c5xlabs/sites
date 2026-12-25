@@ -17,14 +17,14 @@
   required.
 
 In the standalone `CI` workflow, `Pages` combines the reports when all Winter shards succeed, even if the build or front
-page checks fail. `Pages` requires `Release build`, `Build`, `Studio and front page speed`, and every `Winter pages`
-shard. Retry a failed prerequisite first. If the release artifact is replaced, rerun every shard and the studio checks
-against the new artifact before combining. For a transient browser failure recorded in a successful shard, rerun that
-shard and its dependent jobs using the release build (kept for one day). Rerun only `Pages` for a transient failure
-downloading or reading the reports (kept for 30 days). If coverage or artifact IDs disagree, regenerate affected shard
-reports from the intended release build and rerun their dependent jobs. If a required artifact has expired, rerun all
-jobs. For a page fault, fix the source and push a new commit. To refresh a pull request preview, follow
-[Previewing a pull request](#previewing-a-pull-request) instead.
+page checks fail. `Pages` requires `Release build`, `Build`, `Publishing and page fixtures`,
+`Studio and front page speed`, and every `Winter pages` shard. Retry a failed prerequisite first. If the release
+artifact is replaced, rerun every shard and the studio checks against the new artifact before combining. For a transient
+browser failure recorded in a successful shard, rerun that shard and its dependent jobs using the release build (kept
+for one day). Rerun only `Pages` for a transient failure downloading or reading the reports (kept for 30 days). If
+coverage or artifact IDs disagree, regenerate affected shard reports from the intended release build and rerun their
+dependent jobs. If a required artifact has expired, rerun all jobs. For a page fault, fix the source and push a new
+commit. To refresh a pull request preview, follow [Previewing a pull request](#previewing-a-pull-request) instead.
 
 ### Previewing a pull request
 
@@ -42,7 +42,7 @@ page's `release` tag with the commit in the comment.
 ### Publishing
 
 CI builds and checks both sites on every push, whether or not hosting is ready.
-[Publish studio](.github/workflows/publish.yml) runs on pushes to `master` and can also be started by hand on `master`.
+[Publish sites](.github/workflows/publish.yml) runs on pushes to `master` and can also be started by hand on `master`.
 Until the repository variable `HOSTING` is `ready`, a manual run only emits a notice. It runs no checks and publishes
 nothing.
 
@@ -50,40 +50,45 @@ Before enabling hosting, confirm that the `production` environment allows deploy
 branch changes, update that rule and the workflow's push filter together.
 
 Once hosting is ready, the workflow queues runs without cancelling the active one. A normal run builds and checks both
-sites and publishes only the studio from `production`. The first publish replaces any hand-seeded files without needing
-a record of them. After invalidation and cleanup, the workflow polls the public front page and fails if the `release`
-tag does not name the run's commit within five minutes.
+sites. Each merge to `master` publishes the studio from `production`. Only when the owner sets the repository variable
+`WINTER_SITE` to `open` does it also publish Winter. Otherwise the summary says Winter was not published, and a request
+to restore Winter fails without changing either site. After checks pass, the deployments run independently: if one
+fails, the other can still finish.
+
+For each site the first publish replaces any hand-seeded files without needing a record of them. After invalidation and
+cleanup, the workflow polls the public front page and fails if the `release` tag does not name the run's commit within
+five minutes.
 
 For the first publish, the owner can start a manual run. Record the trigger time and run SHA, confirm the run succeeded,
-and check that the `release` tag at <https://c5xlabs.com/> names that SHA within ten minutes of the push or manual
-start.
+and check that the `release` tag at <https://c5xlabs.com/> for the studio or <https://winter.c5xlabs.com/> for Winter
+names that SHA within ten minutes of the push or manual start.
 
-### Restoring an earlier studio release
+### Restoring an earlier release
 
-1. In GitHub, open **Actions → Publish studio → Run workflow**. Keep `master` selected.
-2. Enter the earlier commit or a unique prefix in **commit** and choose **Run workflow**. A blank field builds and
-   publishes `master` instead. To see the available commits, enter `list`: the run fails without changing the site and
-   lists releases newest first in the publish log.
+1. In GitHub, open **Actions → Publish sites → Run workflow**. Keep `master` selected.
+2. Choose the **site** to restore. Enter the earlier commit or a unique prefix in **commit** and choose **Run
+   workflow**. A blank field builds and publishes `master` to all enabled sites instead. To see the available commits,
+   enter `list`: the run fails without changing the site and lists releases newest first in the publish log.
 3. Check the run summary. The workflow copies the saved files without rebuilding and checks the public front page. The
    next merge to `master` publishes as usual and replaces the rollback.
 
 To verify a rollback after two publishes, record the start time, restore the first commit and confirm that the `release`
-tag at <https://c5xlabs.com/> names it within ten minutes.
+tag on the selected front page names it within ten minutes.
 
 ### Retrying a publish
 
 - For failed checks, retry the affected job and its dependents as described in [Delivery](#delivery). Browser jobs use
   `checked-sites`; comparison uses shard reports. Do not rerun the whole Publish workflow: the release job cannot upload
-  `studio` twice in a run. If the release job must run again or a required artifact has expired, start a fresh Publish
-  run on `master`.
-- For a failed normal publish, retry the deployment job with its original `studio` artifact (kept for one day). After
-  expiry, start a fresh run on `master`.
-- For normal publishing, retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish
-  runs even at that tip. To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
-- Keep the publish workflow's run numbering intact. Before changing live files, every publish or restore records its run
-  number in the private `studio-deployment-run` object. A rollback uses the saved release, not the `studio` artifact.
-  Retry a failed restore with the same **commit** only if no later deployment has started changing live files.
-  Otherwise, start a new restore with that **commit** if you still want to replace the newer release.
+  `checked-sites` twice in a run. If the release job must run again or a required artifact has expired, start a fresh
+  Publish run on `master`.
+- Retry only the failed site's deployment job. A normal retry requires the current tip of `master` and the original
+  `checked-sites` artifact (kept for one day). A restore retry uses the saved release and the same **commit**.
+- Keep the workflow's run numbering intact. Before changing live files, each site records its run number in its own
+  private `studio-deployment-run` or `winter-deployment-run` object. Once a newer run writes that site's marker, the
+  site refuses older retries, even if the newer run has not changed a live file yet. A Winter rollback does not block a
+  Studio retry, or vice versa.
+- If a retry is no longer possible, start a new restore for the selected site and commit if that release was saved. A
+  fresh run with **commit** blank publishes `master` to **all enabled sites** and can replace the other site's rollback.
 - A recorded release can be retried only with identical files. If a rebuild differs, use the original artifact or
   publish a new commit.
 - If a rebuild drops a path from an unfinished copy, the workflow removes that unrecorded copy and stops before

@@ -1,11 +1,11 @@
-import { publish, rollback } from './studio-release.mjs';
+import { publish, rollback } from './release.mjs';
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
-const dist = 'sites/studio/dist';
+const homes = { studio: 'https://c5xlabs.com/', winter: 'https://winter.c5xlabs.com/' };
 const immutable = 'public, max-age=31536000, immutable';
 const revalidate = 'public, max-age=0, must-revalidate';
 const types = {
@@ -23,7 +23,24 @@ function aws(args, input, binarySize, timeout = 60000) {
 	return result.stdout;
 }
 
-function storage(bucket) {
+// Frozen inventory of the studio shipped by the publisher before it recorded file lists.
+// Some emitted objects (including the logo) are not referenced by either page.
+const legacyFiles = [
+	'404.html', 'index.html',
+	'_astro/commit-mono.wzhe4RuD.woff2',
+	'_astro/favicon-180.BSU7mXKP.png',
+	'_astro/favicon.BBgfq6S1.ico',
+	'_astro/gate-tall.BkOLIB8C.avif',
+	'_astro/gate-wide.D6_2UmNa.avif',
+	'_astro/horizontal-on-dark.D-xG4fL5.svg',
+	'_astro/social-preview.Bs4zulVg.png',
+	'_astro/sora.CKiMYrM-.woff2',
+	'_astro/winter-1800.BvbyI28I.avif',
+	'_astro/winter-900.BCmxdhmW.avif',
+];
+
+function storage(bucket, site) {
+	const dist = `sites/${site}/dist`;
 	const uri = (key) => `s3://${bucket}/${key}`;
 	function list(prefix, topLevel = false) {
 		const keys = [];
@@ -41,17 +58,49 @@ function storage(bucket) {
 		} while (token);
 		return { keys, prefixes };
 	}
-	function upload(prefix, file, source = join(dist, file), cache = file.startsWith('_astro/') ? immutable : revalidate) {
-		aws(['s3', 'cp', source, uri(prefix + file),
-			...(source.startsWith('s3://') ? ['--metadata-directive', 'REPLACE'] : []),
-			'--cache-control', cache,
-			'--content-type', types[extname(file)] ?? 'application/octet-stream']);
+	// Within one phase, each recursive CLI transfer shares one pair of headers.
+	function upload(prefix, files, source = dist, preview = false) {
+		const cacheFor = (file) => !preview && file.startsWith('_astro/') ? immutable : revalidate;
+		const typeFor = (file) => types[extname(file)] ?? 'application/octet-stream';
+		for (const [cache, paths] of Object.entries(Object.groupBy(files, cacheFor))) {
+			for (const [type, group] of Object.entries(Object.groupBy(paths, typeFor))) {
+				copyGroup(source, prefix, group, ['--cache-control', cache, '--content-type', type]);
+			}
+		}
+	}
+	function copyGroup(source, prefix, files, headers) {
+		if (source.startsWith('s3://')) headers.unshift('--metadata-directive', 'REPLACE');
+		const single = (file) => aws(['s3', 'cp', `${source}/${file}`, uri(prefix + file), ...headers]);
+		// Include only literal manifest paths. Never pass a glob or option as a filter.
+		const literals = [];
+		for (const file of files) {
+			if (/[*?\[\r\n]/.test(file) || file.startsWith('-')) single(file);
+			else literals.push(file);
+		}
+		for (let i = 0; i < literals.length; i += 128) {
+			const batch = literals.slice(i, i + 128);
+			if (batch.length === 1) {
+				single(batch[0]);
+				continue;
+			}
+			// An unmatched include succeeds, and the destination may already contain an
+			// older object. Require a completion line for every transfer in this invocation.
+			const output = aws(['s3', 'cp', `${source}/`, uri(prefix), '--recursive', '--no-progress', '--exclude', '*',
+				...batch.flatMap((file) => ['--include', file]), ...headers]);
+			const completed = new Set(output.split(/\r?\n/));
+			const action = source.startsWith('s3://') ? 'copy' : 'upload';
+			for (const file of batch) {
+				if (!completed.has(`${action}: ${source}/${file} to ${uri(prefix + file)}`)) {
+					throw new Error('Incomplete AWS transfer batch');
+				}
+			}
+		}
 	}
 	const read = (key, size) => aws(['s3', 'cp', uri(key), '-'], undefined, size);
 	const remove = (key) => aws(['s3api', 'delete-object', '--bucket', bucket, '--key', key]);
 	const files = (prefix) => list(prefix).keys.map((key) => key.slice(prefix.length));
 	const recordKey = (commit) => `releases/${commit}.json`;
-	const deploymentKey = 'studio-deployment-run';
+	const deploymentKey = `${site}-deployment-run`;
 	return {
 		lastDeployment() {
 			if (!list(deploymentKey).keys.includes(deploymentKey)) return 0;
@@ -62,7 +111,7 @@ function storage(bucket) {
 		markDeployment(run) {
 			aws(['s3', 'cp', '-', uri(deploymentKey), '--content-type', 'text/plain'], String(run));
 		},
-		uploadPreview: (prefix, source, file) => upload(prefix, file, join(source, file), revalidate),
+		uploadPreview: (prefix, source, file) => upload(prefix, [file], source, true),
 		cleanPreview(prefix, current) {
 			for (const file of files(prefix)) {
 				if (!current.has(file)) remove(prefix + file);
@@ -73,8 +122,8 @@ function storage(bucket) {
 			const sha = releaseOf(read('live/index.html'));
 			return /^[a-f0-9]{40}$/.test(sha) ? sha : undefined;
 		},
-		publishFile: (file) => upload('live/', file),
-		restoreFile: (commit, file) => upload('live/', file, uri(`releases/${commit}/${file}`)),
+		publishFiles: (files) => upload('live/', files),
+		restoreFiles: (commit, files) => upload('live/', files, uri(`releases/${commit}`)),
 		validSnapshot(commit) {
 			return matches(read(`releases/${commit}/index.html`), commit);
 		},
@@ -85,7 +134,7 @@ function storage(bucket) {
 			const local = readFileSync(join(dist, file));
 			return local.equals(read(`releases/${commit}/${file}`, local.length));
 		},
-		saveFile: (commit, file) => upload(`releases/${commit}/`, file),
+		saveFiles: (commit, files) => upload(`releases/${commit}/`, files),
 		record(commit, files) {
 			aws(['s3', 'cp', '-', uri(recordKey(commit)), '--cache-control', revalidate,
 				'--content-type', 'application/json'], JSON.stringify({ commit, published_at: new Date().toISOString(), files }));
@@ -103,7 +152,7 @@ function storage(bucket) {
 					if (skipInvalid) continue;
 					throw error;
 				}
-				const { commit, published_at, files: manifest } = record ?? {};
+				const { commit, published_at, files: manifest = site === 'studio' ? legacyFiles : undefined } = record ?? {};
 				const time = Date.parse(published_at);
 				if (typeof commit !== 'string' || key !== recordKey(commit) || !Number.isFinite(time)) {
 					if (skipInvalid) continue;
@@ -122,13 +171,13 @@ function storage(bucket) {
 const releaseOf = (html) => /<meta\s+name="release"\s+content="([^"]+)"/.exec(html)?.[1];
 const matches = (html, commit) => releaseOf(html) === commit;
 
-export async function waitForRelease(commit, request = fetch, sleep = delay, now = () => performance.now(),
+export async function waitForRelease(site, commit, request = fetch, sleep = delay, now = () => performance.now(),
 	timeoutSignal = AbortSignal.timeout) {
 	const deadline = now() + 300000;
 	while (now() < deadline) {
 		const timeout = Math.max(1, Math.ceil(Math.min(10000, deadline - now())));
 		try {
-			const response = await request('https://c5xlabs.com/', { signal: timeoutSignal(timeout) });
+			const response = await request(homes[site], { signal: timeoutSignal(timeout) });
 			const html = await response.text();
 			if (response.ok && matches(html, commit) && now() < deadline) return;
 		} catch {
@@ -136,7 +185,7 @@ export async function waitForRelease(commit, request = fetch, sleep = delay, now
 		}
 		await sleep(Math.max(0, Math.min(5000, deadline - now())));
 	}
-	throw new Error(`Studio did not serve ${commit} within five minutes`);
+	throw new Error(`${site} did not serve ${commit} within five minutes`);
 }
 
 function buildFiles(source, commit) {
@@ -186,20 +235,27 @@ function preview() {
 
 async function main() {
 	if (process.argv[2] === 'preview') return preview();
-	if (process.argv[2]) throw new Error('Unknown publishing mode');
-	const { RELEASE: commit, STUDIO_BUCKET: bucket, STUDIO_DISTRIBUTION_ID: distribution } = process.env;
+	const site = process.argv[2];
+	if (!Object.hasOwn(homes, site)) throw new Error('Unknown publishing mode');
+	if (site === 'winter' && process.env.WINTER_SITE !== 'open') {
+		console.log('Winter was not published: WINTER_SITE is not open.');
+		return;
+	}
+	const commit = process.env.RELEASE;
+	const bucket = process.env[`${site.toUpperCase()}_BUCKET`];
+	const distribution = process.env[`${site.toUpperCase()}_DISTRIBUTION_ID`];
 	if (!bucket || !distribution || !/^[a-f0-9]{40}$/.test(commit)) throw new Error('Missing publishing configuration');
 	const run = Number(process.env.GITHUB_RUN_NUMBER);
 	if (!Number.isSafeInteger(run) || run < 1) throw new Error('Missing workflow run number');
 	const services = {
 		run,
-		store: storage(bucket),
+		store: storage(bucket, site),
 		isAncestor: (from, to) => spawnSync('git', ['merge-base', '--is-ancestor', from, to]).status === 0,
 		invalidate: () => aws(['cloudfront', 'create-invalidation', '--distribution-id', distribution, '--paths', '/*']),
-		wait: waitForRelease,
+		wait: (sha) => waitForRelease(site, sha),
 	};
 	if (process.env.ROLLBACK) return rollback(process.env.ROLLBACK.trim(), services);
-	await publish(commit, buildFiles(dist, commit), services);
+	await publish(commit, buildFiles(`sites/${site}/dist`, commit), services);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await main();
