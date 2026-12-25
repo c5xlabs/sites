@@ -4,16 +4,6 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
-    inputs:
-      site:
-        description: Site to restore (ignored when commit is blank)
-        type: choice
-        options: [studio, winter]
-        default: studio
-      commit:
-        description: Restore a kept commit (full or unique prefix). Leave blank to build and publish.
-        type: string
-        required: false
 
 permissions:
   contents: read
@@ -36,38 +26,23 @@ jobs:
         id: targets
         env:
           WINTER_SITE: ${{ vars.WINTER_SITE }}
-          RESTORE: ${{ inputs.site }}
-          ROLLBACK: ${{ inputs.commit != '' }}
         run: |
-          if [[ "$ROLLBACK" == false ]]; then
-            RESTORE=''
-          elif [[ "$RESTORE" != studio && "$RESTORE" != winter ]]; then
-            exit 1
-          fi
-          if [[ "$RESTORE" == studio ]]; then
-            echo 'sites=["studio"]' >> "$GITHUB_OUTPUT"
-          elif [[ "$WINTER_SITE" != open ]]; then
+          if [[ "$WINTER_SITE" != open ]]; then
             echo 'Winter was not published: WINTER_SITE is not open.' >> "$GITHUB_STEP_SUMMARY"
-            if [[ -n "$RESTORE" ]]; then exit 1; fi
             echo 'sites=["studio"]' >> "$GITHUB_OUTPUT"
-          elif [[ "$RESTORE" == winter ]]; then
-            echo 'sites=["winter"]' >> "$GITHUB_OUTPUT"
           else
             echo 'sites=["studio","winter"]' >> "$GITHUB_OUTPUT"
           fi
 
   checks:
     needs: hosting
-    if: vars.HOSTING == 'ready' && !inputs.commit
+    if: vars.HOSTING == 'ready'
     uses: ./.github/workflows/ci.yml
     with:
       stage-sites: true
 
   publish:
     needs: [hosting, checks]
-    if: >-
-      ${{ !cancelled() && needs.hosting.result == 'success' && vars.HOSTING == 'ready' &&
-      ((inputs.commit && needs.checks.result == 'skipped') || (!inputs.commit && needs.checks.result == 'success')) }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -86,17 +61,9 @@ jobs:
         with:
           node-version: 22
       - uses: actions/download-artifact@v4
-        if: '!inputs.commit'
         with:
           name: checked-sites
           path: sites
-      - name: Refuse a stale publish retry even after a rollback
-        if: ${{ !inputs.commit && github.run_attempt != '1' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')
-          test "$current" = "$GITHUB_SHA"
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
@@ -105,11 +72,8 @@ jobs:
       - run: node scripts/publish.mjs ${{ matrix.site }}
         env:
           RELEASE: ${{ github.sha }}
-          ROLLBACK: ${{ inputs.commit }}
           WINTER_SITE: ${{ vars.WINTER_SITE }}
           STUDIO_BUCKET: ${{ matrix.site == 'studio' && secrets.STUDIO_BUCKET || '' }}
           STUDIO_DISTRIBUTION_ID: ${{ matrix.site == 'studio' && secrets.STUDIO_DISTRIBUTION_ID || '' }}
           WINTER_BUCKET: ${{ matrix.site == 'winter' && secrets.WINTER_BUCKET || '' }}
           WINTER_DISTRIBUTION_ID: ${{ matrix.site == 'winter' && secrets.WINTER_DISTRIBUTION_ID || '' }}
-      - if: inputs.commit
-        run: echo '${{ matrix.site }} restored. The next merge to the default branch will replace this rollback.' >> "$GITHUB_STEP_SUMMARY"
