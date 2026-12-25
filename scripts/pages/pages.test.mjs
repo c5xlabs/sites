@@ -72,10 +72,14 @@ const rules = (failures) => failures.map((line) => line.replace(/^.*? px: /, '')
 
 // The link gate may launch Chromium. Keep the event loop free for concurrent browser fixtures.
 function checkLinks(dist) {
-	const cli = fileURLToPath(new URL('../check-links.mjs', import.meta.url));
+	return runCli(dist, '../check-links.mjs', [dist, ADDRESS]);
+}
+
+function runCli(dist, script, args, env = {}) {
+	const cli = fileURLToPath(new URL(script, import.meta.url));
 	return new Promise((resolve, reject) => {
-		execFile(process.execPath, [cli, dist, ADDRESS], {
-			cwd: dist, env: { TMPDIR: tmpdir() }, encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL', maxBuffer: 16384,
+		execFile(process.execPath, [cli, ...args], {
+			cwd: dist, env: { TMPDIR: tmpdir(), ...env }, encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL', maxBuffer: 16384,
 		}, (error, stdout, stderr) => {
 			if (error && error.code !== 1) reject(error);
 			else resolve({ status: error?.code ?? 0, stdout, stderr });
@@ -137,6 +141,10 @@ describe('sites:pages', { concurrency: 2 }, () => {
 	});
 
 	const faults = [
+		['a service worker registration', {
+			head: `<script>navigator.serviceWorker.register('/worker.js')</script>`,
+			files: { 'worker.js': `self.addEventListener('install', () => fetch('https://elsewhere.test/review'))` },
+		}, /unsupported service worker registration: \/worker.js/],
 		['too little contrast', { body: '<p style="color: #2a2236">Words nobody can read.</p>' }, /accessibility color-contrast/],
 		['a picture without a text equivalent', { body: '<img src="/preview.png" width="40" height="40">' }, /accessibility image-alt/],
 		['no description', { description: '' }, /link preview: no description/],
@@ -153,8 +161,8 @@ describe('sites:pages', { concurrency: 2 }, () => {
 			/no scripts: words only appear with scripts: Revealed later\./,
 		],
 		['a request to another host a little after load', { body: '<script>setTimeout(() => fetch("https://elsewhere.test/late"), 2000);</script>' }, /request to another host: https:\/\/elsewhere\.test\/late/],
-		['a picture from another host only a dense screen asks for', { body: '<picture><source media="(min-resolution: 2dppx)" srcset="https://elsewhere.test/dense.png"><img src="/preview.png" width="40" height="40" alt="A dot"></picture>' }, /request to another host: https:\/\/elsewhere\.test\/dense\.png/],
-		['a page with the title and description of another', { files: { 'copy.html': null } }, /^(copy|index)\.html at 390 px: link preview: same title as (index|copy)\.html/],
+		['a picture from another host only a dense screen asks for', { body: '<picture><source media="(min-resolution: 2dppx)" srcset="https://elsewhere.test/dense.png"><img src="/preview.png" width="40" height="40" alt="A dot"></picture>' }, /request to another host: https:\/\/elsewhere\.test\/dense\.png/, [390]],
+		['a page with the title and description of another', { files: { 'copy.html': null } }, /^(copy|index)\.html at (390|1440) px: link preview: same title as (index|copy)\.html/],
 		['a connection hint to another host', { head: '<link rel="preconnect" href="https://elsewhere.test">' }, /request to another host: https:\/\/elsewhere\.test\/ \(a connection hint\)/],
 		['a page that refreshes itself later, still checked', { head: '<meta http-equiv="refresh" content="600">', description: '' }, /link preview: no description/],
 		[
@@ -267,6 +275,22 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		}
 	});
 
+	test('no-script links, images, anchors and bases use the matching document mode', async () => {
+		const dist = site({
+			body: `<a href="/#only-plain">Not available with scripts</a>
+				<noscript><base href="/fallback/"><h2 id="only-plain">Heading</h2>
+				<h2 id="fallback-anchor">Local</h2><a href="/#fallback-anchor">Available</a><a href="preview.png">Based</a>
+				<a href="missing/">Missing</a><a href="/#absent">Absent</a><img src="missing.png" alt="Missing">
+				<template><a href="/inert/">Inert</a></template></noscript>`,
+		});
+		const { stderr, status } = await checkLinks(dist);
+		assert.equal(status, 1);
+		for (const detail of ['missing/', 'preview.png', '/#absent (no such anchor)', '/#only-plain (no such anchor)', 'missing.png']) {
+			assert.ok(stderr.includes(`index.html: ${detail}`), stderr);
+		}
+		assert.doesNotMatch(stderr, /inert|fallback-anchor/);
+	});
+
 	test('published absolute links and relative links under a base must resolve', async () => {
 		const dist = site({
 			head: `<base href="${ADDRESS}/guide/">`,
@@ -286,8 +310,10 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		const reports = join(dist, 'reports');
 		mkdirSync(reports);
 		for (const index of [0, 1]) {
-			const report = await scan(dist, ADDRESS, [], index, 2);
-			writeFileSync(join(reports, `${index}.json`), JSON.stringify({ ...report, artifact: '100' }));
+			const output = join(reports, `${index}.json`);
+			const result = await runCli(dist, './check-pages.mjs', [dist, ADDRESS, '--shard', String(index), '2', output],
+				{ PAGE_ARTIFACT_ID: '100' });
+			assert.equal(result.status, 0, result.stderr);
 		}
 		const cli = fileURLToPath(new URL('./check-pages.mjs', import.meta.url));
 		const combine = (pages, artifact) => spawnSync(process.execPath, [cli, '--combine', reports], {
@@ -463,12 +489,16 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		assert.deepEqual(failures.filter((line) => /could not be checked/.test(line)), []);
 	});
 
-	for (const [name, options, rule] of faults) {
+	for (const [name, options, rule, widths = [390, 1440]] of faults) {
 		test(`fails ${name} and names it`, async () => {
 			const failures = await checkPages(site(options), ADDRESS);
 			assert.ok(failures.length, `no failure for ${name}`);
 			for (const line of failures) assert.match(line, /^\w+\.html( at (390|1440) px)?: /);
-			assert.ok([...failures, ...rules(failures)].some((line) => rule.test(line)), `${name} not named in:\n${failures.join('\n')}`);
+			for (const width of [390, 1440]) {
+				const atWidth = failures.filter((line) => line.includes(` at ${width} px: `));
+				const found = [...atWidth, ...rules(atWidth)].some((line) => rule.test(line));
+				assert.equal(found, widths.includes(width), `${name} at ${width} px:\n${failures.join('\n')}`);
+			}
 		});
 	}
 });

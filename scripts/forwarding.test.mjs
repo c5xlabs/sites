@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,9 +15,24 @@ function scratch(t) {
 	return dir;
 }
 
+// Give each manifest entry ordinary content so only the forwarders under test run browser probes.
+// The mounted-site exercise below uses the complete release build.
+function fixture(cwd) {
+	const dist = join(cwd, 'sites/winter/dist');
+	for (const path of text('sites/winter/old-addresses.txt').trim().split('\n')) {
+		const folder = join(dist, 'docs', path);
+		mkdirSync(folder, { recursive: true });
+		writeFileSync(join(folder, 'index.html'), `<title>${path}</title>
+			<meta name="release" content="${process.env.RELEASE || 'development'}">
+			<meta name="description" content="${path}"><link rel="canonical" href="${origin}/docs${path}">
+			<meta property="og:image" content="${origin}/picture.png">`);
+	}
+	writeFileSync(join(dist, 'picture.png'), 'fixture');
+	return dist;
+}
+
 test('the link check names a missing old address even without an incoming link', (t) => {
-	const dist = scratch(t);
-	cpSync('sites/winter/dist', dist, { recursive: true });
+	const dist = fixture(scratch(t));
 	const check = () => spawnSync(process.execPath, ['scripts/check-links.mjs', dist, origin], {
 		encoding: 'utf8', timeout: 30000,
 	});
@@ -31,8 +46,7 @@ test('the link check names a missing old address even without an incoming link',
 
 test('the old-address generator follows immediate refreshes but preserves delayed content', (t) => {
 	const cwd = scratch(t);
-	const docs = join(cwd, 'sites/winter/dist/docs');
-	cpSync('sites/winter/dist/docs', docs, { recursive: true });
+	const docs = join(fixture(cwd), 'docs');
 	writeFileSync(join(docs, 'index.html'), `<meta content="0.0;url='start'" http-equiv="refresh">`);
 	writeFileSync(join(docs, 'start/index.html'), '<meta http-equiv="refresh" content="60;url=/docs/">');
 	writeFileSync(join(docs, 'workspace/index.html'), '<noscript><meta http-equiv="refresh" content="0;url=/docs/start/"></noscript><h1>Workspace</h1>');
@@ -48,8 +62,7 @@ test('the old-address generator follows immediate refreshes but preserves delaye
 
 test('both gates and the old-address generator agree on a script and noscript forwarder', (t) => {
 	const cwd = scratch(t);
-	const dist = join(cwd, 'sites/winter/dist');
-	cpSync('sites/winter/dist', dist, { recursive: true });
+	const dist = fixture(cwd);
 	const file = 'docs/getting-started/index.html';
 	writeFileSync(join(dist, file), `<script>location.replace('/docs/start/' + location.search + location.hash)</script>
 		<noscript><meta http-equiv="refresh" content="0;url=/docs/start/"></noscript>`);
@@ -68,10 +81,33 @@ test('both gates and the old-address generator agree on a script and noscript fo
 	assert.ok(html.includes(`<a href="${target}">`));
 });
 
+test('all consumers reject divergent targets and a downstream script that stops only on arrival', (t) => {
+	const cwd = scratch(t);
+	const dist = fixture(cwd);
+	const file = 'docs/getting-started/index.html';
+	const output = join(cwd, 'old');
+	const run = (script, ...args) => spawnSync(process.execPath, [join(process.cwd(), 'scripts', script), ...args], {
+		cwd, encoding: 'utf8', timeout: 30000, maxBuffer: 65536,
+	});
+	for (const [html, diagnostic] of [
+		[`<script>location.replace('/docs/start/')</script><meta http-equiv="refresh" content="0;url=/docs/workspace/">`, /reached .*start.*instead of .*workspace/],
+		['<meta http-equiv="refresh" content="0;url=/docs/workspace/?from=old">', /could not confirm .*start/],
+	]) {
+		writeFileSync(join(dist, file), html);
+		writeFileSync(join(dist, 'docs/workspace/index.html'), `<script>if (!location.search) location.replace('/docs/start/')</script>
+			<noscript><meta http-equiv="refresh" content="0;url=/docs/start/"></noscript>`);
+		for (const result of [run('check-links.mjs', dist, origin), run('pages/check-pages.mjs', dist, origin, file), run('forward-docs.mjs', output)]) {
+			assert.equal(result.status, 1, result.stderr);
+			assert.ok(result.stderr.includes(`${file}: redirect:`), result.stderr);
+			assert.match(result.stderr, diagnostic);
+		}
+		assert.equal(existsSync(output), false);
+	}
+});
+
 test('a broken listed fallback or reachable hop fails before any forwarding files are written', (t) => {
 	const cwd = scratch(t);
-	const docs = join(cwd, 'sites/winter/dist/docs');
-	cpSync('sites/winter/dist/docs', docs, { recursive: true });
+	const docs = join(fixture(cwd), 'docs');
 	const output = join(cwd, 'old');
 	for (const target of ['/missing-destination/', '/docs/start/']) {
 		writeFileSync(join(docs, 'getting-started/index.html'), `<script>location.replace('${target}')</script>
@@ -90,7 +126,7 @@ test('a broken listed fallback or reachable hop fails before any forwarding file
 
 test('forwarding pages served under /winter-docs/', async (t) => {
 	const dir = scratch(t);
-	execFileSync(process.execPath, ['scripts/forward-docs.mjs', dir], { timeout: 30000 });
+	execFileSync(process.execPath, ['scripts/forward-docs.mjs', dir], { timeout: 180000 });
 	for (const name of ['llms.txt', 'llms-small.txt', 'llms-full.txt']) {
 		assert.equal(text(join(dir, name)), `${origin}/${name}\n`);
 	}

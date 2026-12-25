@@ -152,8 +152,8 @@ async function checkNavigation(browser, site, file, chain, width, javaScriptEnab
 	} catch (error) {
 		const detail = problem ?? failure(`could not confirm ${chain[index] ?? arrival}: ${error.message.split('\n')[0]}`);
 		// A scripted reader remaining on the original document is ordinary fallback content.
-		if (!problem && javaScriptEnabled && index === 1 && page.url() === chain[0] && error.name === 'TimeoutError') {
-			return { stayed: true, detail };
+		if (!problem && javaScriptEnabled && index > 0 && index < chain.length && page.url() === chain[index - 1] && error.name === 'TimeoutError') {
+			return { stayed: page.url(), detail };
 		}
 		return detail;
 	} finally {
@@ -161,21 +161,28 @@ async function checkNavigation(browser, site, file, chain, width, javaScriptEnab
 	}
 }
 
-// Browser audits probe every chain. Other consumers need Chromium only for tentative fallbacks.
+// All consumers probe the complete chain, including the actual query and fragment on each arrival.
 export async function classifyRedirects(dist, site, pages, files = pages, browser) {
 	const { redirects, targets, chains, fallbacks, invalid } = candidates(dist, site, pages, files);
 	const failures = [...invalid.values()];
-	const probes = [...chains].filter(([file]) => browser || fallbacks.has(file)).flatMap(([file, chain]) =>
+	const probes = [...chains].flatMap(([file, chain]) =>
 		WIDTHS.flatMap((width) => [true, false].map((enabled) => ({ file, chain, width, enabled }))));
 	if (probes.length) {
 		const run = (client) => runJobs(probes, ({ file, chain, width, enabled }) =>
 			checkNavigation(client, site, file, chain, width, enabled));
 		const diagnostics = browser ? await run(browser) : await withBrowser(resolve(dist), site, run);
+		// Only a fallback observed staying put at its own address is ordinary content.
+		// A downstream script that stops only for an incoming query is a broken chain.
+		const ordinary = new Set();
+		for (const [index, failure] of diagnostics.entries()) {
+			const { file, chain } = probes[index];
+			if (failure?.stayed === chain[0] && fallbacks.has(file)) ordinary.add(chain[0]);
+		}
 		for (const [index, failure] of diagnostics.entries()) {
 			if (!failure) continue;
 			const { file } = probes[index];
 			failures.push(failure.detail ?? failure);
-			if (!failure.stayed) invalid.set(file, failure);
+			if (!ordinary.has(failure.stayed)) invalid.set(file, failure.detail ?? failure);
 			fallbacks.delete(file);
 		}
 	}

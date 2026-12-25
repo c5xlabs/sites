@@ -52,6 +52,18 @@ async function open(browser, origin, path, width, javaScriptEnabled, fail) {
 
 async function load(context, origin, path, javaScriptEnabled, fail) {
 	const foreign = [];
+	if (javaScriptEnabled) {
+		// Playwright blocks service workers before their requests can be observed. Report attempts too.
+		await context.exposeBinding('reportWorkerRegistration', (_, url) => fail('unsupported service worker registration', url));
+		await context.addInitScript(() => {
+			if (!navigator.serviceWorker) return;
+			const register = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+			navigator.serviceWorker.register = (url, options) => {
+				window.reportWorkerRegistration(String(url));
+				return register(url, options);
+			};
+		});
+	}
 	const page = await context.newPage();
 	// History and fragment changes can move the reader without making a request.
 	const expected = new URL(origin + path).href;

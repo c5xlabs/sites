@@ -28,15 +28,16 @@ including Winter's documentation. Only the two front pages have a speed limit. C
 - The markdown checks cover every `.md` file written here, and skip the generated pages and `.mdx`, which the formatter
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
   can.
-- `sites:links` builds both sites and checks internal links statically, including whether a fragment names an anchor in
-  the destination HTML. For immediate refresh chains, it checks the final URL’s fragment against the final page. It
-  fails on any unresolved link or anchor and on any picture, video, script, style, or font a page loads from another
-  host, naming the page. It does not follow links to another site. For each non-redirect it requires a `release` tag
-  matching `RELEASE` (or `development` without it), a title, a description and a preview picture on the site. Each
-  non-redirect must name its own canonical URL except `404.html`, which must have none. Run both commands with the same
-  `RELEASE` to check a given commit.
-- For a refresh inside `noscript`, `sites:links` uses the same Chromium probes as `sites:pages` before skipping
-  metadata. Both widths must forward with scripts on and off. These probes need `tool:chromium` and `openssl`.
+- `sites:links` builds both sites and checks internal links in the parsed HTML with scripts enabled and blocked. It
+  resolves each link against that mode’s base and checks fragments against the destination HTML in the same mode. For
+  immediate refresh chains, it checks the final URL’s fragment against the final page. It fails on any unresolved link
+  or anchor and on any picture, video, script, style, or font a page loads from another host, naming the page. It does
+  not follow links to another site. For each non-redirect it requires a `release` tag matching `RELEASE` (or
+  `development` without it), a title, a description and a preview picture on the site. Each non-redirect must name its
+  own canonical URL except `404.html`, which must have none. Run both commands with the same `RELEASE` to check a given
+  commit.
+- For every immediate refresh chain, `sites:links` and the old-address generator use the same Chromium probes as
+  `sites:pages`. Both widths must forward with scripts on and off. These probes need `tool:chromium` and `openssl`.
 - The page, speed, and page-test checks need `tool:chromium`. Each check takes the site to check: its built directory,
   and for `sites:pages` its address, then optionally the pages to check, as files of the directory.
 - `sites:pages` reports the number checked, which must equal the number of HTML files built for a full run. An immediate
@@ -53,10 +54,10 @@ including Winter's documentation. Only the two front pages have a speed limit. C
   enabled (axe does not audit `noscript` content); a missing title or description, or one another page has; a preview
   picture that is not on the site's address or that Chromium cannot load and decode (five seconds for decoding); a
   request to another host during load and scrolling with scripts on or blocked, or during three more seconds with
-  scripts on; and a word or link that is hidden, transparent, or missing with scripts blocked but seen with them. It
-  does not see a request made later or as the page closes, words a script moves on screen, or words in an element marked
-  `data-scripted` for intentional script-only controls. Each failure names the page, the rule and, for a viewport check,
-  the width.
+  scripts on; an attempt to register a service worker (blocked because its requests escape the page audit); and a word
+  or link that is hidden, transparent, or missing with scripts blocked but seen with them. It does not see a request
+  made later or as the page closes, words a script moves on screen, or words in an element marked `data-scripted` for
+  intentional script-only controls. Each failure names the page, the rule and, for a viewport check, the width.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
 - `sites:pages-test` exercises representative faults including contrast, missing alt text, duplicate previews, off-site
@@ -73,10 +74,11 @@ including Winter's documentation. Only the two front pages have a speed limit. C
   recorded copy. Without a build, restore by commit or unique prefix must preserve upload order, headers and saved
   copies. Unknown, incomplete and ambiguous targets must fail before any write and list available releases newest first.
 - The link check also requires every [old address](../documentation.md#old-addresses) under `/docs/`. The forwarding
-  test removes one from a copy of the build and checks the diagnostic. It also gives both gates and the generator the
-  same script and `noscript` forwarder and checks that all four generated links point directly to the final page. With
-  `tool:chromium` it opens pages under `/winter-docs/` with scripts on and off, checking direct destinations, query and
-  section with scripts, and the not-found link. It answers destination requests locally.
+  test removes one from a fixture built from the address list and checks the diagnostic. It also gives both gates and
+  the generator the same script and `noscript` forwarder and checks that all four generated links point directly to the
+  final page. It rejects a script that disagrees with a refresh and a chain that stops only on the incoming query. On
+  the full build, with `tool:chromium` it opens pages under `/winter-docs/` with scripts on and off, checking direct
+  destinations, query and section with scripts, and the not-found link. It answers destination requests locally.
 - The imported-pages check stages the working tree, so run it on a clean one. It needs network access and `winter` on
   the `PATH`, and fails when a generated page was edited by hand or a pin moved without an import.
 

@@ -23,8 +23,10 @@ const decode = (text) => text.replaceAll('&amp;', '&').replaceAll('&#38;', '&');
 const html = new Map(pages.map((page) => [page, readFileSync(join(dist, page), 'utf8')]));
 const { redirects, targets, failures } = await classifyRedirects(dist, origin, new Set(pages));
 // Read actual attributes once, excluding comments, script text and inert template contents.
-const documents = new Map();
-function documentOf(page) {
+const modes = [true, false];
+const cache = new Map(modes.map((mode) => [mode, new Map()]));
+function documentOf(page, scriptingEnabled) {
+	const documents = cache.get(scriptingEnabled);
 	if (!documents.has(page)) {
 		const ids = new Set();
 		const links = [];
@@ -40,7 +42,7 @@ function documentOf(page) {
 			}
 			for (const child of node.childNodes ?? []) visit(child);
 		}
-		visit(parse(html.get(page)));
+		visit(parse(html.get(page), { scriptingEnabled }));
 		const own = new URL(`/${page.replace(/(^|\/)index\.html$/, '$1')}`, origin);
 		documents.set(page, { ids, links, url: URL.parse(base ?? '', own) ?? own });
 	}
@@ -83,9 +85,9 @@ if (origin === winter) {
 		if (!html.has(`docs${path}index.html`)) broken.push(`old address ${path}: missing /docs${path}`);
 	}
 }
-let checked = 0;
+const checked = new Set();
 for (const page of pages) {
-	const { links, url } = documentOf(page);
+	const { url } = documentOf(page, true);
 	const text = html.get(page);
 	const loaded = [
 		...[...text.matchAll(LOADED)].flatMap(([tag]) => attributes(tag, 'src|srcset|poster|data|href|xlink:href')),
@@ -101,24 +103,27 @@ for (const page of pages) {
 			for (const raw of raws) foreign.push(`${page}: ${raw} (on another host, in ${file})`);
 		}
 	}
-	const refresh = targets.get(page);
-	// Refresh URLs have already been decoded by the HTML parser.
-	const local = [];
-	if (refresh) local.push({ raw: refresh.pathname + refresh.hash, target: refresh });
-	for (const raw of links) {
-		// Help text holds placeholders such as `http://HOST:PORT`, which are no address at all.
-		const target = URL.parse(raw, url);
-		if (target?.origin === origin) local.push({ raw, target });
-	}
-	for (const { raw, target } of local) {
-		checked += 1;
-		const file = join(dist, hostedFile(target.pathname));
-		if (!existsSync(file) || !statSync(file).isFile()) {
-			broken.push(`${page}: ${raw}`);
-		} else if (target.hash && file.endsWith('.html')) {
-			const id = decodeURIComponent(target.hash.slice(1));
-			const key = file.slice(join(dist, '/').length);
-			if (id !== '_top' && !documentOf(key).ids.has(id)) broken.push(`${page}: ${raw} (no such anchor)`);
+	for (const mode of modes) {
+		const { links, url } = documentOf(page, mode);
+		const refresh = targets.get(page);
+		// Refresh URLs have already been decoded by the HTML parser.
+		const local = [];
+		if (refresh) local.push({ raw: refresh.pathname + refresh.hash, target: refresh });
+		for (const raw of links) {
+			// Help text holds placeholders such as `http://HOST:PORT`, which are no address at all.
+			const target = URL.parse(raw, url);
+			if (target?.origin === origin) local.push({ raw, target });
+		}
+		for (const { raw, target } of local) {
+			checked.add(JSON.stringify([page, raw, target.href]));
+			const file = join(dist, hostedFile(target.pathname));
+			if (!existsSync(file) || !statSync(file).isFile()) {
+				broken.push(`${page}: ${raw}`);
+			} else if (target.hash && file.endsWith('.html')) {
+				const id = decodeURIComponent(target.hash.slice(1));
+				const key = file.slice(join(dist, '/').length);
+				if (id !== '_top' && !documentOf(key, mode).ids.has(id)) broken.push(`${page}: ${raw} (no such anchor)`);
+			}
 		}
 	}
 }
@@ -153,7 +158,7 @@ for (const page of pages) {
 
 for (const line of new Set([...broken, ...foreign])) console.error(line);
 console.log(
-	`${dist}: ${checked} internal links on ${pages.length} pages, ${heads} heads, release ${release}, `
+	`${dist}: ${checked.size} distinct internal links on ${pages.length} pages, ${heads} heads, release ${release}, `
 		+ `${new Set(broken).size} broken, ${new Set(foreign).size} resources on another host`,
 );
 process.exit(broken.length || foreign.length ? 1 : 0);
