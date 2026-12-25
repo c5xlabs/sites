@@ -1,0 +1,130 @@
+// `sites:pages-test`: the page and speed checks fail a page for each fault the spec names, and pass one without it.
+// Run with `node --test scripts/pages/pages.test.mjs`.
+import assert from 'node:assert/strict';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, test } from 'node:test';
+import { checkPages } from './check-pages.mjs';
+import { measureSpeed } from './check-speed.mjs';
+
+const ADDRESS = 'https://example.test';
+const PICTURE = new URL('../../sites/studio/src/images/winter-900.avif', import.meta.url);
+// A 1×1 PNG, enough for a preview picture that loads.
+const PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+	'base64',
+);
+
+const roots = [];
+after(() => roots.forEach((root) => rmSync(root, { recursive: true, force: true })));
+
+/** A built site of one page. Each option swaps one part of a page that passes for a faulty one. */
+function site(options = {}) {
+	const {
+		description = '<meta name="description" content="A page that passes every check.">',
+		preview = `<meta property="og:image" content="${ADDRESS}/preview.png">`,
+		head = '',
+		body = '<p>Words a reader can read.</p>',
+		writePreview = true,
+		files = {},
+	} = options;
+	const dist = mkdtempSync(join(tmpdir(), 'sites-pages-'));
+	roots.push(dist);
+	writeFileSync(
+		join(dist, 'index.html'),
+		`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>A fixture page</title>
+${description}
+${preview}
+${head}
+<style>body { background: #0c0616; color: #f2eefa; font: 18px/1.5 sans-serif; margin: 0; padding: 24px; } a { color: #ffc82e; }</style>
+</head>
+<body>
+<main>
+<h1>A fixture page</h1>
+<a href="/">Home</a>
+${body}
+</main>
+</body>
+</html>
+`,
+	);
+	if (writePreview) writeFileSync(join(dist, 'preview.png'), PNG);
+	// A file given as `null` is a copy of the page.
+	for (const [name, text] of Object.entries(files)) {
+		writeFileSync(join(dist, name), text ?? readFileSync(join(dist, 'index.html')));
+	}
+	return dist;
+}
+
+const rules = (failures) => failures.map((line) => line.replace(/^.*? px: /, ''));
+
+describe('sites:pages', () => {
+	test('passes a page without faults', async () => {
+		assert.deepEqual(await checkPages(site(), ADDRESS), []);
+	});
+
+	const faults = [
+		['too little contrast', { body: '<p style="color: #2a2236">Words nobody can read.</p>' }, /accessibility color-contrast/],
+		['a picture without a text equivalent', { body: '<img src="/preview.png" width="40" height="40">' }, /accessibility image-alt/],
+		['no description', { description: '' }, /link preview: no description/],
+		['a preview picture that is missing', { writePreview: false }, /link preview: preview picture .* does not load \(404/],
+		['a request to another host', { head: '<link rel="stylesheet" href="https://elsewhere.test/style.css">' }, /request to another host: https:\/\/elsewhere\.test\/style\.css/],
+		['a request to another host with scripts blocked', { body: '<noscript><img src="https://elsewhere.test/t.gif" alt=""></noscript>' }, /request to another host: https:\/\/elsewhere\.test\/t\.gif \(with scripts blocked\)/],
+		['a lazy picture from another host', { body: '<div style="height: 4000px"></div><img src="https://elsewhere.test/late.png" loading="lazy" alt="Late">' }, /request to another host: https:\/\/elsewhere\.test\/late\.png/],
+		['words only a script reveals', { body: '<p id="late" style="opacity: 0">Revealed later.</p><script>document.getElementById("late").style.opacity = 1;</script>' }, /no scripts: words only appear with scripts: Revealed later\./],
+		['a request to another host a little after load', { body: '<script>setTimeout(() => fetch("https://elsewhere.test/late"), 2000);</script>' }, /request to another host: https:\/\/elsewhere\.test\/late/],
+		['a picture from another host only a dense screen asks for', { body: '<picture><source media="(min-resolution: 2dppx)" srcset="https://elsewhere.test/dense.png"><img src="/preview.png" width="40" height="40" alt="A dot"></picture>' }, /request to another host: https:\/\/elsewhere\.test\/dense\.png/],
+		['a page with the title and description of another', { files: { 'copy.html': null } }, /^(copy|index)\.html: link preview: same title as (index|copy)\.html/],
+		['a connection hint to another host', { head: '<link rel="preconnect" href="https://elsewhere.test">' }, /request to another host: https:\/\/elsewhere\.test\/ \(a connection hint\)/],
+		['a page that refreshes itself later, still checked', { head: '<meta http-equiv="refresh" content="600">', description: '' }, /link preview: no description/],
+		[
+			'a link that only a script adds',
+			{ body: '<script>const a = document.createElement("a"); a.href = "/later"; a.textContent = "Later"; document.querySelector("main").append(a);</script>' },
+			/no scripts: link to .*\/later only appears with scripts/,
+		],
+	];
+	test('skips a redirect page', async () => {
+		const redirect = '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><title>Redirecting</title>';
+		assert.deepEqual(await checkPages(site({ files: { 'old.html': redirect } }), ADDRESS), []);
+	});
+
+	test('still checks a page whose picture has a malformed address', async () => {
+		const failures = await checkPages(site({ body: '<img src="/100%.png" width="40" height="40" alt="A dot">' }), ADDRESS);
+		assert.deepEqual(failures.filter((line) => /could not be checked/.test(line)), []);
+	});
+
+	for (const [name, options, rule] of faults) {
+		test(`fails ${name} and names it`, async () => {
+			const failures = await checkPages(site(options), ADDRESS);
+			assert.ok(failures.length, `no failure for ${name}`);
+			for (const line of failures) assert.match(line, /^\w+\.html( at (390|1440) px)?: /);
+			assert.ok([...failures, ...rules(failures)].some((line) => rule.test(line)), `${name} not named in:\n${failures.join('\n')}`);
+		});
+	}
+});
+
+describe('sites:speed', () => {
+	/** A front page whose main content is one large picture. */
+	const pictured = () => {
+		const dist = site({ body: '<img src="/main.avif" width="900" height="500" alt="The main picture." style="width: 100%; height: auto">' });
+		copyFileSync(PICTURE, join(dist, 'main.avif'));
+		return dist;
+	};
+
+	test('passes the page when its main picture arrives at once', async () => {
+		const { median, passed } = await measureSpeed(pictured());
+		assert.ok(passed, `main content in ${median} ms`);
+	});
+
+	test('fails the page when its main picture is delayed by three seconds', async () => {
+		const { median, passed } = await measureSpeed(pictured(), { delays: { '/main.avif': 3000 } });
+		assert.ok(!passed, `main content in ${median} ms despite the delay`);
+	});
+});

@@ -87,6 +87,31 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  pages:
+    name: Pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test the checks
+        run: npm run test:pages
+      # Only the studio site is published so far.
+      - name: Build the studio site
+        run: npm run build --workspace @c5xlabs/studio
+      - name: Check the studio pages
+        run: npm run check:pages -- sites/studio/dist https://c5xlabs.com
+      - name: Check the studio front page's speed
+        run: npm run check:speed -- sites/studio/dist
+
   imported:
     name: Imported pages
     runs-on: ubuntu-latest

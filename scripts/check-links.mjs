@@ -31,7 +31,7 @@ const idsOf = (page) => {
 // A tag runs to the first `>` outside a quoted value.
 const TAG = String.raw`(?:[^>"']|"[^"]*"|'[^']*')*>`;
 const LOADED = new RegExp(String.raw`<(?:img|image|video|audio|source|track|iframe|embed|object|input|script|use|feImage)\b${TAG}`, 'gi');
-const LOADED_LINK = /\brel=["']?[^"'>]*\b(?:stylesheet|preload|modulepreload|prefetch|icon|apple-touch-icon|manifest)\b/i;
+const LOADED_LINK = /\brel=["']?[^"'>]*\b(?:stylesheet|preload|modulepreload|prefetch|icon|apple-touch-icon|manifest|preconnect|dns-prefetch)\b/i;
 const attributes = (tag, names) =>
 	[...tag.matchAll(new RegExp(String.raw`\s(${names})=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))`, 'gi'))].flatMap(([, name, ...values]) => {
 		const value = values.find((v) => v !== undefined);

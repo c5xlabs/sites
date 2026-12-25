@@ -6,16 +6,20 @@ The verification methods for a change to this repository.
 
 Run from the repository root, after `npm install`.
 
-| Method                  | Command                                                                 |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `sites:markdown-format` | `npx --yes dprint@0.55.2 check`                                         |
-| `sites:markdown-lint`   | `uvx rumdl@0.2.54 check .`                                              |
-| `sites:links`           | `npm run build && npm run check:links`                                  |
-| `sites:publish-test`    | `npm run test:publish`                                                  |
-| `sites:forwarding-test` | `npm run build && npm run test:forwarding`                              |
-| `sites:imported-pages`  | `npm run sync && git add --all && git diff --cached --exit-code --stat` |
+| Method                  | Command                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `sites:markdown-format` | `npx --yes dprint@0.55.2 check`                                                 |
+| `sites:markdown-lint`   | `uvx rumdl@0.2.54 check .`                                                      |
+| `sites:links`           | `npm run build && npm run check:links`                                          |
+| `sites:publish-test`    | `npm run test:publish`                                                          |
+| `sites:forwarding-test` | `npm run build && npm run test:forwarding`                                      |
+| `sites:imported-pages`  | `npm run sync && git add --all && git diff --cached --exit-code --stat`         |
+| `sites:pages`           | `npm run build && npm run check:pages -- sites/studio/dist https://c5xlabs.com` |
+| `sites:speed`           | `npm run build && npm run check:speed -- sites/studio/dist`                     |
+| `sites:pages-test`      | `npm run test:pages`                                                            |
 
-[CI](../../.github/workflows/ci.yml) runs all six on every push and pull request. Change a tool version in both files.
+[CI](../../.github/workflows/ci.yml) runs them all on every push and pull request, the page and speed checks on the
+studio site only, because Winter's is not published yet. Change a tool version in both files.
 
 - The markdown checks cover every `.md` file written here, and skip the generated pages and `.mdx`, which the formatter
   does not own. `npx --yes dprint@0.55.2 fmt` applies the format, and `uvx rumdl@0.2.54 check . --fix` the lint fixes it
@@ -25,6 +29,18 @@ Run from the repository root, after `npm install`.
   to another site. It also fails when a page's `release` tag differs from `RELEASE`, or `development` without it, and
   when a page lacks a title, a description, its own canonical address on its site's domain, or a preview picture that is
   a file of its own site. Run both commands with the same `RELEASE` to check a given commit.
+- The page, speed, and page-test checks need `tool:chromium`. Each check takes the site to check: its built directory,
+  and for `sites:pages` its address.
+- `sites:pages` opens every page but a redirect in Chromium, dark, at 390 pixels wide on a dense phone screen and at
+  1440, and fails on any WCAG 2.2 A or AA violation axe finds; a missing title or description, or one another page has;
+  a preview picture that is not on the site's address or does not load from the site; a request to another host while
+  the page loads, scrolls to its end, and stays open three seconds more, with scripts on or blocked; and a word or link
+  that is hidden, transparent, or missing with scripts blocked but seen with them. It does not see a request made later
+  or as the page closes, or words a script moves on screen. Each failure names the page, the width, and the rule.
+- `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
+  page loads, and fails when the median largest contentful paint is over 2.5 s.
+- `sites:pages-test` gives `sites:pages` a page for each fault it must catch, and `sites:speed` a page whose main
+  picture is delayed by three seconds.
 - The publish test requires Python 3 for a stand-in `aws` command. In preview mode it checks both PR folders,
   revalidation, paginated cleanup, and waiting for invalidation, including a failed wait. In production it checks that
   only studio files are uploaded, in order and with the right headers, that a failed upload stops before deletion, and
@@ -78,11 +94,12 @@ Owed after changing a page, its design, or a site's configuration. In the site `
 changed page at 390 and 1440 pixels wide, with scripts on and off, and with reduced motion requested. A pass shows its
 words, links, and pictures as intended each time; a designed page matches the pictures in its `design/` folder.
 
-**Gap**: no command checks accessibility or speed, or how a chat or social site renders a link preview.
+**Gap**: no command checks how a chat or social site renders a link preview, only that its parts are there.
 
 ## Tools
 
-`tool:chromium` — `npx playwright install chromium --only-shell` installs the browser for the forwarding test.
+`tool:chromium` — `npx playwright install chromium` installs the browser for the forwarding test and the page checks.
+`sites:speed` needs the full browser, not only `--only-shell`.
 
 `tool:dev-server` — `npm run dev:studio` or `npm run dev:winter` serves a site locally and reloads on a change.
 

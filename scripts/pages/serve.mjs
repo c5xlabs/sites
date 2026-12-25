@@ -1,0 +1,62 @@
+// Serves a built site on a free local port, as its host would: a directory answers with its `index.html`, and a
+// missing address with `404.html` and status 404.
+// `delays` maps a path to the milliseconds its response waits, so a test can hold back one file.
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, normalize } from 'node:path';
+
+const TYPES = {
+	'.html': 'text/html; charset=utf-8',
+	'.css': 'text/css',
+	'.js': 'text/javascript',
+	'.mjs': 'text/javascript',
+	'.json': 'application/json',
+	'.svg': 'image/svg+xml',
+	'.png': 'image/png',
+	'.jpg': 'image/jpeg',
+	'.jpeg': 'image/jpeg',
+	'.webp': 'image/webp',
+	'.avif': 'image/avif',
+	'.gif': 'image/gif',
+	'.ico': 'image/x-icon',
+	'.woff2': 'font/woff2',
+	'.woff': 'font/woff',
+	'.txt': 'text/plain; charset=utf-8',
+	'.xml': 'application/xml',
+};
+
+/** Starts the server. Resolves to its `origin` and a `close` function. */
+export async function serve(dist, { delays = {} } = {}) {
+	const server = createServer((request, response) => {
+		let path;
+		try {
+			path = decodeURIComponent(new URL(request.url, 'http://site').pathname);
+		} catch {
+			response.writeHead(400).end();
+			return;
+		}
+		let file = join(dist, normalize(path));
+		if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+		let status = 200;
+		if (!file.startsWith(dist) || !existsSync(file)) {
+			file = join(dist, '404.html');
+			status = 404;
+		}
+		const send = () => {
+			if (!existsSync(file)) {
+				response.writeHead(404).end();
+				return;
+			}
+			response.writeHead(status, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+			createReadStream(file).pipe(response);
+		};
+		const delay = delays[path];
+		if (delay) setTimeout(send, delay);
+		else send();
+	});
+	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+	return {
+		origin: `http://127.0.0.1:${server.address().port}`,
+		close: () => new Promise((resolve) => server.close(resolve)),
+	};
+}
