@@ -73,13 +73,14 @@ tag at <https://c5xlabs.com/> names it within ten minutes.
   `checked-sites`; comparison uses shard reports. Do not rerun the whole Publish workflow: the release job cannot upload
   `studio` twice in a run. If the release job must run again or a required artifact has expired, start a fresh Publish
   run on `master`.
-- For a failed deployment, retry the deployment job with its original `studio` artifact (kept for one day). After
+- For a failed normal publish, retry the deployment job with its original `studio` artifact (kept for one day). After
   expiry, start a fresh run on `master`.
-- Retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish runs even at that tip.
-  To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
+- For normal publishing, retry only the current tip of `master`. After a rollback, the workflow refuses earlier publish
+  runs even at that tip. To publish again, merge a new commit or deliberately start a fresh run with **commit** blank.
 - Keep the publish workflow's run numbering intact. Before changing live files, every publish or restore records its run
-  number in the private `studio-deployment-run` object. Retry a failed restore only if no later deployment has started
-  changing live files. Otherwise, start a new restore if you still want to replace the newer release.
+  number in the private `studio-deployment-run` object. A rollback uses the saved release, not the `studio` artifact.
+  Retry a failed restore with the same **commit** only if no later deployment has started changing live files.
+  Otherwise, start a new restore with that **commit** if you still want to replace the newer release.
 - A recorded release can be retried only with identical files. If a rebuild differs, use the original artifact or
   publish a new commit.
 - If a rebuild drops a path from an unfinished copy, the workflow removes that unrecorded copy and stops before

@@ -48,18 +48,19 @@ jobs:
       - run: npm run test:publish
       - name: Build
         run: npm run build
+      - run: npx playwright install --with-deps chromium
       - name: Check links
         run: npm run check:links
       - name: Check old documentation addresses
-        run: |
-          npx playwright install --with-deps chromium
-          npm run test:forwarding
+        run: npm run test:forwarding
       - name: Test the page checks
         run: npm run test:pages
 
   # Start the shards as soon as the release is ready, independently of the development build and its fixtures.
   release:
     name: Release build
+    outputs:
+      artifact: ${{ steps.sites.outputs.artifact-id }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,18 +75,18 @@ jobs:
         run: npm run build
         env:
           RELEASE: ${{ env.CHECK_SHA }}
+      - run: npx playwright install --with-deps chromium --only-shell
       - name: Check links with a release
         run: npm run check:links
         env:
           RELEASE: ${{ env.CHECK_SHA }}
-      - if: inputs.preview-sha
-        run: npx playwright install --with-deps chromium --only-shell
       - name: Check forwarding on the preview release
         if: inputs.preview-sha
         run: npm run test:forwarding
         env:
           RELEASE: ${{ env.CHECK_SHA }}
       - uses: actions/upload-artifact@v4
+        id: sites
         with:
           name: ${{ inputs.preview-sha && 'preview' || 'checked-sites' }}
           overwrite: true
@@ -122,7 +123,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.preview-sha && 'preview' || 'checked-sites' }}
+          artifact-ids: ${{ needs.release.outputs.artifact }}
+          merge-multiple: true
           path: sites
       - name: Check the studio pages
         run: npm run check:pages -- sites/studio/dist https://c5xlabs.com
@@ -151,11 +153,14 @@ jobs:
       - run: npx playwright install --with-deps chromium --only-shell
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.preview-sha && 'preview' || 'checked-sites' }}
+          artifact-ids: ${{ needs.release.outputs.artifact }}
+          merge-multiple: true
           path: sites
       - run: >-
           npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com
           --shard ${{ matrix.index }} ${{ strategy.job-total }} pages-${{ matrix.index }}.json
+        env:
+          PAGE_ARTIFACT_ID: ${{ needs.release.outputs.artifact }}
       - uses: actions/upload-artifact@v4
         with:
           name: pages-${{ matrix.index }}

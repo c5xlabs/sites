@@ -7,6 +7,7 @@
 // preview picture on that domain that the site serves.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { parse } from 'parse5';
 import { hostedFile } from './pages/addresses.mjs';
 import { checkRedirects } from './pages/redirects.mjs';
 import { addresses, manifest, winter } from './old-addresses.mjs';
@@ -20,11 +21,24 @@ const pages = files.filter((file) => file.endsWith('.html'));
 if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 const decode = (text) => text.replaceAll('&amp;', '&').replaceAll('&#38;', '&');
 const html = new Map(pages.map((page) => [page, readFileSync(join(dist, page), 'utf8')]));
-const { redirects, targets, failures } = checkRedirects(dist, origin, new Set(pages), pages);
+const forwarding = checkRedirects(dist, origin, new Set(pages), pages);
+if (forwarding.fallbacks.size) {
+	const { verifyFallbacks } = await import('./pages/check-pages.mjs');
+	await verifyFallbacks(dist, origin, forwarding);
+}
+const { redirects, targets, failures } = forwarding;
 const ids = new Map();
 const idsOf = (page) => {
 	if (!ids.has(page)) {
-		ids.set(page, new Set([...html.get(page).matchAll(/\sid="([^"]+)"/g)].map((match) => decode(match[1]))));
+		// Parse once: comments, raw script text and the separate contents of templates are not anchors.
+		const anchors = new Set();
+		function visit(node) {
+			const id = node.attrs?.find((attr) => attr.name === 'id');
+			if (id) anchors.add(id.value);
+			for (const child of node.childNodes ?? []) visit(child);
+		}
+		visit(parse(html.get(page)));
+		ids.set(page, anchors);
 	}
 	return ids.get(page);
 };
@@ -85,12 +99,15 @@ for (const page of pages) {
 	}
 	const links = [...text.matchAll(/<(?:a|img|link|script|source)\b[^>]*?\s(?:href|src)="([^"]*)"/g)];
 	const refresh = targets.get(page);
-	if (refresh) links.push([null, refresh.pathname + refresh.hash]);
+	// Refresh URLs have already been decoded by the HTML parser.
+	const local = [];
+	if (refresh) local.push({ raw: refresh.pathname + refresh.hash, target: refresh });
 	for (const [, raw] of links) {
 		// Help text holds placeholders such as `http://HOST:PORT`, which are no address at all.
-		if (!URL.canParse(decode(raw), url)) continue;
-		const target = new URL(decode(raw), url);
-		if (target.host !== 'site') continue;
+		const target = URL.parse(decode(raw), url);
+		if (target?.host === 'site') local.push({ raw, target });
+	}
+	for (const { raw, target } of local) {
 		checked += 1;
 		const file = join(dist, hostedFile(target.pathname));
 		if (!existsSync(file) || !statSync(file).isFile()) {

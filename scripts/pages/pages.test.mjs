@@ -1,7 +1,7 @@
 // `sites:pages-test`: representative page and speed faults, plus passing controls.
 // Run with `node --test scripts/pages/pages.test.mjs`.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -69,6 +69,19 @@ ${body}
 }
 
 const rules = (failures) => failures.map((line) => line.replace(/^.*? px: /, ''));
+
+// The link gate may launch Chromium. Keep the event loop free for concurrent browser fixtures.
+function checkLinks(dist) {
+	const cli = fileURLToPath(new URL('../check-links.mjs', import.meta.url));
+	return new Promise((resolve, reject) => {
+		execFile(process.execPath, [cli, dist, ADDRESS], {
+			cwd: dist, env: { TMPDIR: tmpdir() }, encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL', maxBuffer: 16384,
+		}, (error, stdout, stderr) => {
+			if (error && error.code !== 1) reject(error);
+			else resolve({ status: error?.code ?? 0, stdout, stderr });
+		});
+	});
+}
 
 async function combineFailure(dist) {
 	const reports = join(dist, 'reports');
@@ -157,6 +170,7 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		writeFileSync(join(dist, file), readFileSync(join(dist, 'index.html'), 'utf8').replace(/<meta name="description".*>/, ''));
 		const reports = await Promise.all([0, 1].map((index) => scan(dist, ADDRESS, [], index, 2)));
 		assert.throws(() => summarize(reports.slice(1)), /Incomplete/);
+		assert.throws(() => summarize([{ ...reports[0], artifact: '123' }, { ...reports[1], artifact: '456' }]), /different release artifacts/);
 		const missingDesktop = { ...reports[0], results: reports[0].results.filter(({ width }) => width !== 1440) };
 		assert.throws(() => summarize([missingDesktop, reports[1]]), /Incomplete .*1440 px/);
 		assert.throws(() => summarize([...reports, reports[0]]), /overlapping/);
@@ -262,17 +276,15 @@ describe('sites:pages', { concurrency: 2 }, () => {
 			mkdirSync(join(dist, folder));
 			writeFileSync(join(dist, folder, 'index.html'), `<meta http-equiv="refresh" content="0;url=${target}">`);
 		}
-		const cli = fileURLToPath(new URL('../check-links.mjs', import.meta.url));
-		const links = () => spawnSync(process.execPath, [cli, dist, ADDRESS], {
-			cwd: dist, env: {}, encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL', maxBuffer: 16384,
-		});
-		const valid = links();
+		const valid = await checkLinks(dist);
 		assert.equal(valid.status, 0, valid.stderr);
 		assert.deepEqual(await checkPages(dist, ADDRESS, ['old/index.html', 'middle/index.html']), []);
 		const page = join(dist, 'index.html');
-		writeFileSync(page, readFileSync(page, 'utf8').replace('id="intro"', 'id="other"'));
+		const original = readFileSync(page, 'utf8');
+		writeFileSync(page, original.replace('id="intro"', 'id="other"')
+			+ '<!-- <p id="intro"> --><template><p id="intro"></p></template><script>const markup = `<p id="intro">`</script>');
 		writeFileSync(join(dist, 'later.html'), '<meta http-equiv="refresh" content="60;url=/#intro">');
-		const missing = links();
+		const missing = await checkLinks(dist);
 		assert.equal(missing.status, 1);
 		assert.ok(missing.stderr.includes('index.html: #intro (no such anchor)'));
 		assert.ok(missing.stderr.includes('later.html: /#intro (no such anchor)'));
@@ -281,7 +293,22 @@ describe('sites:pages', { concurrency: 2 }, () => {
 		}
 	});
 
-	test('the link checker requires metadata on inert, fallback and delayed refresh pages', () => {
+	test('both gates accept a confirmed fallback and a once-decoded fragment', async () => {
+		const dist = site({
+			head: `<meta name="release" content="development"><link rel="canonical" href="${ADDRESS}/">`,
+			body: '<h2 id="x&amp;amp;y">Introduction</h2>',
+			files: {
+				'paired.html': `<script>location.replace('/#x&amp;y')</script>
+					<noscript><meta http-equiv="refresh" content="0;url=/#x&amp;amp;y"></noscript>`,
+			},
+		});
+		const result = await checkLinks(dist);
+		assert.equal(result.status, 0, result.stderr);
+		assert.match(result.stdout, /2 pages, 1 heads/);
+		assert.deepEqual(summarize([await scan(dist, ADDRESS)]), { total: 2, redirects: 1, failures: [] });
+	});
+
+	test('the link checker requires metadata on inert, fallback and delayed refresh pages', async () => {
 		const dist = site({ files: {
 			'inert.html': '<template><meta http-equiv="refresh" content="0;url=/absent/"></template>',
 			'nested.html': '<body><noscript><div><meta http-equiv="refresh" content="0;url=/"></div></noscript>',
@@ -289,16 +316,15 @@ describe('sites:pages', { concurrency: 2 }, () => {
 			'later.html': '<meta http-equiv="refresh" content="10;url=/missing/">',
 			'old.html': '<base href="/absent/"><meta http-equiv="refresh" content="0;url=index.html">',
 		} });
-		const cli = fileURLToPath(new URL('../check-links.mjs', import.meta.url));
-		const result = spawnSync(process.execPath, [cli, dist, ADDRESS], {
-			cwd: dist, env: {}, encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL', maxBuffer: 16384,
-		});
-		assert.ifError(result.error);
+		const result = await checkLinks(dist);
 		assert.equal(result.status, 1);
 		assert.match(result.stderr, /inert.html: release says/);
 		assert.match(result.stderr, /ordinary.html: release says/);
 		assert.match(result.stderr, /nested.html: release says/);
 		assert.match(result.stderr, /ordinary.html: canonical address/);
+		const report = await scan(dist, ADDRESS, ['ordinary.html']);
+		assert.deepEqual(report.redirects, []);
+		assert.ok(summarize([report]).failures.some((line) => line.includes('ordinary.html at 390 px: link preview: no title')));
 		assert.doesNotMatch(result.stderr, /inert.html: .*absent/);
 		assert.match(result.stderr, /later.html: release says/);
 		assert.ok(result.stderr.includes('later.html: /missing/'));

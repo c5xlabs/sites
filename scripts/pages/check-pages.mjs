@@ -293,6 +293,50 @@ async function runJobs(jobs, run) {
 	return results;
 }
 
+async function withBrowser(dist, site, run) {
+	// Keep the real document origin and let Chromium handle HTTP redirects. Only this browser
+	// maps the declared host to the local build. All other DNS lookups fail closed.
+	const { hostname, protocol } = new URL(site);
+	const server = await serve(dist, { secure: protocol === 'https:' });
+	const browser = await chromium.launch({ args: [
+		`--host-resolver-rules=MAP ${hostname} ${new URL(server.origin).host}, MAP * ~NOTFOUND`,
+		'--no-proxy-server',
+	] }).catch(async (error) => {
+		await server.close();
+		throw error;
+	});
+	try {
+		return await run(browser, server);
+	} finally {
+		await browser.close();
+		await server.close();
+	}
+}
+
+async function verifyChains(browser, site, { chains, fallbacks, redirects, failures }) {
+	const probes = [...chains].flatMap(([file, chain]) => WIDTHS.flatMap((width) =>
+		[true, false].map((enabled) => ({ file, chain, width, enabled }))));
+	const diagnostics = await runJobs(probes, ({ file, chain, width, enabled }) =>
+		checkNavigation(browser, site, file, chain, width, enabled));
+	const confirmed = new Set(fallbacks);
+	for (const [index, failure] of diagnostics.entries()) {
+		if (!failure) continue;
+		failures.push(failure);
+		confirmed.delete(probes[index].file);
+	}
+	for (const file of confirmed) {
+		if (chains.has(file)) redirects.push(file);
+	}
+}
+
+// A noscript refresh needs browser evidence before either gate can exempt it from content checks.
+export async function verifyFallbacks(dist, site, links) {
+	const chains = new Map([...links.chains].filter(([file]) => links.fallbacks.has(file)));
+	if (chains.size) {
+		await withBrowser(resolve(dist), site, (browser) => verifyChains(browser, site, { ...links, chains }));
+	}
+}
+
 export async function scan(dist, address, only = [], index = 0, count = 1) {
 	if (!Number.isInteger(count) || !Number.isInteger(index) || index < 0 || index >= count) {
 		throw new Error(`Invalid page shard ${index} of ${count}`);
@@ -308,47 +352,25 @@ export async function scan(dist, address, only = [], index = 0, count = 1) {
 	}
 	if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 	const files = pages.filter((_, i) => i % count === index);
-	const { redirects, chains, fallbacks, failures } = checkRedirects(dist, site, pagesOnDisk, files);
-	// Keep the real document origin and let Chromium handle HTTP redirects. Only this browser
-	// maps the declared host to the local build. All other DNS lookups fail closed.
-	const { hostname, protocol } = new URL(site);
-	const server = await serve(dist, { secure: protocol === 'https:' });
-	const browser = await chromium.launch({ args: [
-		`--host-resolver-rules=MAP ${hostname} ${new URL(server.origin).host}, MAP * ~NOTFOUND`,
-		'--no-proxy-server',
-	] }).catch(async (error) => {
-		await server.close();
-		throw error;
-	});
-	try {
-		const probes = [...chains].flatMap(([file, chain]) => WIDTHS.flatMap((width) =>
-			[true, false].map((enabled) => ({ file, chain, width, enabled }))));
-		const diagnostics = await runJobs(probes, ({ file, chain, width, enabled }) =>
-			checkNavigation(browser, site, file, chain, width, enabled));
-		const confirmed = new Set(fallbacks);
-		for (const [index, failure] of diagnostics.entries()) {
-			if (!failure) continue;
-			failures.push(failure);
-			confirmed.delete(probes[index].file);
-		}
-		for (const file of confirmed) {
-			if (chains.has(file)) redirects.push(file);
-		}
+	const links = checkRedirects(dist, site, pagesOnDisk, files);
+	return withBrowser(dist, site, async (browser, server) => {
+		await verifyChains(browser, site, links);
+		const { redirects, failures } = links;
 		const jobs = files.filter((file) => !redirects.includes(file)).flatMap((file) => WIDTHS.map((width) => ({ file, width })));
 		const results = await runJobs(jobs, async ({ file, width }) => ({
 			file, width, ...(await checkPage(browser, server, site, file, width)),
 		}));
 		return { pages, redirects, results, failures };
-	} finally {
-		await browser.close();
-		await server.close();
-	}
+	});
 }
 
 // Check coverage and preview uniqueness across all workers, including pages in different CI jobs.
 export function summarize(reports) {
 	if (!reports.length) throw new Error('No page reports to combine');
-	const { pages } = reports[0];
+	const { pages, artifact } = reports[0];
+	if (reports.some((report) => report.artifact !== artifact)) {
+		throw new Error('Page reports came from different release artifacts');
+	}
 	const manifest = JSON.stringify(pages);
 	if (reports.some((report) => JSON.stringify(report.pages) !== manifest)) {
 		throw new Error('Page reports came from builds with different files');
@@ -393,6 +415,7 @@ export async function runPages([dist, address, ...only]) {
 	} else if (only[0] === '--shard') {
 		const [, index, count, output] = only;
 		const report = await scan(dist, address, [], Number(index), Number(count));
+		report.artifact = process.env.PAGE_ARTIFACT_ID;
 		writeFileSync(output, JSON.stringify(report));
 		console.log(`${output}: ${report.results.length} viewport checks, ${report.redirects.length} redirects`);
 		return 0;
