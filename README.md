@@ -5,7 +5,7 @@ and documentation of [Winter](https://github.com/c5xlabs/winter).
 
 Every push builds and checks both sites. Once hosting is ready, merges to `master`
 [publish](./CONTRIBUTING.md#publishing) the studio to <https://c5xlabs.com/> and Winter to
-<https://winter.c5xlabs.com/>.
+<https://winter.c5xlabs.com/>, with the documentation at <https://winter.c5xlabs.com/docs/>.
 
 ## 🚀 Getting started
 
