@@ -54,6 +54,8 @@ const all = (label, directory) => ({ label, collapsed: true, items: [{ autogener
 
 export default defineConfig({
 	site,
+	// Starlight otherwise turns on prefetching, which puts a script on every page, the front page included.
+	prefetch: false,
 	markdown: { rehypePlugins: [[rehypeBaseLinks, { base: docs }]] },
 	redirects: Object.fromEntries(
 		Object.entries(moved).map(([from, to]) => [`${docs}/${from}`, `${docs}/${to}/`]),
