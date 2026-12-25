@@ -33,7 +33,7 @@ function route(svg) {
 		main.style.strokeDasharray = `${M} ${M}`;
 		loop.style.strokeDasharray = `${L} ${L}`;
 		legs = [
-			[0, 0, stops[0], 1.3, 0, 'You queue a piece of work, and a runner with a free agent picks it up.'],
+			[0, 0, stops[0], 1.3, 0, 'An agent queues a piece of work, and a runner picks it up.'],
 			[0, stops[0], stops[1], 1.3, 1, 'An agent builds it in an environment of its own.'],
 			[0, stops[1], stops[2], 1.2, 2, 'The next step runs the change and checks it.'],
 			[0, stops[2], stops[3], 1.2, 3, 'A fresh session reviews the code, finds a gap, and sends it back.'],

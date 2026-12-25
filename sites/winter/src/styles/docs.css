@@ -51,6 +51,16 @@
 	text-decoration-color: currentColor;
 }
 
+/* The icons beside the search, as in the header of the designed pages. */
+a.sl-flex[rel='me'],
+a.sl-flex[rel='me']:hover {
+	color: #fff;
+}
+
+a.sl-flex[rel='me']:hover {
+	opacity: 0.7;
+}
+
 /* The gold link: the next page is the one a page most wants followed. */
 .pagination-links a[rel='next'] {
 	color: var(--gold);

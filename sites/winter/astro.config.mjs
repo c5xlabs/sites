@@ -75,7 +75,10 @@ export default defineConfig({
 				ThemeSelect: './src/components/ThemeSelect.astro',
 			},
 			routeMiddleware: './src/route-data.ts',
-			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/c5xlabs/winter' }],
+			social: [
+				{ icon: 'github', label: 'GitHub', href: 'https://github.com/c5xlabs/winter' },
+				{ icon: 'discord', label: 'Winter on Discord', href: 'https://discord.gg/u3g9JTy3CQ' },
+			],
 			plugins: [
 				starlightLlmsTxt({
 					projectName: 'Winter',
