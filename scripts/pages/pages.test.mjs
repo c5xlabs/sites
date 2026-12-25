@@ -90,6 +90,16 @@ describe('sites:pages', () => {
 			/no scripts: link to .*\/later only appears with scripts/,
 		],
 	];
+	test('passes a button only a script reveals', async () => {
+		const body = '<button type="button" hidden>Pause</button><script>document.querySelector("button").hidden = false;</script>';
+		assert.deepEqual(await checkPages(site({ body }), ADDRESS), []);
+	});
+
+	test('passes words a script echoes, hidden from screen readers', async () => {
+		const body = '<p aria-hidden="true"></p><script>document.querySelector("p").textContent = "An echo.";</script>';
+		assert.deepEqual(await checkPages(site({ body }), ADDRESS), []);
+	});
+
 	test('skips a redirect page', async () => {
 		const redirect = '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=/"><title>Redirecting</title>';
 		assert.deepEqual(await checkPages(site({ files: { 'old.html': redirect } }), ADDRESS), []);
