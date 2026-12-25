@@ -80,12 +80,43 @@ async function open(browser, origin, path, width, javaScriptEnabled) {
 	return { context, page, foreign };
 }
 
+async function preview(page, context, origin, site, fail) {
+	const head = await page.evaluate(() => ({
+		title: document.title.trim(),
+		description: document.querySelector('meta[name="description"]')?.content?.trim(),
+		'og:title': document.querySelector('meta[property="og:title"]')?.content?.trim(),
+		'og:description': document.querySelector('meta[property="og:description"]')?.content?.trim(),
+		image: document.querySelector('meta[property="og:image"]')?.content?.trim(),
+	}));
+	if (!head.title) fail('link preview', 'no title');
+	if (!head.description) fail('link preview', 'no description');
+	for (const key of ['title', 'description']) {
+		const share = `og:${key}`;
+		if (head[share] === '') fail('link preview', `empty ${share}`);
+		head[share] ??= head[key];
+	}
+	if (!head.image) {
+		fail('link preview', 'no preview picture');
+	} else if (!URL.canParse(head.image) || new URL(head.image).origin !== site) {
+		fail('link preview', `preview picture ${head.image} is not on ${site}`);
+	} else {
+		const local = origin + new URL(head.image).pathname;
+		const response = await context.request.get(local);
+		const type = response.headers()['content-type'] ?? '';
+		if (!response.ok() || !type.startsWith('image/')) {
+			fail('link preview', `preview picture ${head.image} does not load (${response.status()} ${type})`);
+		}
+	}
+	return head;
+}
+
 /** Checks one page at one width. Resolves to its failures and, for comparison across pages, its title and description. */
 async function checkPage(browser, server, site, file, width) {
 	const failures = [];
 	const fail = (rule, detail) => failures.push(`${file} at ${width} px: ${rule}: ${detail}`);
 	const path = `/${file.replace(/(^|\/)index\.html$/, '$1')}`;
 	let head = {};
+	let plainHead = {};
 	try {
 		const { context, page, foreign } = await open(browser, server.origin, path, width, true);
 		try {
@@ -104,39 +135,15 @@ async function checkPage(browser, server, site, file, width) {
 				fail(`accessibility ${violation.id}`, `${violation.help} (${where})`);
 			}
 
-			head = await page.evaluate(() => ({
-				title: document.title.trim(),
-				description: document.querySelector('meta[name="description"]')?.content?.trim(),
-				'og:title': document.querySelector('meta[property="og:title"]')?.content?.trim(),
-				'og:description': document.querySelector('meta[property="og:description"]')?.content?.trim(),
-				image: document.querySelector('meta[property="og:image"]')?.content?.trim(),
-			}));
-			if (!head.title) fail('link preview', 'no title');
-			if (!head.description) fail('link preview', 'no description');
-			for (const key of ['title', 'description']) {
-				const share = `og:${key}`;
-				if (head[share] === '') fail('link preview', `empty ${share}`);
-				head[share] ??= head[key];
-			}
-			if (!head.image) {
-				fail('link preview', 'no preview picture');
-			} else if (!URL.canParse(head.image) || new URL(head.image).origin !== site) {
-				fail('link preview', `preview picture ${head.image} is not on ${site}`);
-			} else {
-				const local = server.origin + new URL(head.image).pathname;
-				const response = await context.request.get(local);
-				const type = response.headers()['content-type'] ?? '';
-				if (!response.ok() || !type.startsWith('image/')) {
-					fail('link preview', `preview picture ${head.image} does not load (${response.status()} ${type})`);
-				}
-			}
-
+			head = await preview(page, context, server.origin, site, fail);
 			const scripted = await content(page);
 			const plain = await open(browser, server.origin, path, width, false);
 			try {
 				for (const url of new Set(plain.foreign)) {
 					if (!foreign.includes(url)) fail('request to another host', `${url} (with scripts blocked)`);
 				}
+				plainHead = await preview(plain.page, plain.context, server.origin, site,
+					(rule, detail) => fail(rule, `${detail} (with scripts blocked)`));
 				const bare = await content(plain.page);
 				const links = new Set(bare.links);
 				for (const link of new Set(scripted.links)) {
@@ -159,13 +166,35 @@ async function checkPage(browser, server, site, file, width) {
 	} catch (error) {
 		fail('could not be checked', error.message.split('\n')[0]);
 	}
-	return { failures, head };
+	return { failures, head, plainHead };
 }
 
 /** Checks the built site in `dist`, published at `address`, or only the files `only` names. Resolves to the failures,
  * one line each. */
 export async function checkPages(dist, address, only = []) {
 	return summarize([await scan(dist, address, only)]).failures;
+}
+
+// Confirm the browser takes the predicted first hop before granting a viewport exemption.
+// Serve only the forwarding file and stop at the next navigation, even if the target is another redirect.
+async function checkNavigation(browser, dist, site, file, target) {
+	const page = await browser.newPage({ javaScriptEnabled: false });
+	try {
+		const start = new URL(file.replace(/(^|\/)index\.html$/, '$1'), site);
+		await page.route('**/*', (route) => {
+			const request = route.request();
+			if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return route.abort();
+			if (request.url() === start.href) return route.fulfill({ path: join(dist, file) });
+			return route.fulfill({ contentType: 'text/html', body: '' });
+		});
+		await page.goto(start.href, { waitUntil: 'commit' });
+		await page.waitForURL((url) => url.href !== start.href, { timeout: 5000, waitUntil: 'commit' });
+		if (page.url() !== target.href) return `${file}: redirect: reached ${page.url()} instead of ${target.href}`;
+	} catch (error) {
+		return `${file}: redirect: could not confirm ${target.href}: ${error.message.split('\n')[0]}`;
+	} finally {
+		await page.close();
+	}
 }
 
 export async function scan(dist, address, only = [], index = 0, count = 1) {
@@ -183,12 +212,18 @@ export async function scan(dist, address, only = [], index = 0, count = 1) {
 	}
 	if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 	const files = pages.filter((_, i) => i % count === index);
-	const { redirects, failures } = checkRedirects(dist, site, pagesOnDisk, files);
+	const { redirects, targets, failures } = checkRedirects(dist, site, pagesOnDisk, files);
 	const server = await serve(dist);
 	const browser = await chromium.launch();
 	const jobs = files.filter((file) => !redirects.includes(file)).flatMap((file) => WIDTHS.map((width) => ({ file, width })));
 	const results = new Array(jobs.length);
 	try {
+		for (const file of redirects) {
+			const target = targets.get(file);
+			if (!target) continue;
+			const failure = await checkNavigation(browser, dist, site, file, target);
+			if (failure) failures.push(failure);
+		}
 		let next = 0;
 		const worker = async () => {
 			while (next < jobs.length) {
@@ -222,22 +257,30 @@ export function summarize(reports) {
 			throw new Error(`Incomplete or overlapping page checks at ${width} px`);
 		}
 	}
-	// Each page has its own title and description, so a preview tells it from the others.
-	for (const key of ['title', 'description', 'og:title', 'og:description']) {
-		const owners = new Map();
-		for (const { file, width, head } of results) {
-			if (width !== WIDTHS[0] || !head[key]) continue;
-			owners.set(head[key], [...(owners.get(head[key]) ?? []), file]);
-		}
-		for (const files of owners.values()) {
-			for (const file of files.slice(1)) failures.push(`${file}: link preview: same ${key} as ${files[0]}`);
+	// Compare like with like: scripts can change a preview, including at just one width.
+	for (const width of WIDTHS) {
+		for (const mode of ['head', 'plainHead']) {
+			const owners = new Map();
+			for (const result of results) {
+				if (result.width !== width) continue;
+				for (const key of ['title', 'description', 'og:title', 'og:description']) {
+					const value = result[mode][key];
+					if (!value) continue;
+					const id = `${key}:${value}`;
+					const first = owners.get(id);
+					if (!first) owners.set(id, result.file);
+					else {
+						const suffix = mode === 'plainHead' ? ' (with scripts blocked)' : '';
+						failures.push(`${result.file} at ${width} px: link preview: same ${key} as ${first}${suffix}`);
+					}
+				}
+			}
 		}
 	}
 	return { failures, total: pages.length, redirects: redirects.length };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-	const [dist, address, ...only] = process.argv.slice(2);
+export async function runPages([dist, address, ...only]) {
 	let reports;
 	if (dist === '--combine') {
 		reports = readdirSync(address).filter((file) => file.endsWith('.json')).sort()
@@ -247,7 +290,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 		const report = await scan(dist, address, [], Number(index), Number(count));
 		writeFileSync(output, JSON.stringify(report));
 		console.log(`${output}: ${report.results.length} viewport checks, ${report.redirects.length} redirects`);
-		process.exit(0);
+		return 0;
 	} else {
 		if (!dist || !address) throw new Error('name the directory of a built site and its address');
 		reports = [await scan(dist, address, only)];
@@ -255,5 +298,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const { failures, total, redirects } = summarize(reports);
 	for (const line of failures) console.error(line);
 	console.log(`${dist === '--combine' ? address : dist}: ${total} pages checked (${total - redirects} at ${WIDTHS.join(' and ')} px, ${redirects} redirects), ${failures.length} failures`);
-	process.exit(failures.length ? 1 : 0);
+	return failures.length ? 1 : 0;
 }
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await runPages(process.argv.slice(2));

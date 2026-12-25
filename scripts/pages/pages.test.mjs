@@ -7,7 +7,9 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { checkPages, scan, summarize } from './check-pages.mjs';
+import { chromium } from 'playwright';
+import { serve } from './serve.mjs';
+import { checkPages, runPages, scan, summarize } from './check-pages.mjs';
 import { measureSpeed } from './check-speed.mjs';
 
 const ADDRESS = 'https://example.test';
@@ -83,7 +85,7 @@ describe('sites:pages', () => {
 		['words only a script reveals', { body: '<p id="late" style="opacity: 0">Revealed later.</p><script>document.getElementById("late").style.opacity = 1;</script>' }, /no scripts: words only appear with scripts: Revealed later\./],
 		['a request to another host a little after load', { body: '<script>setTimeout(() => fetch("https://elsewhere.test/late"), 2000);</script>' }, /request to another host: https:\/\/elsewhere\.test\/late/],
 		['a picture from another host only a dense screen asks for', { body: '<picture><source media="(min-resolution: 2dppx)" srcset="https://elsewhere.test/dense.png"><img src="/preview.png" width="40" height="40" alt="A dot"></picture>' }, /request to another host: https:\/\/elsewhere\.test\/dense\.png/],
-		['a page with the title and description of another', { files: { 'copy.html': null } }, /^(copy|index)\.html: link preview: same title as (index|copy)\.html/],
+		['a page with the title and description of another', { files: { 'copy.html': null } }, /^(copy|index)\.html at 390 px: link preview: same title as (index|copy)\.html/],
 		['a connection hint to another host', { head: '<link rel="preconnect" href="https://elsewhere.test">' }, /request to another host: https:\/\/elsewhere\.test\/ \(a connection hint\)/],
 		['a page that refreshes itself later, still checked', { head: '<meta http-equiv="refresh" content="600">', description: '' }, /link preview: no description/],
 		[
@@ -104,7 +106,7 @@ describe('sites:pages', () => {
 		const { total, failures } = summarize(reports);
 		assert.equal(total, 2);
 		for (const width of [390, 1440]) assert.ok(failures.includes(`${file} at ${width} px: link preview: no description`));
-		assert.ok(failures.includes(`index.html: link preview: same title as ${file}`));
+		assert.ok(failures.includes(`index.html at 390 px: link preview: same title as ${file}`));
 	});
 
 	test('only active redirects skip viewport checks, and chains must end at a page', async () => {
@@ -128,24 +130,87 @@ describe('sites:pages', () => {
 		for (const width of [390, 1440]) assert.ok(failures.includes(`inert.html at ${width} px: link preview: no title`));
 	});
 
-	test('the combined CLI rejects duplicate share previews across shards with distinct document metadata', () => {
-		const dist = site({ head: '<meta property="og:title" content="Shared"><meta property="og:description" content="Same">' });
+	test('link-only checks agree with Chromium on bases and immediate refresh syntax', async () => {
+		const dist = site({ files: {
+			'base.html': '<base href="/gone/"><meta http-equiv="refresh" content="0;url=index.html">',
+			'quoted.html': `<meta http-equiv="refresh" content="0;url='/'">`,
+			'bare.html': '<meta http-equiv="refresh" content="0;/">',
+			'decimal.html': '<meta http-equiv="refresh" content="0.0;url=/">',
+		} });
+		const files = ['base.html', 'quoted.html', 'bare.html', 'decimal.html'];
+		const report = await scan(dist, ADDRESS, files);
+		assert.equal(report.results.length, 0);
+		assert.deepEqual(report.failures, ['base.html: redirect: invalid target index.html']);
+		const server = await serve(dist);
+		const browser = await chromium.launch().catch(async (error) => {
+			await server.close();
+			throw error;
+		});
+		try {
+			const page = await browser.newPage({ javaScriptEnabled: false });
+			for (const file of files) {
+				const expected = file === 'base.html' ? '/gone/index.html' : '/';
+				const [response] = await Promise.all([
+					page.waitForResponse(server.origin + expected, { timeout: 5000 }),
+					page.goto(`${server.origin}/${file}`, { waitUntil: 'commit' }),
+				]);
+				await page.waitForURL(server.origin + expected, { timeout: 5000 });
+				assert.equal(response.status(), file === 'base.html' ? 404 : 200);
+			}
+		} finally {
+			await browser.close();
+			await server.close();
+		}
+	});
+
+	test('the link checker requires release metadata on inert and delayed refresh pages', () => {
+		const dist = site({ files: {
+			'inert.html': '<template><meta http-equiv="refresh" content="0;url=/absent/"></template>',
+			'later.html': '<meta http-equiv="refresh" content="10;url=/missing/">',
+			'old.html': '<base href="/absent/"><meta http-equiv="refresh" content="0;url=index.html">',
+		} });
+		const cli = fileURLToPath(new URL('../check-links.mjs', import.meta.url));
+		const result = spawnSync(process.execPath, [cli, dist, ADDRESS], {
+			cwd: dist, env: {}, encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL', maxBuffer: 16384,
+		});
+		assert.ifError(result.error);
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /inert.html: release says/);
+		assert.doesNotMatch(result.stderr, /inert.html: .*absent/);
+		assert.match(result.stderr, /later.html: release says/);
+		assert.ok(result.stderr.includes('later.html: /missing/'));
+		assert.match(result.stderr, /old.html: redirect: invalid target index.html/);
+		assert.doesNotMatch(result.stderr, /old.html: release says/);
+	});
+
+	test('the combined CLI catches script-masked and desktop-only duplicates across shards', async () => {
+		const dist = site({ head: '<meta property="og:title" content="First"><meta property="og:description" content="Shared">' });
 		const html = readFileSync(join(dist, 'index.html'), 'utf8');
-		writeFileSync(join(dist, 'other.html'), html.replace('A fixture page', 'Other title').replace('A page that passes every check.', 'Other description'));
+		writeFileSync(join(dist, 'other.html'), html.replace('content="First"', 'content="Second"').replace('</head>', `<script>
+			document.title = 'Other title';
+			document.querySelector('meta[name="description"]').content = 'Other description';
+			document.querySelector('meta[property="og:description"]').content = 'Other preview';
+			if (innerWidth === 1440) document.querySelector('meta[property="og:title"]').content = 'First';
+		</script></head>`));
 		const reports = join(dist, 'reports');
 		mkdirSync(reports);
-		const cli = fileURLToPath(new URL('./check-pages.mjs', import.meta.url));
-		const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+		// Keep browser ownership in the test process. Only the report reader needs a real exit status.
 		for (const index of ['0', '1']) {
-			const shard = run(dist, ADDRESS, '--shard', index, '2', join(reports, `${index}.json`));
-			assert.equal(shard.status, 0, shard.stderr);
+			assert.equal(await runPages([dist, ADDRESS, '--shard', index, '2', join(reports, `${index}.json`)]), 0);
 		}
-		const result = run('--combine', reports);
-		assert.equal(result.status, 1);
-		assert.match(result.stdout, /2 pages checked .* 2 failures/);
-		for (const key of ['og:title', 'og:description']) {
-			assert.ok(result.stderr.includes(`other.html: link preview: same ${key} as index.html`), result.stderr);
+		const cli = fileURLToPath(new URL('./check-pages.mjs', import.meta.url));
+		const result = spawnSync(process.execPath, [cli, '--combine', reports], {
+			cwd: dist, env: {}, encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL', maxBuffer: 16384,
+		});
+		assert.ifError(result.error);
+		assert.equal(result.status, 1, result.stderr);
+		assert.match(result.stdout, /2 pages checked .* 7 failures/);
+		for (const width of [390, 1440]) {
+			for (const key of ['title', 'description', 'og:description']) {
+				assert.ok(result.stderr.includes(`other.html at ${width} px: link preview: same ${key} as index.html (with scripts blocked)`), result.stderr);
+			}
 		}
+		assert.match(result.stderr, /^other.html at 1440 px: link preview: same og:title as index.html$/m);
 	});
 
 	test('checks only the pages it is given', async () => {

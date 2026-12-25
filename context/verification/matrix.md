@@ -33,15 +33,16 @@ including Winter's documentation. Only the two front pages have a speed limit. C
   and for `sites:pages` its address, then optionally the pages to check, as files of the directory.
 - `sites:pages` reports the number checked, which must equal the number of HTML files built for a full run. An immediate
   redirect counts once. The check follows its link until it reaches a built page, failing on a missing target or loop.
-  The destination gets its own viewport checks in the full run. CI splits Winter by file, then checks that the reports
-  cover every non-redirect once at each width and compares both document and Open Graph titles and descriptions across
-  the whole site. Missing Open Graph text falls back to the document text. The check opens each non-redirect in
-  Chromium, dark, at 390 pixels wide on a dense phone screen and at 1440, and fails on any WCAG 2.2 A or AA violation
-  axe finds; a missing title or description, or one another page has; a preview picture that is not on the site's
-  address or does not load from the site; a request to another host during load and scrolling with scripts on or
-  blocked, or during three more seconds with scripts on; and a word or link that is hidden, transparent, or missing with
-  scripts blocked but seen with them. It does not see a request made later or as the page closes, or words a script
-  moves on screen. Each failure names the page, the rule and, for a viewport check, the width.
+  The destination gets its own viewport checks in the full run. CI splits the Winter release build by file, then checks
+  that the reports cover every non-redirect once at each width and compares both document and Open Graph titles and
+  descriptions across the whole site separately at each width with scripts enabled and blocked. Missing Open Graph text
+  falls back to the document text. The check opens each non-redirect in Chromium, dark, at 390 pixels wide on a dense
+  phone screen and at 1440, and fails on any WCAG 2.2 A or AA violation axe finds; a missing title or description, or
+  one another page has; a preview picture that is not on the site's address or does not load from the site; a request to
+  another host during load and scrolling with scripts on or blocked, or during three more seconds with scripts on; and a
+  word or link that is hidden, transparent, or missing with scripts blocked but seen with them. It does not see a
+  request made later or as the page closes, or words a script moves on screen. Each failure names the page, the rule
+  and, for a viewport check, the width.
 - `sites:speed` runs Lighthouse three times on the front page as its mid-range phone, with throttling applied as the
   page loads, and fails when the median largest contentful paint is over 2.5 s.
 - `sites:pages-test` gives `sites:pages` a page for each fault it must catch, including a nested documentation page with

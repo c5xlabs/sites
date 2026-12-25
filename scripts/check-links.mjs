@@ -7,6 +7,7 @@
 // preview picture on that domain that the site serves.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { checkRedirects } from './pages/redirects.mjs';
 import { addresses, manifest, winter } from './old-addresses.mjs';
 
 const [dist, address] = process.argv.slice(2);
@@ -18,6 +19,7 @@ const pages = files.filter((file) => file.endsWith('.html'));
 if (!pages.length) throw new Error(`no pages in ${dist}: build the site first`);
 const decode = (text) => text.replaceAll('&amp;', '&').replaceAll('&#38;', '&');
 const html = new Map(pages.map((page) => [page, readFileSync(join(dist, page), 'utf8')]));
+const { redirects, targets, failures } = checkRedirects(dist, origin, new Set(pages), pages);
 const ids = new Map();
 const idsOf = (page) => {
 	if (!ids.has(page)) {
@@ -56,7 +58,7 @@ const sheets = new Map(
 );
 const foreign = [];
 
-const broken = [];
+const broken = [...failures];
 if (origin === winter) {
 	for (const path of addresses(readFileSync(manifest, 'utf8'))) {
 		if (!html.has(`docs${path}index.html`)) broken.push(`old address ${path}: missing /docs${path}`);
@@ -80,10 +82,9 @@ for (const page of pages) {
 			for (const raw of raws) foreign.push(`${page}: ${raw} (on another host, in ${file})`);
 		}
 	}
-	const links = [
-		...html.get(page).matchAll(/<(?:a|img|link|script|source)\b[^>]*?\s(?:href|src)="([^"]*)"/g),
-		...html.get(page).matchAll(/http-equiv="refresh" content="\d+;\s*url=([^"]*)"/g),
-	];
+	const links = [...text.matchAll(/<(?:a|img|link|script|source)\b[^>]*?\s(?:href|src)="([^"]*)"/g)];
+	const refresh = targets.get(page);
+	if (refresh) links.push([null, refresh.pathname + refresh.hash]);
 	for (const [, raw] of links) {
 		// Help text holds placeholders such as `http://HOST:PORT`, which are no address at all.
 		if (!URL.canParse(decode(raw), url)) continue;
@@ -113,7 +114,7 @@ const fileOf = (path) => {
 let heads = 0;
 for (const page of pages) {
 	const source = html.get(page);
-	if (/<meta\b[^>]*\shttp-equiv="refresh"/.test(source)) continue;
+	if (redirects.includes(page)) continue;
 	const said = meta(source, 'release');
 	if (said !== release) broken.push(`${page}: release says ${JSON.stringify(said)}, not ${JSON.stringify(release)}`);
 	heads += 1;

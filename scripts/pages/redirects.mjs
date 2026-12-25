@@ -3,17 +3,29 @@ import { join } from 'node:path';
 import { parse } from 'parse5';
 
 // Walk the document, not comments, script text or the separate contents of a template.
-function refresh(node) {
-	if (node.tagName === 'meta' && node.namespaceURI === 'http://www.w3.org/1999/xhtml') {
-		const attr = (name) => node.attrs.find((item) => item.name === name)?.value;
-		if (attr('http-equiv')?.toLowerCase() === 'refresh') {
-			return attr('content')?.match(/^\s*0+\s*;\s*url\s*=\s*(.*?)\s*$/i)?.[1];
+function refresh(html) {
+	let base;
+	let delayed;
+	function visit(node) {
+		if (node.namespaceURI === 'http://www.w3.org/1999/xhtml') {
+			const attr = (name) => node.attrs.find((item) => item.name === name)?.value;
+			if (node.tagName === 'base') base ??= attr('href');
+			if (node.tagName === 'meta' && attr('http-equiv')?.toLowerCase() === 'refresh') {
+				const match = attr('content')?.match(/^\s*(\d+)(?:\.\d*)?\s*[;,]\s*(?:url\s*=\s*)?([\s\S]+)$/i);
+				if (match) {
+					let target = match[2].trim();
+					if (/^['"]/.test(target)) target = target.slice(1).split(target[0])[0];
+					if (Number(match[1]) === 0) return { base, target, immediate: true };
+					delayed ??= { base, target, immediate: false };
+				}
+			}
+		}
+		for (const child of node.childNodes ?? []) {
+			const result = visit(child);
+			if (result) return result;
 		}
 	}
-	for (const child of node.childNodes ?? []) {
-		const target = refresh(child);
-		if (target !== undefined) return target;
-	}
+	return visit(parse(html)) ?? delayed;
 }
 
 // Resolve the same directory indexes as the local static server, with or without a trailing slash.
@@ -34,19 +46,26 @@ function destination(url, site, pages) {
 export function checkRedirects(dist, site, pages, files) {
 	const cache = new Map();
 	function targetOf(file) {
-		if (!cache.has(file)) cache.set(file, refresh(parse(readFileSync(join(dist, file), 'utf8'))));
+		if (!cache.has(file)) cache.set(file, refresh(readFileSync(join(dist, file), 'utf8')));
 		return cache.get(file);
 	}
 	const redirects = [];
+	const targets = new Map();
 	const failures = [];
 	for (const file of files) {
-		let target = targetOf(file);
-		if (target === undefined) continue;
-		redirects.push(file);
+		let link = targetOf(file);
+		if (!link) continue;
+		if (link.immediate) redirects.push(file);
 		const seen = new Set([file]);
-		let url = new URL(file, site);
-		while (target !== undefined) {
-			url = URL.parse(target, url);
+		let url = new URL(file.replace(/(^|\/)index\.html$/, '$1'), site);
+		while (link) {
+			const { target, base } = link;
+			url = URL.parse(target, URL.parse(base ?? '', url) ?? url);
+			if (!link.immediate) {
+				// Delayed refreshes remain content pages. The link checker still follows local targets.
+				if (seen.size === 1 && url?.origin === site) targets.set(file, url);
+				break;
+			}
 			const next = destination(url, site, pages);
 			if (!target || !next) {
 				failures.push(`${file}: redirect: invalid target ${target}`);
@@ -56,9 +75,10 @@ export function checkRedirects(dist, site, pages, files) {
 				failures.push(`${file}: redirect: cycle at ${next}`);
 				break;
 			}
+			if (seen.size === 1) targets.set(file, url);
 			seen.add(next);
-			target = targetOf(next);
+			link = targetOf(next);
 		}
 	}
-	return { redirects, failures };
+	return { redirects, targets, failures };
 }

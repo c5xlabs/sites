@@ -69,9 +69,9 @@ jobs:
         env:
           RELEASE: ${{ env.CHECK_SHA }}
       - uses: actions/upload-artifact@v4
-        if: inputs.preview-sha
         with:
-          name: preview
+          name: ${{ inputs.preview-sha && 'preview' || 'checked-sites' }}
+          overwrite: true
           path: |
             sites/studio/dist/
             sites/winter/dist/
@@ -116,6 +116,7 @@ jobs:
         run: npm run check:speed -- sites/winter/dist
 
   winter-pages:
+    needs: build
     name: Winter pages (${{ matrix.index }})
     runs-on: ubuntu-latest
     strategy:
@@ -132,7 +133,10 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium --only-shell
-      - run: npm run build --workspace @c5xlabs/winter
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.preview-sha && 'preview' || 'checked-sites' }}
+          path: sites
       - run: >-
           npm run check:pages -- sites/winter/dist https://winter.c5xlabs.com
           --shard ${{ matrix.index }} ${{ strategy.job-total }} pages-${{ matrix.index }}.json
