@@ -234,10 +234,11 @@ export async function start({ canvas, plate, hero, images }) {
   if (!gl) throw new Error('no WebGL 2');
   const phone = Math.min(innerWidth, screen.width) < 700;
   const lakeProgram = program(gl, QUAD, LAKE), snowProgram = program(gl, SNOW_V, SNOW_F);
-  await plate.decode().catch(() => {});
+  await plate.decode();
   await Promise.all([
     texture(gl, 0, plate, { mips: true }), texture(gl, 1, images.maps), texture(gl, 2, images.behind, { mips: false }),
   ]);
+  if (gl.isContextLost()) throw new Error('the graphics context was lost');
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   let hasLake = 0, lakeAt = 0;
@@ -262,7 +263,7 @@ export async function start({ canvas, plate, hero, images }) {
     at = gl.getAttribLocation(snowProgram.p, name); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 4, gl.FLOAT, false, 32, i * 16);
   }
 
-  // Quality steps down when frames run long, and up again only once.
+  // Quality steps down when frames run long.
   const most = Math.min(devicePixelRatio || 1, phone ? 2 : 1.75);
   let quiet = [-1e4, -1e4, -1e4, -1e4], quality = most, w = 0, h = 0, view, heroHeight = 0, share = 1;
   const resize = () => {
