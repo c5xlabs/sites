@@ -20,6 +20,22 @@ next import overwrites them:
 those pins. It clones each product, and needs `winter` on the `PATH` for the Workspace help text. Set
 `SYNC_WORKSPACE_DIR` or `SYNC_FLEET_DIR` to use a clone you already have.
 
+## Documenting a release
+
+Publishing the documentation is the last step of every stable release of Winter, Winter Workspace, or Winter Fleet. A
+release is not finished before its documentation is live. Whoever makes the release does this the same day. A candidate
+changes nothing here, and neither does a patch to a line older than the one documented.
+
+1. For Winter Workspace or Winter Fleet, set the product's `ref` and `version` in `sites/winter/sources.json` to the
+   release and run `npm run sync`. Winter itself has no pin, because its pages are all written by hand.
+2. Read the release notes from the version documented until now up to the new one. Correct every hand-written page they
+   make wrong, and write what a new feature needs. A page can be out of date without naming a version.
+3. Search the hand-written pages and the front page for the old version (`git grep -nF '<old version>' -- sites/winter`)
+   and correct what should name the new one. Pages under `legacy/` keep theirs.
+4. Pass the checks in the [verification matrix](./verification/matrix.md), then land it as
+   [CONTRIBUTING.md](../CONTRIBUTING.md#delivery) says. The merge publishes the site.
+5. Open the changed pages at <https://winter.c5xlabs.com/docs/> and confirm that they describe the new release.
+
 ## Demo pictures
 
 A demo page shows a still of its video, linked to the demo's page in `c5xlabs/winter-workspace` at the pinned release,
