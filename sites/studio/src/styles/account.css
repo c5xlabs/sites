@@ -55,6 +55,29 @@
 	font-size: 0.9em;
 }
 
+/* The page about data: text from top to bottom. */
+.account .text {
+	display: grid;
+	gap: 32px;
+	max-width: 46em;
+}
+
+.account .text ul {
+	list-style: disc;
+	padding-left: 1.2em;
+}
+
+.account .text li {
+	display: list-item;
+	padding: 4px 0;
+	border-top: 0;
+}
+
+.account .text .draft {
+	padding-left: 16px;
+	border-left: 3px solid var(--gold);
+}
+
 /* What came of the last step. It is there from the start and empty, so that a screen reader hears it change. */
 .account #said:not(:empty) {
 	margin-bottom: 40px;

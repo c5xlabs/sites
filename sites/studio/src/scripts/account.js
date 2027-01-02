@@ -8,24 +8,24 @@ const NAMES = { discord: 'Discord', google: 'Google', steam: 'Steam' };
 const WORDS = {
 	question: '',
 	merge: '',
-	joined: 'You are signed in, and the new login is added to your account.',
-	added: 'The login is added to your account.',
+	joined: 'You are signed in, and your new login is added to this account.',
+	added: 'The login is added. From now on you can sign in with it too.',
 	sure: 'Thank you. For the next ten minutes you can change your account.',
-	had: 'That login leads to this account already.',
+	had: 'That login is part of this account already.',
 	cancelled: 'You came back without signing in. Nothing has changed.',
-	'too-late': 'That took too long, or it was begun in another browser. Please try again.',
+	'too-late': 'That took too long, or you started it in another browser. Please try again.',
 	failed: 'That did not work, and nothing has changed. Please try again in a moment.',
 	blocked: 'That account is closed, so it can’t be used.',
-	'not-yours': 'That login does not lead to this account. Please use one that does.',
-	'also-new': 'That login is new here too, so it does not lead to an account. Try the one you used before, or make a new account.',
-	young: 'The login you used was added less than a day ago. To change an account you need one that has been there for longer.',
-	'too-many': 'An account can have 20 logins, and this one has them all. Remove one first.',
-	taken: 'The new login leads to another account by now, so it was not added.',
+	'not-yours': 'That login is not part of this account. Please use one from your list.',
+	'also-new': 'We haven’t seen that login before either. Try the one you used last time, or make a new account.',
+	young: 'You added that login less than a day ago, so it can’t change the account yet. Please use an older one, or wait until tomorrow.',
+	'too-many': 'An account can have up to 20 logins. Remove one first.',
+	taken: 'That login now belongs to another account, so it was not added.',
 	slow: 'There were too many requests from your connection. Please wait a minute.',
-	busy: 'Something else changed the account at the same moment. Please try again.',
-	'signed-out': 'You are not signed in any more.',
-	stale: 'That was more than ten minutes ago. Please sign in once more.',
-	gone: 'That is not there any more. This is how things are now.',
+	busy: 'Your account was being changed somewhere else at the same moment. Please try again.',
+	'signed-out': 'You have been signed out. Please sign in again.',
+	stale: 'You signed in more than ten minutes ago. Please sign in once more.',
+	gone: 'That has changed in the meantime. This is your account as it is now.',
 	'last-login': 'This is the only login of your account, so it can’t be removed.',
 	offline: 'Accounts can’t be reached right now. Please try again in a moment.',
 };
@@ -77,7 +77,8 @@ async function ask(path, body) {
 	} catch {
 		throw new Error('offline');
 	}
-	if (!answer.ok) throw new Error(said.error ?? 'failed');
+	// An answer without a word of the accounts' own comes from what stands before them, as while they are closed.
+	if (!answer.ok) throw new Error(said.error ?? 'offline');
 	if (said.now) skew = Date.now() - said.now;
 	return said;
 }
@@ -138,14 +139,15 @@ const signIn = () => [
 		make(
 			'section',
 			{},
-			make('p', {}, 'One account for the games of C5X Labs. There is no password for it: you sign in with an account that you have elsewhere.'),
+			make('p', {}, 'One account for all games by C5X Labs. You need no new password: sign in with Discord, Google or Steam.'),
 			ways('sign-in'),
 		),
 		make(
 			'section',
 			{},
 			make('h2', {}, 'What we keep'),
-			make('p', { class: 'soft' }, 'Your number and your name there, and when you added it and last used it. We don’t ask for your email address, and keep nothing else that we are told.'),
+			make('p', { class: 'soft' }, 'From Discord, Google or Steam we keep your name and your ID there, when you added it, and when you last signed in with it. We never see your password and don’t ask for your email address.'),
+			make('p', { class: 'soft' }, make('a', { href: '/account/privacy/' }, 'More about your data')),
 		),
 	),
 ];
@@ -157,18 +159,18 @@ function question() {
 		make(
 			'div',
 			{},
-			make('section', {}, make('p', {}, 'You came with a login that is new here: ', make('b', {}, title({ by, name })), '.')),
+			make('section', {}, make('p', {}, 'We haven’t seen this login before: ', make('b', {}, title({ by, name })), '.')),
 			make(
 				'section',
 				{},
-				make('h2', {}, 'Yes, with another login'),
-				make('p', {}, 'Sign in with the one you used before. The new one is then added to your account.'),
+				make('h2', {}, 'Yes, I have one'),
+				make('p', {}, 'Sign in with the login you used before. We then add the new one to the same account.'),
 				ways('join'),
 			),
 			make(
 				'section',
 				{},
-				make('h2', {}, 'No, I am new'),
+				make('h2', {}, 'No, I’m new'),
 				make('div', { class: 'row' }, button('Make a new account', () => step('/api/account/create', {}, 'Your account is made.'), { class: 'main' }), button('Cancel', () => step('/api/account/forget', {}))),
 			),
 		),
@@ -193,7 +195,7 @@ function again() {
 	later(open);
 	return [
 		make('h2', { tabindex: '-1', id: 'open' }, 'Please sign in once more'),
-		make('p', {}, 'This changes who can use your account, so it takes a login from the last ten minutes.'),
+		make('p', {}, 'This changes who can use your account, so we want to be sure it is you. You then have ten minutes.'),
 		ways('again', 'Sign in', old.map(login => login.by)),
 		button('Cancel', close),
 	];
@@ -204,7 +206,7 @@ function adding() {
 	if (!sure()) return again();
 	return [
 		make('h2', { tabindex: '-1', id: 'open' }, 'Add another login'),
-		make('p', {}, 'Afterwards you can sign in with either. If it leads to another account already, you are asked what should become of the two.'),
+		make('p', {}, 'You can then sign in with any of your logins. If the new one already has an account of its own, we ask whether you want to combine the two.'),
 		ways('add', 'Continue'),
 		button('Cancel', close),
 	];
@@ -214,7 +216,7 @@ function removing(login) {
 	if (!sure()) return again();
 	return [
 		make('h2', { tabindex: '-1', id: 'open' }, `Remove ${title(login)}?`),
-		make('p', {}, 'You can’t sign in to this account with it any more, and wherever you are signed in with it you are signed out.'),
+		make('p', {}, 'You can no longer sign in to this account with it. Devices where you signed in with it are signed out.'),
 		make('div', { class: 'row' }, button('Remove it', () => step('/api/account/remove', { login: login.id }, 'The login is removed.'), { class: 'main' }), button('Keep it', close)),
 	];
 }
@@ -224,7 +226,7 @@ function deleting() {
 	if (!sure()) return again();
 	return [
 		make('h2', { tabindex: '-1', id: 'open' }, 'Delete the account?'),
-		make('p', {}, 'The account and all of its logins are removed, and you are signed out everywhere. This can’t be undone.'),
+		make('p', {}, 'We delete the account and everything we keep about you in it, and sign you out everywhere. This can’t be undone.'),
 		make('div', { class: 'row' }, button('Delete it for good', () => step('/api/account/delete', {}, 'The account is deleted.'), { class: 'main' }), button('Keep it', close)),
 	];
 }
@@ -237,8 +239,8 @@ const line = (login, ...more) =>
 			'div',
 			{},
 			make('b', {}, title(login)),
-			make('span', { class: 'soft' }, `Since ${date(login.since)}${login.here ? ', used here now' : ''}`),
-			login.counts > Date.now() - skew ? make('span', { class: 'soft' }, `Can change the account from ${moment(login.counts)}`) : undefined,
+			make('span', { class: 'soft' }, `Added ${date(login.since)}${login.here ? '. You are signed in with this one' : ''}`),
+			login.counts > Date.now() - skew ? make('span', { class: 'soft' }, `New, so it can’t change the account until ${moment(login.counts)}`) : undefined,
 		),
 		...more,
 	);
@@ -247,7 +249,7 @@ function account() {
 	const { since, logins } = view.account;
 	const gone = open?.what === 'remove' && logins.find(login => login.id === open.login);
 	return [
-		make('div', {}, make('h1', { tabindex: '-1' }, 'Your account'), make('p', { class: 'soft' }, `Since ${date(since)}`)),
+		make('div', {}, make('h1', { tabindex: '-1' }, 'Your account'), make('p', { class: 'soft' }, `Made ${date(since)}`)),
 		make(
 			'div',
 			{},
@@ -256,14 +258,14 @@ function account() {
 				{},
 				make('h2', {}, logins.length === 1 ? 'Your login' : 'Your logins'),
 				make('ul', {}, logins.map(login => line(login, logins.length > 1 ? button('Remove', () => begin('remove', login.id), { 'aria-label': `Remove ${title(login)}` }) : undefined))),
-				logins.length === 1 ? make('p', { class: 'soft' }, 'If you can’t get into it any more, you can’t get into this account either. With a second login you still can.') : undefined,
+				logins.length === 1 ? make('p', { class: 'soft' }, 'This is your only login. If you lose access to it, you lose this account too. Add a second one to be safe.') : undefined,
 			),
 			gone ? make('section', {}, removing(gone)) : undefined,
 			make('section', {}, adding()),
 			make(
 				'section',
 				{},
-				make('h2', {}, 'Leave'),
+				make('h2', {}, 'Signing out'),
 				make('div', { class: 'row' }, button('Sign out', () => step('/api/account/sign-out', {}, 'You are signed out.')), button('Sign out everywhere', () => step('/api/account/sign-out-everywhere', {}, 'You are signed out on every device.'))),
 			),
 			make('section', {}, deleting()),
@@ -273,21 +275,21 @@ function account() {
 
 function merging() {
 	const { here, there, other, stays, until } = view.merge;
-	const side = (name, side) => make('div', {}, make('h2', {}, name), make('p', { class: 'soft' }, `Since ${date(side.since)}`), make('ul', {}, side.logins.map(login => line({ ...login, here: false, counts: 0 }))));
+	const side = (name, side) => make('div', {}, make('h2', {}, name), make('p', { class: 'soft' }, `Made ${date(side.since)}`), make('ul', {}, side.logins.map(login => line({ ...login, here: false, counts: 0 }))));
 	return [
-		make('h1', { tabindex: '-1' }, 'Make two accounts one?'),
+		make('h1', { tabindex: '-1' }, 'Combine your two accounts?'),
 		make(
 			'div',
 			{},
-			make('section', {}, make('p', {}, 'The login you chose leads to another account already. Both are yours, so they can become one.'), make('div', { class: 'two' }, side('This account', here), side('The other account', there))),
+			make('section', {}, make('p', {}, 'The login you chose already has an account of its own. Both accounts are yours, so you can combine them.'), make('div', { class: 'two' }, side('This account', here), side('The other account', there))),
 			make(
 				'section',
 				{},
 				make('h2', {}, 'What happens'),
-				make('p', {}, `One account is left, with all ${here.logins.length + there.logins.length} logins. It is ${stays === 'here' ? 'this one' : 'the other one'}, as the older of the two.`),
-				make('p', {}, `Wherever you are signed in to ${stays === 'here' ? 'the other one' : 'this one'} you are signed out, but not here. If you have played the same game with both, that game asks you what to keep.`),
+				make('p', {}, `We keep the older account, which is ${stays === 'here' ? 'this one' : 'the other one'}, and add the logins of the other to it. You can then sign in with any of the ${here.logins.length + there.logins.length}.`),
+				make('p', {}, `You stay signed in here. Other devices that use ${stays === 'here' ? 'the other account' : 'this account'} are signed out. If you have played the same game with both, that game will ask you which progress to keep.`),
 				make('p', {}, make('b', {}, 'This can’t be undone.')),
-				make('div', { class: 'row' }, button('Make them one account', () => step('/api/account/merge', { other }, 'The two are one account now.'), { class: 'main' }), button('Keep them apart', () => step('/api/account/keep-apart', {}, 'The two accounts stay as they are.'))),
+				make('div', { class: 'row' }, button('Combine them', () => step('/api/account/merge', { other }, 'Your two accounts are now one.'), { class: 'main' }), button('Keep both', () => step('/api/account/keep-apart', {}, 'Nothing has changed. You still have two accounts.'))),
 				make('p', { class: 'soft' }, `You can decide until ${new Intl.DateTimeFormat('en-GB', { timeStyle: 'short' }).format(until + skew)}.`),
 			),
 		),

@@ -1,0 +1,68 @@
+---
+// What is kept about somebody with an account, and for how long. Each sentence says what the program behind `/api/`
+// does, so a change there may need a change here.
+import Header from '@c5xlabs/look/Header.astro';
+import Mark from '@c5xlabs/look/marks/horizontal-on-dark.svg';
+import Page from '@c5xlabs/look/Page.astro';
+import '../../styles/account.css';
+---
+
+<Page look="studio" title="Your data: C5X Labs" description="What C5X Labs keeps about you when you have an account." noindex>
+	<Header
+		links={[
+			{ href: '/#winter', label: 'Winter' },
+			{ href: 'https://grosscode.net', label: 'grosscode.net', optional: true },
+			{ href: 'https://github.com/c5xlabs', label: 'GitHub', icon: 'github' },
+			{ href: 'https://discord.gg/u3g9JTy3CQ', label: 'C5X Labs on Discord', icon: 'discord' },
+		]}
+	>
+		<a href="/"><Mark /></a>
+	</Header>
+	<main class="account">
+		<div class="text">
+			<h1>Your data</h1>
+			<p class="draft"><b>Draft.</b> This page is not in force yet. Accounts are not open.</p>
+			<p>This is about your C5X Labs account: what we keep, why, and for how long. We don’t sell your data, and we show no ads.</p>
+			<section>
+				<h2>What we keep</h2>
+				<p>You sign in with Discord, Google or Steam. They tell us who you are. For each login you add, we keep:</p>
+				<ul>
+					<li>your ID there, which is how we know you again</li>
+					<li>your name there, so that you can tell your logins apart</li>
+					<li>when you added it, and when you last signed in with it</li>
+				</ul>
+				<p>Your account also has a random number of its own and the date it was made.</p>
+				<p>We never see your password. We don’t ask for your email address, your friends or anything else, and we don’t keep the access that Discord or Google give us to read your name.</p>
+			</section>
+			<section>
+				<h2>Cookies</h2>
+				<p>We use three, all of them needed to sign you in, and none to follow you:</p>
+				<ul>
+					<li>one that keeps you signed in, for 30 days</li>
+					<li>one while you are at Discord, Google or Steam, for 10 minutes</li>
+					<li>one while we ask whether you already have an account, for 15 minutes</li>
+				</ul>
+			</section>
+			<section>
+				<h2>Your connection</h2>
+				<p>To stop floods of requests, we count how many come from each IP address. We hold this in memory only, and write it down nowhere. If something goes wrong, we note what failed, without your name or ID, and delete these notes after 14 days.</p>
+			</section>
+			<section>
+				<h2>Who else has it</h2>
+				<p>Our servers and our database are at Amazon Web Services in Ohio, USA, which works for us. We give your data to nobody else. Discord, Google and Steam learn that you signed in here, and have privacy policies of their own.</p>
+			</section>
+			<section>
+				<h2>How long we keep it</h2>
+				<p>As long as you have the account. You can remove a login or delete the whole account yourself, at any time, on <a href="/account/">your account page</a>. Your names and IDs are gone at once. Backups, which we only use if something breaks, still have them for up to 35 days.</p>
+				<p>If you sign in with a new login but don’t make an account, we delete that login again within a few days.</p>
+				<p>Of a deleted account only its random number stays, marked as deleted, so that nobody else ever gets it. If you combine two accounts, the number of the one that goes stays too, and points to the other.</p>
+			</section>
+			<section>
+				<h2>Questions</h2>
+				<p>To ask what we have about you, or to have it corrected or deleted, write to <b>[contact address]</b>.</p>
+				<p class="soft">Last changed: [date]</p>
+			</section>
+			<p><a href="/account/">Back to your account</a></p>
+		</div>
+	</main>
+</Page>
