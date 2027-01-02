@@ -28,6 +28,8 @@ const WORDS = {
 	stale: 'You signed in more than ten minutes ago. Please sign in once more.',
 	gone: 'That has changed in the meantime. This is your account as it is now.',
 	'last-login': 'This is the only login of your account, so it can’t be removed.',
+	leaving: 'That account is about to be deleted. Sign in to it and keep it first.',
+	'unknown-game': 'We don’t know the game that sent you here, or where it wants you to go back to. Please go back to the game yourself and try again.',
 	offline: 'Accounts can’t be reached right now. Please try again in a moment.',
 };
 const words = word => Object.hasOwn(WORDS, word) ? WORDS[word] : WORDS.failed;
@@ -109,13 +111,40 @@ const step = (path, body, said = '') =>
 		later();
 		show(said);
 	});
+/** Goes to another address. The page stays busy until the browser has left it. */
+const go = to => {
+	location.assign(to);
+	return new Promise(() => {});
+};
 const leave = (by, errand) =>
 	act(async () => {
 		const { to } = await ask('/api/sign-in', { by, errand });
-		location.assign(to);
-		// The page stays busy until the browser has left it.
-		await new Promise(() => {});
+		await go(to);
 	});
+
+// A game sends people here to sign in, and gets them back by these addresses.
+const ON = '/api/oauth/on';
+/** Makes an account, and goes straight on to the game if one sent them. */
+const create = () =>
+	act(async () => {
+		view = await ask('/api/account/create', {});
+		later();
+		if (view.game?.ready) await go(ON);
+		show('Your account is made.');
+	});
+const back = () => make('p', {}, make('a', { href: '/api/oauth/back' }, `Back to ${view.game.name} without signing in`));
+/** What somebody who is signed in can do about the game that sent them. */
+function playing() {
+	const { name, ready: may } = view.game, old = view.account.logins.filter(ready);
+	if (!may && !old.length) return [make('h2', {}, `${name} has to wait`), make('p', {}, `${name} wants to be sure it is you, and your logins are new. You can show it with one of them from ${first(view.account.logins)}.`), back()];
+	if (!may) later({ what: 'game' });
+	return [
+		make('h2', {}, may ? `You came from ${name}` : `${name} wants to be sure it is you`),
+		may ? make('div', { class: 'row' }, button(`Go on to ${name}`, () => act(() => go(ON)), { class: 'main' }), button('Stay here', () => step('/api/account/stay', {}))) : make('p', {}, 'Please sign in once more. You then go straight back to the game.'),
+		may ? undefined : ways('again', 'Sign in', old.map(login => login.by)),
+		may ? undefined : back(),
+	];
+}
 
 /** The buttons of the providers. `verb` is what those with words of their own say. */
 function ways(errand, verb = 'Sign in', only = view.ways) {
@@ -133,21 +162,23 @@ function ways(errand, verb = 'Sign in', only = view.ways) {
 }
 
 const signIn = () => [
-	make('h1', { tabindex: '-1' }, 'Sign in'),
+	make('h1', { tabindex: '-1' }, view.game ? `Sign in to play ${view.game.name}` : 'Sign in'),
 	make(
 		'div',
 		{},
 		make(
 			'section',
 			{},
-			make('p', {}, 'One account for all games by C5X Labs. You need no new password: sign in with Discord, Google or Steam.'),
+			make('p', {}, 'One account for all games by C5X Labs. You need no new password: sign in with Discord, Google or Steam.', view.game ? ` You then go straight back to ${view.game.name}.` : ''),
 			ways('sign-in'),
+			view.game ? back() : undefined,
 		),
 		make(
 			'section',
 			{},
 			make('h2', {}, 'What we keep'),
 			make('p', { class: 'soft' }, 'From Discord, Google or Steam we keep your name and your ID there, when you added it, and when you last signed in with it. We never see your password and don’t ask for your email address.'),
+			view.game ? make('p', { class: 'soft' }, `${view.game.name} learns the number of your account and your name ${view.game.discord ? 'and ID at Discord, or your name at Steam' : 'at Discord or Steam'}, but not your name at Google.`) : undefined,
 			make('p', { class: 'soft' }, make('a', { href: '/account/privacy/' }, 'More about your data')),
 		),
 	),
@@ -172,7 +203,7 @@ function question() {
 				'section',
 				{},
 				make('h2', {}, 'No, I’m new'),
-				make('div', { class: 'row' }, button('Make a new account', () => step('/api/account/create', {}, 'Your account is made.'), { class: 'main' }), button('Cancel', () => step('/api/account/forget', {}))),
+				make('div', { class: 'row' }, button('Make a new account', create, { class: 'main' }), button('Cancel', () => step('/api/account/forget', {}))),
 			),
 		),
 	];
@@ -246,10 +277,27 @@ function deleting() {
 	if (!sure()) return again();
 	return [
 		make('h2', { tabindex: '-1', id: 'open' }, 'Delete the account?'),
-		make('p', {}, 'We delete the account and everything we keep about you in it, and sign you out everywhere. This can’t be undone.'),
-		make('div', { class: 'row' }, button('Delete it for good', () => step('/api/account/delete', {}, 'The account is deleted.'), { class: 'main' }), button('Keep it', close)),
+		make('p', {}, 'We sign you out everywhere now, and delete the account and everything in it a day from now. If you change your mind, sign in again before that and keep it. After that it can’t be undone.'),
+		make('div', { class: 'row' }, button('Delete it', () => step('/api/account/delete', {}, 'Your account will be deleted in 24 hours. Until then you can sign in and keep it.'), { class: 'main' }), button('Keep it', close)),
 	];
 }
+
+/** All that there is to do with an account that is to be deleted. */
+const leaving = () => [
+	make('h1', { tabindex: '-1' }, 'Your account is about to be deleted'),
+	make(
+		'div',
+		{},
+		make(
+			'section',
+			{},
+			make('p', {}, `You, or somebody who was signed in as you, asked for it to be deleted. That happens on ${moment(view.account.leaves + skew)}. Until then you can keep it, with everything in it.`),
+			make('div', { class: 'row' }, button('Keep my account', () => step('/api/account/keep', {}, 'Your account stays.'), { class: 'main' }), button('Sign out', () => step('/api/account/sign-out', {}, 'You are signed out.'))),
+			make('p', {}, make('b', {}, 'Wasn’t this you?'), ' Then keep it, choose “Sign out everywhere”, sign in again, and remove every login that isn’t yours.'),
+			view.game ? back() : undefined,
+		),
+	),
+];
 
 const line = (login, ...more) =>
 	make(
@@ -278,6 +326,7 @@ function news() {
 }
 
 function account() {
+	if (view.account.leaves) return leaving();
 	const { since, logins } = view.account;
 	const gone = open?.what === 'remove' && logins.find(login => login.id === open.login);
 	return [
@@ -285,6 +334,7 @@ function account() {
 		make(
 			'div',
 			{},
+			view.game && !open ? make('section', { id: 'game' }, playing()) : undefined,
 			view.account.news.length ? news() : undefined,
 			make(
 				'section',
@@ -353,6 +403,10 @@ async function load() {
 	// Somebody back from showing whose account it is goes on with what they wanted.
 	open = said === 'sure' && view.account ? before() : undefined;
 	later();
+	if (open?.what === 'game') {
+		if (view.game?.ready) return act(() => go(ON));
+		open = undefined;
+	}
 	if (said === 'merge' && !view.merge) return show(words('too-late'), '');
 	show(said ? words(said) : '', open ? 'open' : '');
 }

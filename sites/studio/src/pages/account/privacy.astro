@@ -36,11 +36,12 @@ import '../../styles/account.css';
 			</section>
 			<section>
 				<h2>Cookies</h2>
-				<p>We use three, all of them needed to sign you in, and none to follow you:</p>
+				<p>We use four, all of them needed to sign you in, and none to follow you:</p>
 				<ul>
 					<li>one that keeps you signed in, for 30 days</li>
 					<li>one while you are at Discord, Google or Steam, for 10 minutes</li>
 					<li>one while we ask whether you already have an account, for 15 minutes</li>
+					<li>one while you sign in for a game, so that we can send you back to it, for 30 minutes</li>
 				</ul>
 			</section>
 			<section>
@@ -49,18 +50,26 @@ import '../../styles/account.css';
 			</section>
 			<section>
 				<h2>Who else has it</h2>
-				<p>Our servers and our database are at Amazon Web Services in Ohio, USA, which works for us. We give your data to nobody else. Discord, Google and Steam learn that you signed in here, and have privacy policies of their own.</p>
+				<p>Our servers and our database are at Amazon Web Services in Ohio, USA, which works for us. We give your data to nobody else but our own games, as follows. Discord, Google and Steam learn that you signed in here, and have privacy policies of their own.</p>
+				<p>When you log in to one of our games with your account, the game learns:</p>
+				<ul>
+					<li>the random number of your account, and those of accounts you combined with it</li>
+					<li>your name at Discord or Steam, but never your name at Google</li>
+					<li>when you last signed in, and whether the login you used is less than a day old</li>
+				</ul>
+				<p>Sixfold also learns your ID at Discord, so that whoever played with Discord before finds their game again. Later a game asks us once a day whether your account is still there, and whether you signed out everywhere.</p>
 			</section>
 			<section>
 				<h2>How long we keep it</h2>
-				<p>As long as you have the account. You can remove a login or delete the whole account yourself on <a href="/account/">your account page</a>, at any time but for the first day after you combined two accounts. That day protects you if it was somebody else. When you delete the account, your names and IDs and the list of your devices are gone at once. Backups, which we only use if something breaks, still have them for up to 35 days.</p>
+				<p>As long as you have the account. You can remove a login or delete the whole account yourself on <a href="/account/">your account page</a>, at any time but for the first day after you combined two accounts. That day protects you if it was somebody else. </p>
+				<p>When you delete the account, we sign you out everywhere at once and wait a day. Until then you can sign in and keep it, in case it was somebody else or you change your mind. After that day nobody can use the account any more, and we delete all of it, usually within two days. Backups, which we only use if something breaks, still have them for up to 35 days.</p>
 				<p>A device leaves the list when you sign out everywhere, and otherwise when its 30 days are over and you sign in somewhere again. What we note while you are on your way to Discord, Google or Steam and back has no name in it, and is deleted within a few days.</p>
 				<p>If you sign in with a new login but don’t make an account, we delete that login again within a few days.</p>
-				<p>Of a deleted account only its random number stays, marked as deleted, so that nobody else ever gets it. If you combine two accounts, the number of the one that goes stays too, and points to the other.</p>
+				<p>If you combine two accounts, the random number of the one that goes stays, and points to the other. What a game keeps about you is a matter of that game, and deleting your account doesn’t delete it there.</p>
 			</section>
 			<section>
 				<h2>Questions</h2>
-				<p>To ask what we have about you, or to have it corrected or deleted, write to <b>[contact address]</b>.</p>
+				<p>To ask what we have about you, or to have it corrected or deleted, write to <a href="mailto:support@c5xlabs.com">support@c5xlabs.com</a>.</p>
 				<p class="soft">Last changed: [date]</p>
 			</section>
 			<p><a href="/account/">Back to your account</a></p>
