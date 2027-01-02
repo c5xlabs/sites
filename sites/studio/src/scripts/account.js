@@ -30,7 +30,7 @@ const WORDS = {
 	'last-login': 'This is the only login of your account, so it can’t be removed.',
 	offline: 'Accounts can’t be reached right now. Please try again in a moment.',
 };
-const words = word => WORDS[word] ?? WORDS.failed;
+const words = word => Object.hasOwn(WORDS, word) ? WORDS[word] : WORDS.failed;
 
 /** An element with its attributes, what a click does, and what is in it. Text is always put in as text. */
 function make(tag, attributes = {}, ...inside) {
