@@ -73,9 +73,8 @@
 	border-top: 0;
 }
 
-.account .text .draft {
-	padding-left: 16px;
-	border-left: 3px solid var(--gold);
+.account .text h3 {
+	margin: 24px 0 -8px;
 }
 
 /* What came of the last step. It is there from the start and empty, so that a screen reader hears it change. */

@@ -179,7 +179,7 @@ const signIn = () => [
 			make('h2', {}, 'What we keep'),
 			make('p', { class: 'soft' }, 'From Discord, Google or Steam we keep your name and your ID there, when you added it, and when you last signed in with it. We never see your password and don’t ask for your email address.'),
 			view.game ? make('p', { class: 'soft' }, `${view.game.name} learns the number of your account and your name ${view.game.discord ? 'and ID at Discord, or your name at Steam' : 'at Discord or Steam'}, but not your name at Google.`) : undefined,
-			make('p', { class: 'soft' }, make('a', { href: '/account/privacy/' }, 'More about your data')),
+			make('p', { class: 'soft' }, make('a', { href: '/account/privacy/' }, 'Privacy policy')),
 		),
 	),
 ];

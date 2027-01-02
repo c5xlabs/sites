@@ -7,7 +7,7 @@ import Page from '@c5xlabs/look/Page.astro';
 import '../../styles/account.css';
 ---
 
-<Page look="studio" title="Your data: C5X Labs" description="What C5X Labs keeps about you when you have an account." noindex>
+<Page look="studio" title="Privacy policy: C5X Labs" description="What data C5X Labs accounts collect, why, and your rights.">
 	<Header
 		links={[
 			{ href: '/#winter', label: 'Winter' },
@@ -20,57 +20,66 @@ import '../../styles/account.css';
 	</Header>
 	<main class="account">
 		<div class="text">
-			<h1>Your data</h1>
-			<p class="draft"><b>Draft.</b> This page is not in force yet. Accounts are not open.</p>
-			<p>This is about your C5X Labs account: what we keep, why, and for how long. We don’t sell your data, and we show no ads.</p>
+			<h1>Privacy policy</h1>
+			<p class="soft">Last updated: January 2, 2027</p>
+			<p>In this policy, we lay out what data we collect and why, how your data is handled, and your rights with respect to your data. We never sell your data.</p>
+			<p>This policy applies to C5X Labs accounts, which you can use to log in to our games.</p>
 			<section>
-				<h2>What we keep</h2>
-				<p>You sign in with Discord, Google or Steam. They tell us who you are. For each login you add, we keep:</p>
+				<h2>What we collect and why</h2>
+				<p>Our guiding principle is to collect only what we need.</p>
+				<h3>Identity and access</h3>
+				<p>You sign in to your C5X Labs account with Discord, Google or Steam. We receive your user ID and display name from the service you choose, and store them so that we can recognize you and show you which logins you have added. We also store when you added each login and when you last used it.</p>
+				<p>We never receive your password, and we don’t ask for your email address.</p>
+				<h3>Your account</h3>
+				<p>Each account has a random ID. With it we store when the account was created, whether it has been used in one of our games, recent changes to your logins, and your active sign-ins.</p>
+				<h3>IP addresses</h3>
+				<p>We use your IP address to limit the number of requests and to protect accounts from abuse. We hold it in memory for a short time and don’t store it with your account.</p>
+				<h3>Cookies</h3>
+				<p>We use cookies only to sign you in and keep you signed in. They last 30 days at most. We don’t use advertising or analytics cookies.</p>
+				<h3>Voluntary correspondence</h3>
+				<p>When you email us with a question or to ask for help, we keep that correspondence, including your email address, so that we can refer to it if you reach out again.</p>
+			</section>
+			<section>
+				<h2>When we share your information</h2>
+				<p><b>With our games.</b> When you log in to one of our games with your account, the game receives your account ID, when you last signed in, and your display name from Discord or Steam. We don’t share your Google name. Sixfold also receives your Discord user ID, to find games you started with Discord before.</p>
+				<p><b>With our hosting provider.</b> Our servers and database run on Amazon Web Services.</p>
+				<p><b>When required by law.</b> We disclose your information if we are legally required to. We will tell you before we do, unless the law forbids it.</p>
+				<p>Discord, Google and Steam know when you use them to sign in. Their own privacy policies apply to that.</p>
+			</section>
+			<section>
+				<h2>Your rights with respect to your information</h2>
+				<p>We apply the same rights to everyone, regardless of location. You have the right to:</p>
 				<ul>
-					<li>your ID there, which is how we know you again</li>
-					<li>your name there, so that you can tell your logins apart</li>
-					<li>when you added it, and when you last signed in with it</li>
+					<li>know what personal information we have about you, and receive a copy of it</li>
+					<li>have it corrected</li>
+					<li>have it deleted</li>
+					<li>object to how we use it, or ask us to restrict that use</li>
+					<li>complain to the data protection authority where you live</li>
 				</ul>
-				<p>Your account also has a random number of its own and the date it was made, and says whether you have used it in one of our games, but not in which. For 14 days it says when a login was added or another account combined with it, so that you notice if it wasn’t you. And it has a list of the devices you are signed in on: for each a random code and when it ends, but not what device it is or where.</p>
-				<p>We never see your password. We don’t ask for your email address, your friends or anything else, and we don’t keep the access that Discord or Google give us to read your name.</p>
+				<p>You can remove logins and delete your account yourself on your <a href="/account/">account page</a>. For anything else, email <a href="mailto:support@c5xlabs.com">support@c5xlabs.com</a>. We may ask you to sign in, to make sure the account is yours.</p>
 			</section>
 			<section>
-				<h2>Cookies</h2>
-				<p>We use four, all of them needed to sign you in, and none to follow you:</p>
-				<ul>
-					<li>one that keeps you signed in, for 30 days</li>
-					<li>one while you are at Discord, Google or Steam, for 10 minutes</li>
-					<li>one while we ask whether you already have an account, for 15 minutes</li>
-					<li>one while you sign in for a game, so that we can send you back to it, for 30 minutes</li>
-				</ul>
+				<h2>How we secure your data</h2>
+				<p>All data is encrypted when it is sent between your browser and our servers. Our database and its backups are encrypted, too.</p>
 			</section>
 			<section>
-				<h2>Your connection</h2>
-				<p>To stop floods of requests, we count how many come from each IP address. We hold this in memory only, and write it down nowhere. If something goes wrong, we note what failed, without your name or ID, and delete these notes after 14 days.</p>
+				<h2>What happens when you delete your account</h2>
+				<p>When you delete your account, you are signed out everywhere. For one day, you can sign in again to cancel the deletion. After that, we delete your account and your logins, usually within two days. Copies may remain in backups for up to 35 days.</p>
+				<p>We keep only the random ID, marked as deleted, so that our games know the account is gone. Progress in a game is stored by that game and isn’t deleted with your account. To have it deleted as well, email us.</p>
 			</section>
 			<section>
-				<h2>Who else has it</h2>
-				<p>Our servers and our database are at Amazon Web Services in Ohio, USA, which works for us. We give your data to nobody else but our own games, as follows. Discord, Google and Steam learn that you signed in here, and have privacy policies of their own.</p>
-				<p>When you log in to one of our games with your account, the game learns:</p>
-				<ul>
-					<li>the random number of your account, and those of accounts you combined with it</li>
-					<li>your name at Discord or Steam, but never your name at Google</li>
-					<li>when you last signed in, and whether the login you used is less than a day old</li>
-				</ul>
-				<p>Sixfold also learns your ID at Discord, so that whoever played with Discord before finds their game again. Later a game asks us once a day whether your account is still there, and whether you signed out everywhere.</p>
+				<h2>Data retention</h2>
+				<p>We keep your information for as long as you have an account. Error logs are deleted after 14 days. They don’t contain your name or user ID.</p>
 			</section>
 			<section>
-				<h2>How long we keep it</h2>
-				<p>As long as you have the account. You can remove a login or delete the whole account yourself on <a href="/account/">your account page</a>, at any time but for the first day after you combined two accounts. That day protects you if it was somebody else. </p>
-				<p>When you delete the account, we sign you out everywhere at once and wait a day. Until then you can sign in and keep it, in case it was somebody else or you change your mind. After that day nobody can use the account any more, and we delete all of it, usually within two days. Only its random number stays, marked as deleted, so that games can hear of it. Nothing leads from it to you or your logins. Backups, which we only use if something breaks, still have them for up to 35 days.</p>
-				<p>A device leaves the list when you sign out everywhere, and otherwise when its 30 days are over and you sign in somewhere again. What we note while you are on your way to Discord, Google or Steam and back has no name in it, and is deleted within a few days.</p>
-				<p>If you sign in with a new login but don’t make an account, we delete that login again within a few days.</p>
-				<p>If you combine two accounts, the random number of the one that goes stays, and points to the other. What a game keeps about you is a matter of that game, and deleting your account doesn’t delete it there.</p>
+				<h2>Location of data</h2>
+				<p>Your data is stored in the United States. If you are located elsewhere, please be aware that any information you provide to us will be transferred to and stored in the United States.</p>
 			</section>
 			<section>
-				<h2>Questions</h2>
-				<p>To ask what we have about you, or to have it corrected or deleted, write to <a href="mailto:support@c5xlabs.com">support@c5xlabs.com</a>.</p>
-				<p class="soft">Last changed: [date]</p>
+				<h2>Changes and questions</h2>
+				<p>We may update this policy as needed. Whenever we make a significant change, we will update the date at the top of this page and let you know on your account page.</p>
+				<p>If you have any questions about this policy or your data, email <a href="mailto:support@c5xlabs.com">support@c5xlabs.com</a>.</p>
+				<p class="soft">Adapted from the <a href="https://github.com/basecamp/policies">Basecamp open-source policies</a> / <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
 			</section>
 			<p><a href="/account/">Back to your account</a></p>
 		</div>
