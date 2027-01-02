@@ -34,5 +34,6 @@ Each version converts to Apache License 2.0 two years after it is made available
 The words, the designs, and the logo are not part of that: all rights are reserved. [LICENSE](./LICENSE) says exactly
 what falls on each side.
 
-Documentation copied from other Winter repositories keeps the license it has there. The fonts in `packages/look/fonts/`
-and `design/` are under the SIL Open Font License 1.1, whose text is beside them.
+Documentation copied from other Winter repositories keeps the license it has there. The fonts in `packages/look/fonts/`,
+`sites/studio/src/providers/` and `design/` are under the SIL Open Font License 1.1, whose text is beside them. The
+pictures of Google and Steam in `sites/studio/src/providers/` belong to those companies.

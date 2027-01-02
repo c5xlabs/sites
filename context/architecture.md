@@ -13,7 +13,12 @@ One npm workspace, with one lockfile. Each site builds to static files that need
 - A site depends on `@c5xlabs/look` and never on the other site. `look` depends on neither.
 - What two pages of different sites both use goes in `look`; what one site uses stays in that site.
 - A page sends requests only to its own site: no analytics, no third-party fonts or scripts.
-- The words and links of a page work without its scripts.
+- The words and links of a page work without its scripts. The account page is the exception: what it shows depends on
+  who is signed in, so `src/scripts/account.js` of the studio fills it in from `/api/account`. The program that answers
+  under `/api/` lives in a repository of its own, and its tests run this page in a browser. Without it the page says
+  that accounts can't be reached.
+- The sign-in buttons follow the rules of Google, Discord and Steam. Their pictures, in `src/providers/` of the studio,
+  are those companies' own and stay unaltered.
 - A designed page is built from `look`: `Page.astro` gives it its head and the look of the design it names, and
   `Header.astro` its header. `styles/tokens.css` holds every colour, the typefaces, and the measures of links, headings
   and focus, and `styles/look.css` builds on it; a page's folder defines none of them.

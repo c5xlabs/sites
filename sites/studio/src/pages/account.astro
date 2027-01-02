@@ -1,0 +1,58 @@
+---
+// The account for all games of C5X Labs. What it shows depends on who is signed in, which `scripts/account.js` asks
+// `/api/account` for, so the page is filled in by that script. The accounts themselves are kept by another program at
+// the same address, under `/api/`.
+//
+// The buttons of Google, Discord and Steam are made by the rules of each: Google's logo, colours, typeface and words,
+// Discord's symbol in white on its own blue, and Steam's picture, unaltered.
+import Header from '@c5xlabs/look/Header.astro';
+import Mark from '@c5xlabs/look/marks/horizontal-on-dark.svg';
+import Page from '@c5xlabs/look/Page.astro';
+import google from '../providers/google.png?url';
+import steam from '../providers/steam.png?url';
+import '../styles/account.css';
+
+const discord =
+	'M37.1937 0C36.6265 1.0071 36.1172 2.04893 35.6541 3.11392C31.2553 2.45409 26.7754 2.45409 22.365 3.11392C21.9136 2.04893 21.3926 1.0071 20.8254 0C16.6928 0.70613 12.6644 1.94475 8.84436 3.69271C1.27372 14.9098 -0.775214 25.8374 0.243466 36.6146C4.67704 39.8906 9.6431 42.391 14.9333 43.9884C16.1256 42.391 17.179 40.6893 18.0819 38.9182C16.3687 38.2815 14.7133 37.4828 13.1274 36.5567C13.5442 36.2557 13.9493 35.9432 14.3429 35.6422C23.6384 40.0179 34.4039 40.0179 43.711 35.6422C44.1046 35.9663 44.5097 36.2789 44.9264 36.5567C43.3405 37.4943 41.6852 38.2815 39.9604 38.9298C40.8633 40.7009 41.9167 42.4025 43.109 44C48.3992 42.4025 53.3653 39.9137 57.7988 36.6377C59.0027 24.1358 55.7383 13.3007 49.1748 3.70429C45.3663 1.95633 41.3379 0.717706 37.2053 0.0231518L37.1937 0ZM19.3784 29.9816C16.5192 29.9816 14.1461 27.3886 14.1461 24.1821C14.1461 20.9755 16.4266 18.371 19.3669 18.371C22.3071 18.371 24.6455 20.9871 24.5992 24.1821C24.5529 27.377 22.2956 29.9816 19.3784 29.9816ZM38.6639 29.9816C35.7931 29.9816 33.4431 27.3886 33.4431 24.1821C33.4431 20.9755 35.7236 18.371 38.6639 18.371C41.6042 18.371 43.9309 20.9871 43.8846 24.1821C43.8383 27.377 41.581 29.9816 38.6639 29.9816Z';
+---
+
+<Page
+	look="studio"
+	title="Your account: C5X Labs"
+	description="One account for the games of C5X Labs: sign in, and see to the logins that lead to it."
+	noindex
+>
+	<Header
+		links={[
+			{ href: '/#winter', label: 'Winter' },
+			{ href: 'https://grosscode.net', label: 'grosscode.net', optional: true },
+			{ href: 'https://github.com/c5xlabs', label: 'GitHub', icon: 'github' },
+			{ href: 'https://discord.gg/u3g9JTy3CQ', label: 'C5X Labs on Discord', icon: 'discord' },
+		]}
+	>
+		<a href="/"><Mark /></a>
+	</Header>
+	<main class="account" data-scripted>
+		<p id="said" role="status"></p>
+		<div id="account">
+			<h1>Your account</h1>
+			<noscript><p>This page needs JavaScript to sign you in and to show your account.</p></noscript>
+		</div>
+	</main>
+	<template id="by-google">
+		<button type="button" class="by google"><img src={google} alt="" width="40" height="40" /><span></span></button>
+	</template>
+	<template id="by-discord">
+		<button type="button" class="by discord">
+			<svg viewBox="0 0 59 44" width="24" height="18" aria-hidden="true" fill="currentColor"><path d={discord} /></svg><span></span>
+		</button>
+	</template>
+	<template id="by-steam">
+		<button type="button" class="by steam">
+			<img src={steam} alt="Sign in through Steam. This site not associated with Valve Corp." width="180" height="35" />
+		</button>
+	</template>
+	<script>
+		import '../scripts/account.js';
+	</script>
+</Page>

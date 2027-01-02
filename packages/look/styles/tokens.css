@@ -20,10 +20,17 @@
 	--plum-night: #0c0616;
 	--plum-ink: #f6f0fc;
 	--plum-soft: #c9bcd8;
+	--plum-line: #4b3a63;
 	--ice-night: #04070c;
 	--ice-ink: #eaf2f9;
 	--ice-soft: #a9c0d1;
 	--ice-underline: #9cc9e680;
+	/* The buttons of those who sign people in, as each of them asks for. */
+	--google-ground: #fff;
+	--google-ink: #1f1f1f;
+	--google-line: #747775;
+	--discord-ground: #5865f2;
+	--discord-ink: #fff;
 	/* The code typeface. */
 	--mono: Commit, ui-monospace, monospace;
 	/* The focus outline, headings, and the underline of a link in the words. */
