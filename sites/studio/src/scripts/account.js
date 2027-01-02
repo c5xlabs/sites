@@ -267,7 +267,7 @@ function removing(login) {
 	if (!sure()) return again();
 	return [
 		make('h2', { tabindex: '-1', id: 'open' }, `Remove ${title(login)}?`),
-		make('p', {}, 'You can no longer sign in to this account with it. Devices where you signed in with it are signed out.'),
+		make('p', {}, 'You can no longer sign in to this account with it. We sign you out on all your other devices and in all games. Then sign in there again.'),
 		make('div', { class: 'row' }, button('Remove it', () => step('/api/account/remove', { login: login.id }, 'The login is removed.'), { class: 'main' }), button('Keep it', close)),
 	];
 }
