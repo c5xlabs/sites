@@ -18,7 +18,8 @@ const WORDS = {
 	blocked: 'That account is closed, so it can’t be used.',
 	'not-yours': 'That login is not part of this account. Please use one from your list.',
 	'also-new': 'We haven’t seen that login before either. Try the one you used last time, or make a new account.',
-	young: 'You added that login less than a day ago, so it can’t change the account yet. Please use an older one, or wait until tomorrow.',
+	young: 'That login can’t change an account yet, because it was added, or its account combined with another, less than a day ago. Please use an older one, or wait until tomorrow.',
+	'only-young': 'Your other logins were added less than a day ago, so this one can’t be removed yet.',
 	'too-many': 'An account can have up to 20 logins. Remove one first.',
 	taken: 'That login now belongs to another account, so it was not added.',
 	slow: 'There were too many requests from your connection. Please wait a minute.',
@@ -178,6 +179,9 @@ function question() {
 }
 
 const sure = () => view.account.sure > Date.now() - skew;
+/** Whether a login can be used for serious steps yet, and when the first of some can. */
+const ready = login => login.counts <= Date.now() - skew;
+const first = logins => moment(Math.min(...logins.map(login => login.counts)));
 /** Opens a serious step. */
 function begin(what, login) {
 	open = { what, login };
@@ -191,7 +195,14 @@ const close = () => {
 
 /** The way to show once more whose account it is, for the step that is open. */
 function again() {
-	const old = view.account.logins.filter(login => login.counts <= Date.now() - skew);
+	const { logins } = view.account, old = logins.filter(ready);
+	if (!old.length) {
+		return [
+			make('h2', { tabindex: '-1', id: 'open' }, 'Please wait a day'),
+			make('p', {}, `Two accounts were combined here less than a day ago. Until ${first(logins)} no login can be added or removed, and the account can’t be combined again or deleted. This protects you in case it was somebody else.`),
+			button('Close', close),
+		];
+	}
 	later(open);
 	return [
 		make('h2', { tabindex: '-1', id: 'open' }, 'Please sign in once more'),
@@ -213,6 +224,15 @@ function adding() {
 }
 
 function removing(login) {
+	const { logins } = view.account, others = logins.filter(other => other.id !== login.id);
+	// Only one that is no longer new can be left alone with the account.
+	if (ready(login) && !others.some(ready)) {
+		return [
+			make('h2', { tabindex: '-1', id: 'open' }, `${title(login)} can’t be removed yet`),
+			make('p', {}, `Your other logins are new. One of them has to be part of your account for a day first, so that nobody who gets at your device can add a login of their own and lock you out. You can remove this one from ${first(others)}.`),
+			button('Close', close),
+		];
+	}
 	if (!sure()) return again();
 	return [
 		make('h2', { tabindex: '-1', id: 'open' }, `Remove ${title(login)}?`),
@@ -240,10 +260,22 @@ const line = (login, ...more) =>
 			{},
 			make('b', {}, title(login)),
 			make('span', { class: 'soft' }, `Added ${date(login.since)}${login.here ? '. You are signed in with this one' : ''}`),
-			login.counts > Date.now() - skew ? make('span', { class: 'soft' }, `New, so it can’t change the account until ${moment(login.counts)}`) : undefined,
+			ready(login) ? undefined : make('span', { class: 'soft' }, `Can’t change the account until ${moment(login.counts)}`),
 		),
 		...more,
 	);
+
+/** What changed lately about who can use the account, which every device shows for some days, in case it was not them. */
+function news() {
+	const what = ({ what, by, name, at }) => what === 'combined' ? `Another account was combined with this one on ${moment(at)}` : by ? `${title({ by, name })} was added on ${moment(at)}` : `A login was added on ${moment(at)}, and has been removed since`;
+	return make(
+		'section',
+		{ id: 'news' },
+		make('h2', {}, 'Recent changes'),
+		make('ul', {}, view.account.news.toReversed().map(one => make('li', {}, what(one)))),
+		make('p', {}, make('b', {}, 'Wasn’t this you?'), ' Then somebody else has used your account. Choose “Sign out everywhere”, sign in again, and remove every login that isn’t yours. If one can’t be removed yet, come back as soon as it can: the time is next to it.'),
+	);
+}
 
 function account() {
 	const { since, logins } = view.account;
@@ -253,6 +285,7 @@ function account() {
 		make(
 			'div',
 			{},
+			view.account.news.length ? news() : undefined,
 			make(
 				'section',
 				{},
@@ -288,6 +321,7 @@ function merging() {
 				make('h2', {}, 'What happens'),
 				make('p', {}, `We keep the older account, which is ${stays === 'here' ? 'this one' : 'the other one'}, and add the logins of the other to it. You can then sign in with any of the ${here.logins.length + there.logins.length}.`),
 				make('p', {}, `You stay signed in here. Other devices that use ${stays === 'here' ? 'the other account' : 'this account'} are signed out. If you have played the same game with both, that game will ask you which progress to keep.`),
+				make('p', {}, 'For a day after that, no login can be added or removed, and the account can’t be combined again or deleted. So nobody who gets at your device can take your account away at once.'),
 				make('p', {}, make('b', {}, 'This can’t be undone.')),
 				make('div', { class: 'row' }, button('Combine them', () => step('/api/account/merge', { other }, 'Your two accounts are now one.'), { class: 'main' }), button('Keep both', () => step('/api/account/keep-apart', {}, 'Nothing has changed. You still have two accounts.'))),
 				make('p', { class: 'soft' }, `You can decide until ${new Intl.DateTimeFormat('en-GB', { timeStyle: 'short' }).format(until + skew)}.`),

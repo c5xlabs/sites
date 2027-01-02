@@ -17,7 +17,8 @@ One npm workspace, with one lockfile. Each site builds to static files that need
   who is signed in, so `src/scripts/account.js` of the studio fills it in from `/api/account`. The program that answers
   under `/api/` lives in a repository of its own, and its tests run this page in a browser. Without it the page says
   that accounts can't be reached. `src/pages/account/privacy.astro` tells what that program keeps, so the two change
-  together.
+  together. Under `/account/` a script has to be a file of its own, as the hosting lets none run that stands in the
+  page.
 - The sign-in buttons follow the rules of Google, Discord and Steam. Their pictures, in `src/providers/` of the studio,
   are those companies' own and stay unaltered.
 - A designed page is built from `look`: `Page.astro` gives it its head and the look of the design it names, and
