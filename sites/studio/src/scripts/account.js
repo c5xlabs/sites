@@ -278,6 +278,7 @@ function deleting() {
 	return [
 		make('h2', { tabindex: '-1', id: 'open' }, 'Delete the account?'),
 		make('p', {}, 'We sign you out everywhere now, and delete the account and everything in it a day from now. If you change your mind, sign in again before that and keep it. After that it can’t be undone.'),
+		view.account.played ? make('p', {}, 'Log out everywhere else in your games first. Afterwards, the first device that logs in again keeps your game.') : undefined,
 		make('div', { class: 'row' }, button('Delete it', () => step('/api/account/delete', {}, 'Your account will be deleted in 24 hours. Until then you can sign in and keep it.'), { class: 'main' }), button('Keep it', close)),
 	];
 }
